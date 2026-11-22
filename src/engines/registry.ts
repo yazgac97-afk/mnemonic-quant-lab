@@ -1,0 +1,15 @@
+import { Rng } from '../core/rng';
+import { GENERATORS } from './math/generators';
+import { ARENA_GENERATORS } from './arena/generators';
+import { ADV_GENERATORS } from './advmath/generators';
+import type { Generator, MathQuestion } from './math/types';
+
+export const ALL_GENERATORS: Generator[] = [...GENERATORS, ...ARENA_GENERATORS, ...ADV_GENERATORS];
+export const ANY_GEN: Record<string, Generator> = Object.fromEntries(ALL_GENERATORS.map((g) => [g.id, g]));
+
+/** Build a question deterministically from (generator, seed, level) — replayable for mistake review. */
+export function buildQuestion(genId: string, seed: number, level: number): MathQuestion {
+  const g = ANY_GEN[genId];
+  if (!g) throw new Error(`Unknown generator ${genId}`);
+  return { ...g.make(new Rng(seed), level), gen: g.id, category: g.category, seed, level };
+}

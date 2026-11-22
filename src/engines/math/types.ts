@@ -1,0 +1,48 @@
+import type { L } from '../../i18n/core';
+import type { Fraction } from '../../core/fraction';
+
+export type Tolerance =
+  | { kind: 'exact' } // exact rational equality
+  | { kind: 'abs'; value: number } // |given − truth| ≤ value
+  | { kind: 'rel'; value: number }; // |given − truth| ≤ value·|truth|
+
+export interface Method {
+  title: L;
+  steps: L[];
+}
+
+export interface MathQuestion {
+  gen: string; // generator id
+  category: CategoryId;
+  seed: number;
+  level: number; // 1..10
+  prompt: L;
+  /** Exact truth when one exists (always for 'exact' questions). */
+  exact: Fraction | null;
+  /** Numeric truth for approximate questions / display. */
+  value: number;
+  /** How the answer is displayed. */
+  answerText: L;
+  /** Input unit: 'pct' means user types 7.5 for 7.5%; 'bp' means basis points. */
+  unit: 'plain' | 'pct' | 'bp';
+  tolerance: Tolerance;
+  /** Exact questions vs approximations: shown explicitly in the UI. */
+  nature: 'exact' | 'approximation';
+  requireLowestTerms?: boolean;
+  /** Also accept a decimal within this abs tolerance for fraction answers. */
+  decimalFallback?: number;
+  inputHint?: L;
+  fastest: Method;
+  alternatives: Method[];
+  targetMs: number;
+}
+
+export type CategoryId = 'arithmetic' | 'shortcuts' | 'percent' | 'fractions' | 'advanced' | 'financial' | 'probability' | 'sequences';
+
+export interface Generator {
+  id: string;
+  category: CategoryId;
+  name: L;
+  minLevel: number;
+  make: (rng: import('../../core/rng').Rng, level: number) => Omit<MathQuestion, 'gen' | 'category' | 'seed' | 'level'>;
+}

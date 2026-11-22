@@ -1,0 +1,9 @@
+node_modules
+dist
+dist-single
+release
+sync-data
+*.log
+.env
+assets/splash.png
+assets/splash-dark.png
