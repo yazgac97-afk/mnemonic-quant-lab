@@ -74,6 +74,8 @@ export interface DailyBlock {
 
 export interface Settings {
   lang: Lang;
+  /** Language edition whose default has already been applied (TR/EN builds). */
+  editionApplied?: Lang;
   theme: 'dark' | 'light';
   fontScale: number;
   reduceMotion: boolean;
@@ -104,6 +106,21 @@ export interface AppState {
   aiLog: { t: number; role: 'user' | 'assistant'; text: string; mode: string }[];
 }
 
+/**
+ * Language edition baked in at build time (VITE_APP_LANG=tr|en) for the separate Turkish and
+ * English desktop/APK builds. Null for the plain bilingual build. The user can still switch
+ * language in Settings; the edition only decides the starting language.
+ */
+export const EDITION_LANG: Lang | null = (() => {
+  const v = (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_APP_LANG;
+  return v === 'tr' || v === 'en' ? v : null;
+})();
+
+export function applyEdition(s: AppState, edition: Lang | null = EDITION_LANG): AppState {
+  if (!edition || s.settings.editionApplied === edition) return s;
+  return { ...s, settings: { ...s.settings, lang: edition, editionApplied: edition } };
+}
+
 export const SCHEMA_VERSION = 2;
 const KEY = 'mql.state.v1';
 
@@ -112,7 +129,8 @@ export function defaultState(): AppState {
     version: SCHEMA_VERSION,
     createdAt: Date.now(),
     settings: {
-      lang: 'en',
+      lang: EDITION_LANG ?? 'en',
+      editionApplied: EDITION_LANG ?? undefined,
       theme: 'dark',
       fontScale: 1,
       reduceMotion: false,
@@ -169,7 +187,7 @@ function load(): AppState {
   try {
     if (typeof localStorage === 'undefined') return defaultState();
     const txt = localStorage.getItem(KEY);
-    return txt ? migrate(JSON.parse(txt)) : defaultState();
+    return applyEdition(txt ? migrate(JSON.parse(txt)) : defaultState());
   } catch {
     return defaultState();
   }

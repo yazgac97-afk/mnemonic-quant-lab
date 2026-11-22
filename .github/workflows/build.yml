@@ -1,0 +1,142 @@
+name: Build TR + EN (Android APK & Windows)
+
+# Every push to main: run the tests once, then build four packages in parallel —
+# Turkish and English Android APKs, Turkish and English Windows portable .exe files —
+# and publish all four on one Releases page (newest = "Latest").
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  VERSION: 0.2.${{ github.run_number }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: 1
+      - name: Unit & integration tests
+        run: npm test
+
+  android:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - lang: tr
+            LANG: TR
+            gradle: assembleTrRelease
+          - lang: en
+            LANG: EN
+            gradle: assembleEnRelease
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: 1
+      - name: Build web app (${{ matrix.LANG }} edition)
+        run: npm run build:${{ matrix.lang }}
+      - name: Copy web build into the Android project
+        run: npx cap sync android
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - uses: android-actions/setup-android@v4
+      - name: Build signed APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew ${{ matrix.gradle }} --no-daemon --stacktrace
+      - name: Name the APK
+        run: cp android/app/build/outputs/apk/${{ matrix.lang }}/release/app-${{ matrix.lang }}-release.apk "MnemonicQuantLab-${{ matrix.LANG }}-${VERSION}.apk"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android-${{ matrix.lang }}
+          path: MnemonicQuantLab-${{ matrix.LANG }}-*.apk
+
+  windows:
+    needs: test
+    runs-on: windows-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - lang: tr
+            LANG: TR
+          - lang: en
+            LANG: EN
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build Windows portable app (${{ matrix.LANG }} edition)
+        run: npm run dist:win:${{ matrix.lang }} -- --publish never -c.extraMetadata.version=${VERSION}
+      - name: Name the EXE
+        run: cp release/*-portable.exe "MnemonicQuantLab-${{ matrix.LANG }}-${VERSION}-Windows.exe"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-${{ matrix.lang }}
+          path: MnemonicQuantLab-${{ matrix.LANG }}-*-Windows.exe
+
+  release:
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: out
+          merge-multiple: true
+      - run: ls -la out
+      - name: Publish release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: v${{ env.VERSION }}
+          name: Mnemonic Quant Lab ${{ env.VERSION }}
+          target_commitish: ${{ github.sha }}
+          make_latest: true
+          files: out/*
+          body: |
+            Four packages built from ${{ github.sha }}:
+
+            | | Türkçe | English |
+            |---|---|---|
+            | Android | MnemonicQuantLab-TR-${{ env.VERSION }}.apk | MnemonicQuantLab-EN-${{ env.VERSION }}.apk |
+            | Windows | MnemonicQuantLab-TR-${{ env.VERSION }}-Windows.exe | MnemonicQuantLab-EN-${{ env.VERSION }}-Windows.exe |
+
+            Each edition opens in its own language; you can still switch language in Settings.
+            TR and EN have separate app IDs, so both can be installed side by side (each keeps its own progress).
+
+            Android: download the .apk on the phone, open it, allow "install unknown apps" if asked. Updates install over the previous version.
+            Windows: portable .exe, no installer. The file is not code-signed, so SmartScreen may ask: "More info" → "Run anyway".

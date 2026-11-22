@@ -56,21 +56,32 @@ AI modes: Tutor · Socratic · Examiner · Memory coach · Mental-math coach · 
 
 ## 3. Windows desktop (Electron)
 
-Electron and electron-builder are **not** in `package.json`. By default their binaries download from GitHub, which would otherwise break `npm install` on networks that block GitHub. Install them only on the machine that builds the desktop app:
+Ready-made Turkish and English `.exe` files come from GitHub Releases (section 4). To build locally on Windows:
 
 ```bash
-# Optional, if github.com is blocked: point Electron at a mirror you can reach
-#   set ELECTRON_MIRROR=https://<your-mirror>/electron/
-npm i -D electron electron-builder
+# If github.com is blocked: set ELECTRON_MIRROR=https://<your-mirror>/electron/  (or ELECTRON_SKIP_BINARY_DOWNLOAD=1 if you only need the web build)
+npm install
 npm run electron:dev          # run the desktop app
-npm run dist:win              # portable .exe + .zip in release/
+npm run dist:win:tr           # Turkish portable .exe in release/
+npm run dist:win:en           # English portable .exe in release/
 ```
 
 The Electron main process (`electron/main.cjs`) loads `dist/index.html` with `contextIsolation` and `sandbox` enabled. If `ANTHROPIC_API_KEY` is set in the environment, it also starts the backend in-process on `127.0.0.1:8787`.
 
-## 4. Android APK — download from GitHub
+## 4. Turkish & English editions — download from GitHub
 
-Every push to `main` triggers `.github/workflows/android.yml`. It runs the tests, builds the app, packages it with Capacitor 8 and attaches a signed APK to the repository's **Releases** page. On your phone: open the repository → Releases → latest → `MnemonicQuantLab-0.2.N.apk` → install (allow "install unknown apps" for the browser if Android asks). Newer builds install over older ones and keep your progress, because every build uses the same signing key and a higher version code. You can also start a build by hand: Actions → Android APK → Run workflow.
+Every push to `main` triggers `.github/workflows/build.yml`. It runs the tests once, then builds four packages in parallel and attaches them all to one **Releases** entry:
+
+| | Türkçe | English |
+|---|---|---|
+| Android | `MnemonicQuantLab-TR-0.2.N.apk` (launcher name "Quant Lab TR") | `MnemonicQuantLab-EN-0.2.N.apk` ("Quant Lab EN") |
+| Windows | `MnemonicQuantLab-TR-0.2.N-Windows.exe` | `MnemonicQuantLab-EN-0.2.N-Windows.exe` |
+
+Each edition is the same app with a different starting language (`VITE_APP_LANG`, see `.env.tr` / `.env.en`); Settings can still switch language. TR and EN have separate app IDs (`com.kumcap.mnemonicquantlab` and `…​.en`), so both can be installed side by side, each with its own progress. The TR Android edition keeps the original app ID, so the earlier single APK updates into it.
+
+Android: open the repository → Releases → latest → download the APK → install (allow "install unknown apps" if asked). Newer builds install over older ones and keep progress (same signing key, higher version code). Windows: portable `.exe`, no installer; it is not code-signed, so SmartScreen may ask ("More info" → "Run anyway"). Start a build by hand with Actions → "Build TR + EN" → Run workflow.
+
+Local builds: `npm run build:tr` / `build:en` (web), `npm run dist:win:tr` / `dist:win:en` (Windows, run on Windows), Gradle tasks `assembleTrRelease` / `assembleEnRelease` after `npx cap sync android`.
 
 The signing key in `android/app/mql-sideload.keystore` exists only for sideloading from this private repository. For Google Play, create a separate upload key and supply it via the `MQL_KEYSTORE`, `MQL_STORE_PASSWORD`, `MQL_KEY_ALIAS` and `MQL_KEY_PASSWORD` environment variables (as repository secrets).
 

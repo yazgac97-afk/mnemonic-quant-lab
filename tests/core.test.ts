@@ -100,3 +100,21 @@ describe('Adaptive + stats', () => {
     expect(quantile([1, 2, 3, 4], 0.5)).toBe(2.5);
   });
 });
+
+describe('Language editions', async () => {
+  const { applyEdition, defaultState } = await import('../src/core/store');
+  it('TR edition switches a fresh or English state to Turkish once', () => {
+    const s = applyEdition(defaultState(), 'tr');
+    expect(s.settings.lang).toBe('tr');
+    expect(s.settings.editionApplied).toBe('tr');
+  });
+  it('does not override a language the user chose afterwards', () => {
+    const s = applyEdition(defaultState(), 'tr');
+    const userPicked = { ...s, settings: { ...s.settings, lang: 'en' as const } };
+    expect(applyEdition(userPicked, 'tr').settings.lang).toBe('en');
+  });
+  it('bilingual build leaves state untouched', () => {
+    const s = defaultState();
+    expect(applyEdition(s, null)).toBe(s);
+  });
+});

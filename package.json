@@ -15,9 +15,13 @@
     "typecheck": "tsc --noEmit",
     "ai-server": "node server/ai-proxy.mjs",
     "electron:dev": "npm run build && electron .",
-    "dist:win": "npm run build && electron-builder --win portable zip",
+    "dist:win": "npm run build && electron-builder --win portable",
     "android:sync": "npm run build && npx cap sync android",
-    "android:open": "npx cap open android"
+    "android:open": "npx cap open android",
+    "build:tr": "tsc --noEmit && vite build --mode tr",
+    "build:en": "tsc --noEmit && vite build --mode en",
+    "dist:win:tr": "npm run build:tr && electron-builder --win portable -c.appId=com.kumcap.mnemonicquantlab -c.productName=\"Mnemonic Quant Lab TR\"",
+    "dist:win:en": "npm run build:en && electron-builder --win portable -c.appId=com.kumcap.mnemonicquantlab.en -c.productName=\"Mnemonic Quant Lab EN\""
   },
   "build": {
     "appId": "com.kumcap.mnemonicquantlab",
@@ -30,12 +34,15 @@
     ],
     "win": {
       "target": [
-        "portable",
-        "zip"
-      ]
+        "portable"
+      ],
+      "icon": "assets/icon-only.png"
     },
     "directories": {
       "output": "release"
+    },
+    "portable": {
+      "artifactName": "${productName}-${version}-portable.${ext}"
     }
   },
   "dependencies": {
@@ -56,6 +63,8 @@
     "@types/react": "^18.3.0",
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^4.3.0",
+    "electron": "^45.4.1",
+    "electron-builder": "^26.18.0",
     "jsdom": "^25.0.0",
     "typescript": "^5.6.0",
     "vite": "^5.4.0",
