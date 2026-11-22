@@ -43,10 +43,10 @@ jobs:
       matrix:
         include:
           - lang: tr
-            LANG: TR
+            label: TR
             gradle: assembleTrRelease
           - lang: en
-            LANG: EN
+            label: EN
             gradle: assembleEnRelease
     steps:
       - uses: actions/checkout@v7
@@ -57,7 +57,7 @@ jobs:
       - run: npm ci
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: 1
-      - name: Build web app (${{ matrix.LANG }} edition)
+      - name: Build web app (${{ matrix.label }} edition)
         run: npm run build:${{ matrix.lang }}
       - name: Copy web build into the Android project
         run: npx cap sync android
@@ -73,11 +73,11 @@ jobs:
           chmod +x gradlew
           ./gradlew ${{ matrix.gradle }} --no-daemon --stacktrace
       - name: Name the APK
-        run: cp android/app/build/outputs/apk/${{ matrix.lang }}/release/app-${{ matrix.lang }}-release.apk "MnemonicQuantLab-${{ matrix.LANG }}-${VERSION}.apk"
+        run: cp android/app/build/outputs/apk/${{ matrix.lang }}/release/app-${{ matrix.lang }}-release.apk "MnemonicQuantLab-${{ matrix.label }}-${VERSION}.apk"
       - uses: actions/upload-artifact@v7
         with:
           name: android-${{ matrix.lang }}
-          path: MnemonicQuantLab-${{ matrix.LANG }}-*.apk
+          path: MnemonicQuantLab-${{ matrix.label }}-*.apk
 
   windows:
     needs: test
@@ -88,9 +88,9 @@ jobs:
       matrix:
         include:
           - lang: tr
-            LANG: TR
+            label: TR
           - lang: en
-            LANG: EN
+            label: EN
     defaults:
       run:
         shell: bash
@@ -101,14 +101,14 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Build Windows portable app (${{ matrix.LANG }} edition)
+      - name: Build Windows portable app (${{ matrix.label }} edition)
         run: npm run dist:win:${{ matrix.lang }} -- --publish never -c.extraMetadata.version=${VERSION}
       - name: Name the EXE
-        run: cp release/*-portable.exe "MnemonicQuantLab-${{ matrix.LANG }}-${VERSION}-Windows.exe"
+        run: cp release/*-portable.exe "MnemonicQuantLab-${{ matrix.label }}-${VERSION}-Windows.exe"
       - uses: actions/upload-artifact@v7
         with:
           name: windows-${{ matrix.lang }}
-          path: MnemonicQuantLab-${{ matrix.LANG }}-*-Windows.exe
+          path: MnemonicQuantLab-${{ matrix.label }}-*-Windows.exe
 
   release:
     needs: [android, windows]
