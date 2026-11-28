@@ -23,4 +23,28 @@ from the documentation). Status column: **kept** = unchanged behaviour, **kept+*
 | Persistence | single versioned JSON document (schema v2) in localStorage | kept → schema v3 with automatic pre-migration backup (`mql.state.v1.backup.v2`) |
 | Sync | v1: `PUT/GET /api/sync/:token`, plaintext snapshot, last-write-wins | v1 endpoints kept for old clients; v2 added (E2E-encrypted, revisioned, merge on conflict) |
 | Packages | TR/EN APK (`com.kumcap.mnemonicquantlab`, `…​.en`), TR/EN Windows portable EXE, PWA | kept (same ids, same signing key) |
-| Tests | 108 | kept, extended |
+| Tests | 108 | kept, extended → 239 tests in 14 files (all passing at commit of this document) |
+
+## 2.0 additions (phases 1–6)
+
+Everything below is **in addition to** the baseline above; no baseline feature was removed, no scoring
+formula was changed silently (new modes have their own scores), stored progress keys are unchanged.
+
+| Area | What exists now | Where | Verified by |
+|---|---|---|---|
+| Shell | 7 workspaces, collapsible groups, rail mode, favourites, recents, Ctrl+K palette, focus mode, mobile bottom tabs, 9 themes | `src/ui/App.tsx`, `routes.ts` | route sweep (26 routes × EN/TR × 3 widths) |
+| Settings | 13 searchable categories incl. typography, financial conventions, planner profile | `screens/Settings.tsx` | typecheck + sweep |
+| Sync v2 | E2E AES-GCM, revisioned, deterministic merge; v1 kept | `core/sync.ts`, `server/ai-proxy.mjs` | `tests/sync.test.ts` |
+| Financial engines | day counts, 4 annualisations, FX/CIP/carry, futures fair value & executable carry, BSM/Black-76/CRR/MC/IV, strategies, bonds/curves/swaps, portfolio/VaR/Kelly/performance, index/basket, Excel/Python bridge | `engines/fin/*` | `tests/fin.test.ts` (60) |
+| Finance labs (8) | Annualisation, FX & Carry, Equity Futures, Index, Options, Volatility, Fixed Income, Portfolio & Risk | `screens/fin/*` | sweep |
+| Question runner | 9 new modes (15 s / 30 s / 2 min sprints, 5-min accuracy, speed–accuracy balance, weak-point marathon, no-timer learning, estimation, custom); paused time excluded; adaptive keypad; TR comma input | `components/QuestionRunner.tsx` | tests + smoke |
+| New question families | 22 mental-math (v2) + 8 probability families | `engines/math/generators2.ts`, `engines/arena/probability2.ts` | every family × 10 levels × 60–80 seeds; brute-force / Markov / recurrence cross-checks |
+| Mistake Notebook | logging, filters, exact replay, similar practice, notes, add-to-deck, auto-close after 2 correct retries | `screens/Mistakes.tsx` | smoke |
+| Command Center | explainable daily plan (6 profiles), continue, queue, show/hide widgets | `core/planner.ts`, `screens/Dashboard.tsx` | `tests/planner.test.ts` |
+| Probability Gym | 15 exact-answer families, 6 modes | `screens/ProbabilityGym.tsx` | tests |
+| Mental Method Academy | catalogue of all 85 drills with fastest method, alternatives, worked example | `screens/MethodAcademy.tsx` | sweep |
+| Estimation & Calibration | 90% intervals on computable quantities, log interval score; forecast log with Brier/reliability on resolved forecasts only | `engines/calibration.ts`, `screens/Calibration.tsx` | `tests/stoch.test.ts` |
+| Stochastic Studio | GBM/ABM/OU paths vs theory, Itô/Stratonovich/QV identities, MC vs Black–Scholes convergence | `engines/stoch.ts`, `screens/StochasticStudio.tsx` | `tests/stoch.test.ts` |
+| Memory systems | palace studio (rooms, notes, reorder, walk & item tests, JSON I/O), Major 00–99 + 000–999 with alternatives, PAO 00–99 with multi-scene encoder, CSV I/O | `screens/memory/MemorySystems.tsx`, `engines/memory/systems.ts` | `tests/systems.test.ts` + smoke |
+| Order Book & Execution Lab | price-time LOB, queue position, slippage; Almgren–Chriss vs TWAP/front-loaded/immediate with simulated IS | `engines/mm/lob.ts`, `screens/ExecLab.tsx` | `tests/lob.test.ts` |
+| Hardening | Electron navigation/permission locks, production CSP, Android no-cleartext & no WebView debugging, PWA update notice | `electron/main.cjs`, `vite.config.ts`, `public/sw.js` | see SECURITY-REPORT.md |

@@ -26,6 +26,18 @@ describe('schema v3 migration', () => {
     expect(s.mistakes).toEqual([]);
     expect(s.settings.fin.dayBasis).toBe(365);
   });
+  it('a v3 save from before the 2.0 phase 4–6 fields loads unchanged and gains safe defaults', () => {
+    const old = { version: 3, settings: { theme: 'navy', lang: 'en', trainingProfile: 'interview', sessionMinutes: 45 }, sessions: [session('a', 1)],
+      palaces: [{ id: 'p', name: 'Flat', loci: ['door', 'mat', 'rack'], createdAt: 1 }], mistakes: [{ id: 'm', t: 1, module: 'math', prompt: 'x', given: '1', answer: '2', ms: 5, tags: [], attempts: [] }] };
+    const s = migrate(old);
+    expect(s.settings.dashHidden).toEqual([]);
+    expect(s.settings.trainingProfile).toBe('interview');
+    expect(s.settings.sessionMinutes).toBe(45);
+    expect(s.palaces[0]).toEqual(old.palaces[0]);
+    expect(s.mistakes).toHaveLength(1);
+    expect(s.forecasts).toEqual([]);
+    expect(s.majorDict3).toEqual({});
+  });
   it('keeps light theme and rejects unknown theme ids', () => {
     expect(migrate({ settings: { theme: 'light' } }).settings.theme).toBe('light');
     expect(migrate({ settings: { theme: 'neon' } }).settings.theme).toBe('obsidian');
