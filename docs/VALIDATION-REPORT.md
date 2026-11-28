@@ -43,5 +43,17 @@ PWA update notice appears after a new shell is published and clears after reload
 ## 3. Builds
 
 Local production web build succeeds (`vite build`). Android APKs and Windows EXEs are built only by
-GitHub Actions; see the release section of the final report for the run that was checked. **No APK was
-installed on a device and no EXE was launched on Windows by me.**
+GitHub Actions. Run #17 (commit `73ea232`): jobs test, prepare, android TR/EN, windows TR/EN and release
+all **succeeded**; release **v2.0.17** is published with four assets:
+
+| Asset | Size (bytes) |
+|---|---|
+| MnemonicQuantLab-TR-2.0.17.apk | 6 230 725 |
+| MnemonicQuantLab-EN-2.0.17.apk | 6 230 653 |
+| MnemonicQuantLab-TR-2.0.17-Windows.exe | 120 725 670 |
+| MnemonicQuantLab-EN-2.0.17-Windows.exe | 120 724 824 |
+
+The TR APK was downloaded and unpacked: it contains the CSP'd `index.html`, the new screen chunks
+(Calibration, ExecLab, MethodAcademy, Mistakes, ProbabilityGym, StochasticStudio), the update notice
+text, `webContentsDebuggingEnabled: false`, and `usesCleartextTraffic` in the binary manifest.
+**No APK was installed on a device and no EXE was launched on Windows.**

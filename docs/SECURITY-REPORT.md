@@ -31,6 +31,11 @@ Scope: web/PWA build, Electron (Windows), Capacitor (Android), local backend (`s
 ## Android
 - `usesCleartextTraffic="false"`, `allowMixedContent: false`, `webContentsDebuggingEnabled: false`.
 - Only the `INTERNET` permission is requested. The FileProvider is not exported.
+- CSP and the Capacitor bridge: Capacitor's `JSInjector` inserts its bridge as an inline `<script>`
+  directly after `<head>` when serving `index.html` (checked in
+  `node_modules/@capacitor/android/.../JSInjector.java`). The build places the CSP `<meta>` after that point,
+  and a meta-delivered CSP only governs content parsed after it, so the bridge is not blocked.
+  This was reasoned from the source and the built APK, not observed on a device.
 
 ## Known risks (not fixed — decisions for the owner)
 1. **Signing key in the private repository.** `android/app/mql-sideload.keystore` with default passwords
