@@ -8,6 +8,7 @@ import { L, Lf, UI, useLang, useT } from '../../i18n';
 import { RichText } from '../components/kit';
 import type { ScreenProps } from '../App';
 import { ModuleHeader } from '../components/visual';
+import { GAMES } from './MemoryGym';
 
 const MODES: { id: AiMode; name: L; desc: L }[] = [
   { id: 'tutor', name: L('Tutor', 'Öğretmen'), desc: L('Explains concepts: intuition → formal → example.', 'Kavramları açıklar: sezgi → resmi → örnek.') },
@@ -195,7 +196,7 @@ function DeterministicPlanner() {
   const ranked = Object.entries(skills).filter(([, v]) => v.n >= 3).sort((a, b) => a[1].level - b[1].level);
   const weakMath = ranked.filter(([k]) => k.startsWith('math:')).slice(0, 3);
   const weakMem = ranked.filter(([k]) => k.startsWith('mem:')).slice(0, 2);
-  const name = (k: string) => { const id = k.split(':')[1]; return ANY_GEN[id] ? t(ANY_GEN[id].name) : id; };
+  const name = (k: string) => { const id = k.split(':')[1]; const g = GAMES.find((x) => x.id === id); return g ? t(g.name) : ANY_GEN[id] ? t(ANY_GEN[id].name) : id; };
   return (
     <div className="panel">
       <h3>{t(L('Today’s plan (deterministic, offline)', 'Bugünün planı (deterministik, çevrimdışı)'))}</h3>

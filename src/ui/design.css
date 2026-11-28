@@ -190,3 +190,4 @@ button.pcard-btn:disabled { cursor: default; opacity: 0.22; }
   .grid.g4 .stat .v, .kpi .mono { font-size: 1.3em !important; }
   .kpi svg { width: 64px; }
 }
+.btn.primary .kbd { color: inherit; border-color: currentColor; opacity: 0.75; }

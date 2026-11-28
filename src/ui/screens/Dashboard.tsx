@@ -8,6 +8,7 @@ import { HeatStrip, Sparkline } from '../components/charts';
 import { Radar, Ring } from '../components/visual';
 import { TRANSFER_NOTE } from '../../data/lessons';
 import { MODULES } from '../modules';
+import { GAMES } from './MemoryGym';
 import { Flame, Clock, ChevronRight } from 'lucide-react';
 import type { Route, ScreenProps } from '../App';
 
@@ -177,7 +178,7 @@ export default function Dashboard({ go }: ScreenProps) {
                 const isMem = k.startsWith('mem:');
                 return (
                   <button key={k} className="list-item" onClick={() => go(isMem ? 'memory' : 'math', isMem ? id : undefined)}>
-                    <div className="row between"><span>{ANY_GEN[id] ? t(ANY_GEN[id].name) : id}</span><span className="lvl">L{tier(v.level)} · {v.n}</span></div>
+                    <div className="row between"><span>{isMem ? (GAMES.find((g) => g.id === id) ? t(GAMES.find((g) => g.id === id)!.name) : id) : ANY_GEN[id] ? t(ANY_GEN[id].name) : id}</span><span className="lvl">L{tier(v.level)} · {v.n}</span></div>
                     <div className="lvl-bar"><div style={{ width: `${v.level * 10}%`, background: 'var(--amber)' }} /></div>
                   </button>
                 );
