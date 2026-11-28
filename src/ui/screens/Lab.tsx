@@ -35,9 +35,9 @@ function Field({ label, f, hint, width = 120 }: { label: ReactNode; f: NumField;
 }
 const pct = (x: number, dp = 4) => (Number.isFinite(x) ? `${(x * 100).toFixed(dp)}%` : '—');
 
-export default function Lab(_: ScreenProps) {
+export default function Lab({ sub }: ScreenProps) {
   const t = useT();
-  const [tool, setTool] = useState<Tool>('fx');
+  const [tool, setTool] = useState<Tool>((['fx', 'futures', 'options', 'bonds', 'risk', 'scenario', 'calendar', 'drill'] as Tool[]).includes(sub as Tool) ? (sub as Tool) : 'fx');
   return (
     <div className="col fade-in">
       <ModuleHeader id="lab" />

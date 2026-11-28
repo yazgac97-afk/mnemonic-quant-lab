@@ -1,9 +1,16 @@
 {
   "name": "Mnemonic Quant Lab",
-  "short_name": "MQL",
+  "short_name": "Quant Lab",
+  "description": "The professional trader's cognitive and quantitative training terminal — memory, mathematics, markets.",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#121417",
-  "theme_color": "#121417",
-  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+  "background_color": "#080A0D",
+  "theme_color": "#080A0D",
+  "icons": [
+    { "src": "brand/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "brand/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "brand/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
 }

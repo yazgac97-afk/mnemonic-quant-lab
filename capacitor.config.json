@@ -2,9 +2,13 @@
   "appId": "com.kumcap.mnemonicquantlab",
   "appName": "Mnemonic Quant Lab",
   "webDir": "dist",
-  "backgroundColor": "#0d0f12",
-  "android": { "allowMixedContent": false },
+  "backgroundColor": "#080A0D",
+  "android": {
+    "allowMixedContent": false
+  },
   "plugins": {
-    "SystemBars": { "insetsHandling": "css" }
+    "SystemBars": {
+      "insetsHandling": "css"
+    }
   }
 }

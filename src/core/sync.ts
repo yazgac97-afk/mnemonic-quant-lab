@@ -1,0 +1,153 @@
+/**
+ * Sync v2 — end-to-end encrypted, revisioned, mergeable.
+ *
+ * Audit of v1 (kept for backward compatibility): the raw token travelled in the URL path, the
+ * snapshot was stored in plaintext, and PUT was last-write-wins, so a stale device could overwrite
+ * newer progress. v2 fixes all three:
+ *  - The server only ever sees `authId = SHA-256("mql-auth:" + token)` in an Authorization header.
+ *  - The state is encrypted on the device with AES-256-GCM; the key is PBKDF2(token, 200k, SHA-256)
+ *    and never leaves the device, so the server stores ciphertext it cannot read.
+ *  - Every snapshot has a revision. PUT must name the revision it is based on; a mismatch returns
+ *    409 with the current snapshot, the client merges deterministically and retries.
+ * Hashing alone is not authentication: anyone holding the token can read/write. Treat the token as
+ * a password (≥ 16 random characters; the app generates 32).
+ */
+import type { AppState, MistakeRecord, SessionRecord, SrsCard } from './store';
+
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+const b64 = (u: Uint8Array) => btoa(String.fromCharCode(...u));
+const unb64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+const hex = (buf: ArrayBuffer) => Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
+
+export async function authIdFor(token: string): Promise<string> {
+  return hex(await crypto.subtle.digest('SHA-256', enc.encode(`mql-auth:${token}`)));
+}
+
+async function keyFor(token: string): Promise<CryptoKey> {
+  const base = await crypto.subtle.importKey('raw', enc.encode(token), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: enc.encode('mql-sync-enc-v2'), iterations: 200_000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+
+export interface SealedBlob { v: 2; iv: string; ct: string }
+
+export async function seal(token: string, plaintext: string): Promise<SealedBlob> {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await keyFor(token), enc.encode(plaintext));
+  return { v: 2, iv: b64(iv), ct: b64(new Uint8Array(ct)) };
+}
+
+export async function unseal(token: string, blob: SealedBlob): Promise<string> {
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(blob.iv) }, await keyFor(token), unb64(blob.ct));
+  return dec.decode(pt);
+}
+
+// ---------------------------------------------------------------- merge
+
+function byId<T extends { id: string }>(a: T[], b: T[], pick: (x: T, y: T) => T): T[] {
+  const m = new Map<string, T>();
+  for (const x of a) m.set(x.id, x);
+  for (const y of b) m.set(y.id, m.has(y.id) ? pick(m.get(y.id)!, y) : y);
+  return [...m.values()];
+}
+
+const lastReview = (c: SrsCard) => (c.history.length ? c.history[c.history.length - 1].t : c.createdAt);
+
+/** Union of review logs; scheduling state from the side whose latest review is newer. */
+export function mergeCard(a: SrsCard, b: SrsCard): SrsCard {
+  const newer = lastReview(b) > lastReview(a) ? b : a;
+  const seen = new Set<number>();
+  const history = [...a.history, ...b.history].filter((h) => (seen.has(h.t) ? false : (seen.add(h.t), true))).sort((x, y) => x.t - y.t);
+  return { ...newer, history };
+}
+
+function mergeMistake(a: MistakeRecord, b: MistakeRecord): MistakeRecord {
+  const seen = new Set<number>();
+  const attempts = [...a.attempts, ...b.attempts].filter((x) => (seen.has(x.t) ? false : (seen.add(x.t), true))).sort((x, y) => x.t - y.t);
+  return { ...a, ...b, attempts, resolved: a.resolved || b.resolved, note: b.note || a.note };
+}
+
+function mergeDict<V>(local: Record<string, V>, remote: Record<string, V>): Record<string, V> {
+  // Local entries win when both sides have a non-empty value: a personal association is never overwritten silently.
+  const out: Record<string, V> = { ...remote };
+  for (const [k, v] of Object.entries(local)) if (v !== '' && v != null) out[k] = v;
+  return out;
+}
+
+export interface MergeReport { sessionsAdded: number; cardsAdded: number; cardsUpdated: number; mistakesAdded: number }
+
+/**
+ * Deterministic, append-friendly merge. Nothing that exists on either side is dropped.
+ * Settings stay local (they are device preferences); learning data is unioned.
+ */
+export function mergeStates(local: AppState, remote: AppState): { state: AppState; report: MergeReport } {
+  const localSessions = new Set(local.sessions.map((s) => s.id));
+  const localCards = new Map(local.cards.map((c) => [c.id, c]));
+  const sessions = byId<SessionRecord>(local.sessions, remote.sessions, (x) => x).sort((x, y) => x.startedAt - y.startedAt);
+  const cards = byId<SrsCard>(local.cards, remote.cards, mergeCard);
+  const records: Record<string, number> = { ...remote.records };
+  for (const [k, v] of Object.entries(local.records)) records[k] = k in records ? Math.max(records[k], v) : v;
+  const aiSeen = new Set<string>();
+  const aiLog = [...local.aiLog, ...remote.aiLog].filter((m) => { const k = `${m.t}:${m.role}`; return aiSeen.has(k) ? false : (aiSeen.add(k), true); }).sort((a, b) => a.t - b.t).slice(-400);
+  const state: AppState = {
+    ...local,
+    sessions,
+    cards,
+    skills: mergeSkills(local, remote),
+    palaces: byId(local.palaces, remote.palaces, (x) => x),
+    majorDict: mergeDict(local.majorDict, remote.majorDict),
+    majorDict3: mergeDict(local.majorDict3 ?? {}, remote.majorDict3 ?? {}),
+    majorAlt: mergeDict(local.majorAlt ?? {}, remote.majorAlt ?? {}),
+    pao: mergeDict(local.pao, remote.pao),
+    customFormulas: byId(local.customFormulas, remote.customFormulas, (x) => x),
+    bookmarks: [...new Set([...local.bookmarks, ...remote.bookmarks])],
+    lessonsDone: [...new Set([...local.lessonsDone, ...remote.lessonsDone])],
+    mistakes: byId(local.mistakes ?? [], remote.mistakes ?? [], mergeMistake),
+    forecasts: byId(local.forecasts ?? [], remote.forecasts ?? [], (x, y) => (y.outcome !== undefined ? y : x)),
+    notes: byId(local.notes ?? [], remote.notes ?? [], (x, y) => (y.t > x.t ? y : x)),
+    records,
+    aiLog,
+  };
+  return {
+    state,
+    report: {
+      sessionsAdded: sessions.filter((s) => !localSessions.has(s.id)).length,
+      cardsAdded: cards.filter((c) => !localCards.has(c.id)).length,
+      cardsUpdated: cards.filter((c) => localCards.has(c.id) && lastReview(c) > lastReview(localCards.get(c.id)!)).length,
+      mistakesAdded: (state.mistakes.length - (local.mistakes ?? []).length),
+    },
+  };
+}
+
+/** Adaptive levels: keep the entry updated most recently (ties → more observations). */
+function mergeSkills(a: AppState, b: AppState): AppState['skills'] {
+  const out = { ...b.skills };
+  for (const [k, v] of Object.entries(a.skills)) {
+    const o = out[k];
+    out[k] = !o || v.lastUpdated > o.lastUpdated || (v.lastUpdated === o.lastUpdated && v.n >= o.n) ? v : o;
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- protocol client
+
+export interface RemoteSnapshot { rev: number; savedAt: number; blob: SealedBlob }
+
+export async function pullV2(endpoint: string, token: string): Promise<RemoteSnapshot | null> {
+  const r = await fetch(`${endpoint.replace(/\/$/, '')}/api/v2/sync`, { headers: { authorization: `Bearer ${await authIdFor(token)}` } });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
+  return r.json();
+}
+
+export async function pushV2(endpoint: string, token: string, baseRev: number, blob: SealedBlob): Promise<{ ok: true; rev: number } | { ok: false; conflict: RemoteSnapshot }> {
+  const r = await fetch(`${endpoint.replace(/\/$/, '')}/api/v2/sync`, {
+    method: 'PUT',
+    headers: { authorization: `Bearer ${await authIdFor(token)}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ baseRev, blob }),
+  });
+  if (r.status === 409) return { ok: false, conflict: await r.json() };
+  if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
+  const j = await r.json();
+  return { ok: true, rev: j.rev };
+}

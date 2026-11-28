@@ -4,7 +4,10 @@
  *
  *   POST /api/ai            → proxies to the Anthropic Messages API with server-side credentials
  *   GET  /api/sync/:token   → returns the stored state snapshot for a sync token
- *   PUT  /api/sync/:token   → stores a state snapshot (last-write-wins, with timestamp)
+ *   PUT  /api/sync/:token   → stores a state snapshot (last-write-wins, with timestamp) — v1, kept for old clients
+ *   GET  /api/v2/sync       → {rev, savedAt, blob}; Authorization: Bearer <SHA-256("mql-auth:"+token)>
+ *   PUT  /api/v2/sync       → body {baseRev, blob}; 409 + current snapshot when baseRev is stale.
+ *                             The blob is AES-GCM ciphertext produced on the device; this server cannot read it.
  *   GET  /api/health
  *
  * Environment:
@@ -62,7 +65,7 @@ function send(res, status, body, origin) {
   if (o) {
     headers['access-control-allow-origin'] = o;
     headers['access-control-allow-methods'] = 'GET,POST,PUT,OPTIONS';
-    headers['access-control-allow-headers'] = 'content-type';
+    headers['access-control-allow-headers'] = 'content-type, authorization';
   }
   res.writeHead(status, headers);
   res.end(typeof body === 'string' ? body : JSON.stringify(body));
@@ -144,6 +147,47 @@ async function handleSync(req, res, origin, token) {
   send(res, 405, { error: 'method not allowed' }, origin);
 }
 
+async function writeAtomic(file, text) {
+  await fs.mkdir(path.dirname(file), { recursive: true });
+  const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
+  await fs.writeFile(tmp, text);
+  await fs.rename(tmp, file);
+}
+
+const v2Locks = new Map();
+async function handleSyncV2(req, res, origin) {
+  const m = /^Bearer ([a-f0-9]{64})$/.exec(req.headers.authorization || '');
+  if (!m) return send(res, 401, { error: 'missing or malformed authorization' }, origin);
+  const file = path.join(SYNC_DIR, `v2-${m[1]}.json`);
+  const read = async () => { try { return JSON.parse(await fs.readFile(file, 'utf8')); } catch { return null; } };
+  if (req.method === 'GET') {
+    const cur = await read();
+    return cur ? send(res, 200, cur, origin) : send(res, 404, { error: 'no snapshot' }, origin);
+  }
+  if (req.method === 'PUT') {
+    const body = JSON.parse(await readBody(req));
+    const blob = body?.blob;
+    if (!blob || blob.v !== 2 || typeof blob.iv !== 'string' || typeof blob.ct !== 'string') return send(res, 400, { error: 'bad blob' }, origin);
+    // Serialise writers per account so two devices cannot both pass the revision check.
+    const prev = v2Locks.get(file) || Promise.resolve();
+    let release;
+    const mine = new Promise((r) => (release = r));
+    v2Locks.set(file, prev.then(() => mine));
+    await prev;
+    try {
+      const cur = await read();
+      const rev = cur ? cur.rev : 0;
+      if (Number(body.baseRev) !== rev) return send(res, 409, cur, origin);
+      const next = { rev: rev + 1, savedAt: Date.now(), blob };
+      await writeAtomic(file, JSON.stringify(next));
+      return send(res, 200, { ok: true, rev: next.rev, savedAt: next.savedAt }, origin);
+    } finally {
+      release();
+    }
+  }
+  send(res, 405, { error: 'method not allowed' }, origin);
+}
+
 export function createServer() {
   return http.createServer(async (req, res) => {
     const origin = req.headers.origin;
@@ -152,6 +196,7 @@ export function createServer() {
       const url = new URL(req.url, 'http://x');
       if (url.pathname === '/api/health') return send(res, 200, { ok: true, model: MODEL, ai: !!process.env.ANTHROPIC_API_KEY }, origin);
       if (url.pathname === '/api/ai' && req.method === 'POST') return await handleAI(req, res, origin);
+      if (url.pathname === '/api/v2/sync') return await handleSyncV2(req, res, origin);
       const m = /^\/api\/sync\/([^/]+)$/.exec(url.pathname);
       if (m) return await handleSync(req, res, origin, m[1]);
       send(res, 404, { error: 'not found' }, origin);

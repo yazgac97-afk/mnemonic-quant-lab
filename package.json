@@ -1,6 +1,6 @@
 {
   "name": "mnemonic-quant-lab",
-  "version": "0.2.0",
+  "version": "2.0.0",
   "private": true,
   "description": "Mnemonic Quant Lab — bilingual memory, mental math and quant-trading training ecosystem",
   "type": "module",
@@ -36,7 +36,7 @@
       "target": [
         "portable"
       ],
-      "icon": "assets/icon-only.png"
+      "icon": "build/icon.ico"
     },
     "directories": {
       "output": "release"
@@ -48,6 +48,9 @@
   "dependencies": {
     "@capacitor/core": "^8.6.2",
     "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource-variable/source-serif-4": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.0",
+    "@fontsource/ibm-plex-sans": "^5.3.0",
     "@fontsource/jetbrains-mono": "^5.3.0",
     "katex": "^0.16.11",
     "lucide-react": "^0.460.0",

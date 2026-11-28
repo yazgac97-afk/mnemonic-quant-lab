@@ -10,13 +10,14 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
 
 env:
-  VERSION: 0.2.${{ github.run_number }}
+  VERSION: 2.0.${{ github.run_number }}
 
 jobs:
   test:
@@ -78,6 +79,7 @@ jobs:
         with:
           name: android-${{ matrix.lang }}
           path: MnemonicQuantLab-${{ matrix.label }}-*.apk
+          retention-days: 1
 
   windows:
     needs: test
@@ -109,6 +111,7 @@ jobs:
         with:
           name: windows-${{ matrix.lang }}
           path: MnemonicQuantLab-${{ matrix.label }}-*-Windows.exe
+          retention-days: 1
 
   release:
     needs: [android, windows]
@@ -140,3 +143,11 @@ jobs:
 
             Android: download the .apk on the phone, open it, allow "install unknown apps" if asked. Updates install over the previous version.
             Windows: portable .exe, no installer. The file is not code-signed, so SmartScreen may ask: "More info" → "Run anyway".
+      - name: Free artifact storage (files now live on the release)
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for id in $(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" --jq '.artifacts[].id'); do
+            gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/$id"
+          done

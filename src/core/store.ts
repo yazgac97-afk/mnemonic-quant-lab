@@ -76,8 +76,34 @@ export interface Settings {
   lang: Lang;
   /** Language edition whose default has already been applied (TR/EN builds). */
   editionApplied?: Lang;
-  theme: 'dark' | 'light';
+  /** v0.2 values 'dark'/'light' are migrated: 'dark' → 'obsidian'. */
+  theme: ThemeId;
   fontScale: number;
+  /** Independent scales (1 = default) for question text, financial tables, reading and formulas. */
+  fontScaleQuestion: number;
+  fontScaleTable: number;
+  fontScaleReading: number;
+  fontScaleFormula: number;
+  uiFont: 'inter' | 'plex';
+  numFont: 'jetbrains' | 'plex' | 'plex-all';
+  readingSerif: boolean;
+  /** Shell */
+  sidebarCollapsed: boolean;
+  collapsedGroups: string[];
+  favorites: string[];
+  recents: string[];
+  mobileTabs: string[];
+  /** Separate learning/explanation language (null = same as interface). */
+  questionLang: Lang | null;
+  explainLang: Lang | null;
+  /** Financial defaults — always displayed by calculators, never applied silently. */
+  fin: FinDefaults;
+  /** Planner */
+  trainingProfile: string;
+  sessionMinutes: number;
+  /** Mental math */
+  keypad: 'auto' | 'always' | 'never';
+  showMethodAfterCorrect: boolean;
   reduceMotion: boolean;
   sound: boolean;
   aiEndpoint: string; // backend URL, e.g. http://localhost:8787 — never an API key
@@ -87,6 +113,50 @@ export interface Settings {
   dailyPlan: DailyBlock[];
   notifications: boolean;
   reminderHour: number;
+}
+
+export type ThemeId = 'obsidian' | 'amber' | 'navy' | 'graphite' | 'amoled' | 'light' | 'hc-dark' | 'hc-light' | 'system';
+
+export interface FinDefaults {
+  currency: string;
+  dayBasis: 360 | 365;
+  annualization: 'simple' | 'effective' | 'continuous';
+  decimals: number;
+  decimalSep: 'auto' | '.' | ',';
+  bpFormat: 'bp' | 'pct';
+  multiplier: number;
+}
+
+/** One entry of the error notebook (Mistake Intelligence). */
+export interface MistakeRecord {
+  id: string;
+  t: number;
+  module: string;
+  gen?: string;
+  seed?: number;
+  difficulty?: number;
+  prompt: string;
+  given: string;
+  answer: string;
+  unit?: string;
+  ms: number;
+  /** Hypothesised classifications (never asserted as certain). */
+  tags: string[];
+  attempts: { t: number; correct: boolean; ms: number }[];
+  note?: string;
+  resolved?: boolean;
+}
+
+/** A binary probabilistic forecast for calibration practice. */
+export interface ForecastRecord {
+  id: string;
+  t: number;
+  question: string;
+  p: number; // stated probability of YES
+  criteria: string;
+  outcome?: 0 | 1; // undefined = unresolved
+  resolvedAt?: number;
+  source: 'generated' | 'user';
 }
 
 export interface AppState {
@@ -102,6 +172,12 @@ export interface AppState {
   customFormulas: CustomFormula[];
   bookmarks: string[];
   lessonsDone: string[];
+  mistakes: MistakeRecord[];
+  forecasts: ForecastRecord[];
+  notes: { id: string; t: number; title: string; body: string; tags: string[] }[];
+  /** Optional 000–999 Major dictionary and multiple candidates per number. */
+  majorDict3: Record<string, string>;
+  majorAlt: Record<string, string[]>;
   records: Record<string, number>; // personal bests, key → value
   aiLog: { t: number; role: 'user' | 'assistant'; text: string; mode: string }[];
 }
@@ -121,7 +197,7 @@ export function applyEdition(s: AppState, edition: Lang | null = EDITION_LANG): 
   return { ...s, settings: { ...s.settings, lang: edition, editionApplied: edition } };
 }
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 const KEY = 'mql.state.v1';
 
 export function defaultState(): AppState {
@@ -131,7 +207,7 @@ export function defaultState(): AppState {
     settings: {
       lang: EDITION_LANG ?? 'en',
       editionApplied: EDITION_LANG ?? undefined,
-      theme: 'dark',
+      theme: 'obsidian',
       fontScale: 1,
       reduceMotion: false,
       sound: false,
@@ -148,6 +224,25 @@ export function defaultState(): AppState {
       ],
       notifications: false,
       reminderHour: 9,
+      fontScaleQuestion: 1,
+      fontScaleTable: 1,
+      fontScaleReading: 1,
+      fontScaleFormula: 1,
+      uiFont: 'inter',
+      numFont: 'jetbrains',
+      readingSerif: false,
+      sidebarCollapsed: false,
+      collapsedGroups: [],
+      favorites: [],
+      recents: [],
+      mobileTabs: ['dashboard', 'memory', 'math', 'arena'],
+      questionLang: null,
+      explainLang: null,
+      fin: { currency: 'TRY', dayBasis: 365, annualization: 'simple', decimals: 4, decimalSep: 'auto', bpFormat: 'bp', multiplier: 100 },
+      trainingProfile: 'balanced',
+      sessionMinutes: 30,
+      keypad: 'auto',
+      showMethodAfterCorrect: true,
     },
     sessions: [],
     cards: [],
@@ -158,6 +253,11 @@ export function defaultState(): AppState {
     customFormulas: [],
     bookmarks: [],
     lessonsDone: [],
+    mistakes: [],
+    forecasts: [],
+    notes: [],
+    majorDict3: {},
+    majorAlt: {},
     records: {},
     aiLog: [],
   };
@@ -176,6 +276,18 @@ export function migrate(raw: unknown): AppState {
   // v1 → v2: introduced `records` and `aiLog`
   merged.records ??= {};
   merged.aiLog ??= [];
+  // v2 → v3 (MQL 2.0): theme ids, new collections, nested financial defaults
+  const th = merged.settings.theme as string;
+  if (th === 'dark') merged.settings.theme = 'obsidian';
+  if (!['obsidian', 'amber', 'navy', 'graphite', 'amoled', 'light', 'hc-dark', 'hc-light', 'system'].includes(merged.settings.theme)) merged.settings.theme = 'obsidian';
+  merged.settings.fin = { ...base.settings.fin, ...(merged.settings.fin ?? {}) };
+  merged.mistakes ??= [];
+  merged.forecasts ??= [];
+  merged.notes ??= [];
+  merged.majorDict3 ??= {};
+  merged.majorAlt ??= {};
+  // Export metadata is not state.
+  delete (merged as unknown as { _meta?: unknown })._meta;
   return merged;
 }
 
@@ -187,7 +299,14 @@ function load(): AppState {
   try {
     if (typeof localStorage === 'undefined') return defaultState();
     const txt = localStorage.getItem(KEY);
-    return applyEdition(txt ? migrate(JSON.parse(txt)) : defaultState());
+    if (!txt) return applyEdition(defaultState());
+    const raw = JSON.parse(txt);
+    // Before any schema upgrade keep an untouched copy of the previous data (rollback point).
+    const v = Number(raw?.version ?? 1);
+    if (v < SCHEMA_VERSION) {
+      try { localStorage.setItem(`${KEY}.backup.v${v}`, txt); } catch { /* storage full: migration still proceeds in memory */ }
+    }
+    return applyEdition(migrate(raw));
   } catch {
     return defaultState();
   }

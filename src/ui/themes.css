@@ -1,0 +1,213 @@
+/* ==========================================================================
+   MQL 2.0 theme system — semantic tokens. Every theme defines the semantic
+   names; legacy names (--bg, --panel, --text…) are derived from them so all
+   existing modules follow the active theme automatically.
+   Loaded after design.css.
+   ========================================================================== */
+:root,
+:root[data-theme='obsidian'],
+:root[data-theme='dark'] {
+  --background-canvas: #080a0d;
+  --background-navigation: #101318;
+  --background-surface: #151920;
+  --background-elevated: #202630;
+  --border-default: #343d49;
+  --border-subtle: #252c36;
+  --foreground-primary: #f2f4f7;
+  --foreground-secondary: #a5afbe;
+  --foreground-muted: #818d9d;
+  --accent-primary: #6295f5;
+  --status-positive: #38c69b;
+  --status-negative: #eb707d;
+  --status-warning: #e2b65e;
+  --memory-accent: #a799e8;
+  --info: #5fb8d6;
+  --shadow-color: 0 0 0;
+  color-scheme: dark;
+}
+:root[data-theme='amber'] {
+  --background-canvas: #0a0805;
+  --background-navigation: #120f0a;
+  --background-surface: #17130d;
+  --background-elevated: #221c13;
+  --border-default: #4a3c25;
+  --border-subtle: #2d2416;
+  --foreground-primary: #ffe2b0;
+  --foreground-secondary: #d9b77f;
+  --foreground-muted: #a88b5c;
+  --accent-primary: #ffa928;
+  --status-positive: #7fd18b;
+  --status-negative: #ff7b6b;
+  --status-warning: #ffcf5a;
+  --memory-accent: #e0b07a;
+  --info: #ffc66b;
+  --shadow-color: 0 0 0;
+  color-scheme: dark;
+}
+:root[data-theme='navy'] {
+  --background-canvas: #070d1a;
+  --background-navigation: #0c1426;
+  --background-surface: #111b31;
+  --background-elevated: #18253f;
+  --border-default: #2c3d5e;
+  --border-subtle: #1c2a45;
+  --foreground-primary: #eef3ff;
+  --foreground-secondary: #a9b8d6;
+  --foreground-muted: #8293b5;
+  --accent-primary: #6aa2ff;
+  --status-positive: #3fcf9f;
+  --status-negative: #f27a86;
+  --status-warning: #e9bd62;
+  --memory-accent: #ad9ff0;
+  --info: #62c3e8;
+  --shadow-color: 0 0 10;
+  color-scheme: dark;
+}
+:root[data-theme='graphite'] {
+  --background-canvas: #17181a;
+  --background-navigation: #1d1f22;
+  --background-surface: #232528;
+  --background-elevated: #2d3034;
+  --border-default: #45494f;
+  --border-subtle: #33363a;
+  --foreground-primary: #eceef0;
+  --foreground-secondary: #b1b6bd;
+  --foreground-muted: #8d939b;
+  --accent-primary: #8fb3e8;
+  --status-positive: #5cc79d;
+  --status-negative: #e88089;
+  --status-warning: #dcb768;
+  --memory-accent: #b3a8e0;
+  --info: #7cc1d6;
+  --shadow-color: 0 0 0;
+  color-scheme: dark;
+}
+:root[data-theme='amoled'] {
+  --background-canvas: #000000;
+  --background-navigation: #050505;
+  --background-surface: #0b0b0c;
+  --background-elevated: #161618;
+  --border-default: #2f3136;
+  --border-subtle: #1c1d20;
+  --foreground-primary: #f4f5f7;
+  --foreground-secondary: #a8aeb8;
+  --foreground-muted: #858c97;
+  --accent-primary: #6a9cff;
+  --status-positive: #3ccd9f;
+  --status-negative: #f07783;
+  --status-warning: #e6ba60;
+  --memory-accent: #ab9df0;
+  --info: #62bfe0;
+  --shadow-color: 0 0 0;
+  color-scheme: dark;
+}
+:root[data-theme='light'] {
+  --background-canvas: #f4f5f7;
+  --background-navigation: #ebedf0;
+  --background-surface: #ffffff;
+  --background-elevated: #f7f8fa;
+  --border-default: #c9cfd7;
+  --border-subtle: #e1e5ea;
+  --foreground-primary: #14171c;
+  --foreground-secondary: #475261;
+  --foreground-muted: #66717f;
+  --accent-primary: #2f62c9;
+  --status-positive: #16805d;
+  --status-negative: #c03343;
+  --status-warning: #8d6206;
+  --memory-accent: #6352b8;
+  --info: #0e6f8c;
+  --shadow-color: 16 24 40;
+  color-scheme: light;
+}
+:root[data-theme='hc-dark'] {
+  --background-canvas: #000000;
+  --background-navigation: #000000;
+  --background-surface: #0a0a0a;
+  --background-elevated: #161616;
+  --border-default: #9aa3ad;
+  --border-subtle: #5d646c;
+  --foreground-primary: #ffffff;
+  --foreground-secondary: #e6e9ed;
+  --foreground-muted: #c4cad1;
+  --accent-primary: #8ab4ff;
+  --status-positive: #5ff2bf;
+  --status-negative: #ff9aa4;
+  --status-warning: #ffd479;
+  --memory-accent: #cbbfff;
+  --info: #8fe1ff;
+  --shadow-color: 0 0 0;
+  color-scheme: dark;
+}
+:root[data-theme='hc-light'] {
+  --background-canvas: #ffffff;
+  --background-navigation: #ffffff;
+  --background-surface: #ffffff;
+  --background-elevated: #f2f2f2;
+  --border-default: #3c434b;
+  --border-subtle: #6b737c;
+  --foreground-primary: #000000;
+  --foreground-secondary: #1e2329;
+  --foreground-muted: #3a424b;
+  --accent-primary: #0039a6;
+  --status-positive: #005c3b;
+  --status-negative: #a3001b;
+  --status-warning: #5c3d00;
+  --memory-accent: #3d1f99;
+  --info: #004d66;
+  --shadow-color: 0 0 0;
+  color-scheme: light;
+}
+
+/* Legacy names → semantic tokens (all modules written for v0.2 keep working). */
+:root {
+  --bg: var(--background-canvas);
+  --bg-2: var(--background-navigation);
+  --panel: var(--background-surface);
+  --panel-2: var(--background-elevated);
+  --panel-3: color-mix(in srgb, var(--background-elevated) 82%, var(--foreground-primary) 6%);
+  --line: var(--border-subtle);
+  --line-2: var(--border-default);
+  --text: var(--foreground-primary);
+  --text-2: var(--foreground-secondary);
+  --text-3: var(--foreground-muted);
+  --cyan: var(--info);
+  --cyan-dim: color-mix(in srgb, var(--info) 14%, transparent);
+  --amber: var(--status-warning);
+  --amber-dim: color-mix(in srgb, var(--status-warning) 14%, transparent);
+  --green: var(--status-positive);
+  --red: var(--status-negative);
+  --shadow: 0 1px 0 rgb(255 255 255 / 0.025) inset, 0 8px 24px -14px rgb(var(--shadow-color) / 0.55);
+  --shadow-lg: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 24px 48px -22px rgb(var(--shadow-color) / 0.65);
+  --radius: 8px;
+  /* Typography families (switchable in Settings → Typography) */
+  --sans: 'Inter Variable', 'Inter', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  --mono: 'JetBrains Mono', 'Cascadia Mono', Consolas, ui-monospace, monospace;
+  --mono-train: var(--mono);
+  --serif: 'Source Serif 4 Variable', 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  /* Independent font scales */
+  --fs: 1;
+  --fs-q: 1;
+  --fs-table: 1;
+  --fs-read: 1;
+  --fs-formula: 1;
+}
+:root[data-ui-font='plex'] { --sans: 'IBM Plex Sans', 'Inter Variable', system-ui, sans-serif; }
+:root[data-num-font='plex'] { --mono-train: 'IBM Plex Mono', var(--mono); }
+:root[data-num-font='plex-all'] { --mono: 'IBM Plex Mono', 'JetBrains Mono', Consolas, monospace; --mono-train: var(--mono); }
+
+/* Terminal look: flat canvas, no decorative gradient. */
+body { background: var(--background-canvas); font-variant-numeric: tabular-nums; }
+.panel { background: var(--background-surface); }
+.sidebar, .bottom-nav { background: var(--background-navigation); }
+.mono, .num, input.input, table td.num { font-variant-numeric: tabular-nums; }
+
+/* Scales applied to their surfaces */
+.stage-screen .prompt, .question-big { font-size: calc(var(--q-base, 2.6rem) * var(--fs-q)); font-family: var(--mono-train); }
+.reading, .lesson-body { font-size: calc(1rem * var(--fs-read)); line-height: 1.65; }
+:root[data-reading-serif='1'] .reading, :root[data-reading-serif='1'] .lesson-body { font-family: var(--serif); }
+table.data, .kv-table { font-size: calc(0.92rem * var(--fs-table)); }
+.katex-display, .formula-display { font-size: calc(1.08em * var(--fs-formula)); }
+
+/* Focus visibility (WCAG 2.2 AA) */
+:where(button, a, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }

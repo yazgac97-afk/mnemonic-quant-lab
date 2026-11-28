@@ -13,12 +13,12 @@ import { ModuleHeader } from '../components/visual';
 
 const isTex = (s: string) => /\\|\^|_\{|\\frac/.test(s) && !s.includes(' $');
 
-export default function Srs(_: ScreenProps) {
+export default function Srs({ sub }: ScreenProps) {
   const t = useT();
   const lang = useLang();
   const cards = useAppState((s) => s.cards);
   const target = useAppState((s) => s.settings.requestRetention);
-  const [reviewing, setReviewing] = useState(false);
+  const [reviewing, setReviewing] = useState(sub === 'review' && dueCards().length > 0);
   const due = useMemo(() => dueCards(), [cards, reviewing]); // eslint-disable-line react-hooks/exhaustive-deps
   const decks = [...new Set(cards.map((c) => c.deck))];
   // forecast next 14 days

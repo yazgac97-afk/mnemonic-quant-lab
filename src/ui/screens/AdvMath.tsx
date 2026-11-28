@@ -23,7 +23,7 @@ interface Topic {
   formulas: string[]; // vault ids
 }
 
-const TOPICS: Topic[] = [
+export const TOPICS: Topic[] = [
   {
     id: 'explog', name: L('Exponents & logarithms', 'Üsler ve logaritmalar'),
     intuition: L('Exponentials model repeated multiplication (growth); logarithms ask “how many multiplications?” and turn products into sums.', 'Üsteller tekrarlı çarpmayı (büyüme) modeller; logaritmalar “kaç çarpma?” diye sorar ve çarpımları toplamlara çevirir.'),
