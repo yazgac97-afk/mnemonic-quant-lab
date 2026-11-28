@@ -13,6 +13,7 @@ import './ui/styles.css';
 import './ui/design.css';
 import './ui/themes.css';
 import './ui/shell.css';
+import './ui/fin.css';
 import App from './ui/App';
 import { registerServiceWorker } from './platform';
 
