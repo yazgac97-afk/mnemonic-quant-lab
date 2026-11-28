@@ -1,4 +1,5 @@
 import { Suspense, useEffect, useMemo, useState } from 'react';
+import { onAppUpdate } from '../platform';
 import { setState, useAppState, type ThemeId } from '../core/store';
 import { L, useT } from '../i18n';
 import { useHotkeys } from './components/kit';
@@ -47,6 +48,8 @@ export default function App() {
   const [{ r, sub }, setRoute] = useState(parseHash);
   const [drawer, setDrawer] = useState(false);
   const [palette, setPalette] = useState(false);
+  const [updateReady, setUpdateReady] = useState(false);
+  useEffect(() => onAppUpdate(() => setUpdateReady(true)), []);
   const [themeMenu, setThemeMenu] = useState(false);
   const [focus, setFocus] = useState(false);
   const [filter, setFilter] = useState('');
@@ -284,6 +287,13 @@ export default function App() {
         </button>
       </nav>
       <CommandPalette open={palette} onClose={() => setPalette(false)} go={go} actions={actions} lang={settings.lang} />
+      {updateReady && (
+        <div className="update-toast" role="status">
+          <span>{t(L('A new version has been downloaded.', 'Yeni bir sürüm indirildi.'))}</span>
+          <button className="btn sm primary" onClick={() => location.reload()}>{t(L('Reload now', 'Şimdi yenile'))}</button>
+          <button className="btn sm ghost" onClick={() => setUpdateReady(false)}>{t(L('Later', 'Sonra'))}</button>
+        </div>
+      )}
     </div>
   );
 }

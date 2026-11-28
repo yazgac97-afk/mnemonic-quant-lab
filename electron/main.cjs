@@ -2,9 +2,17 @@
  * Electron shell for Windows desktop. Loads the built web app from dist/ and starts the
  * same backend in-process (AI proxy + sync) on 127.0.0.1 so the API key stays in the
  * main process environment and never reaches the renderer.
+ *
+ * Hardening: contextIsolation + sandbox, no Node in the renderer, no preload, in-app navigation
+ * locked to the bundled files, only http(s) links leave the app (in the system browser),
+ * all permission requests denied except notifications, single instance, window bounds remembered.
  */
-const { app, BrowserWindow, shell } = require('electron');
+const { app, BrowserWindow, shell, session } = require('electron');
 const path = require('node:path');
+const fs = require('node:fs');
+
+const APP_ROOT = path.join(__dirname, '..', 'dist');
+const INDEX = path.join(APP_ROOT, 'index.html');
 
 let serverStarted = false;
 async function startBackend() {
@@ -14,26 +22,69 @@ async function startBackend() {
   serverStarted = true;
 }
 
+// ---- window state --------------------------------------------------------------------------
+const stateFile = () => path.join(app.getPath('userData'), 'window-state.json');
+function loadBounds() {
+  try {
+    const b = JSON.parse(fs.readFileSync(stateFile(), 'utf8'));
+    if ([b.width, b.height].every((n) => Number.isFinite(n) && n >= 380 && n <= 10000)) return b;
+  } catch { /* first run or unreadable: use defaults */ }
+  return { width: 1440, height: 920 };
+}
+function saveBounds(win) {
+  try {
+    const b = win.getNormalBounds();
+    fs.writeFileSync(stateFile(), JSON.stringify({ ...b, maximized: win.isMaximized() }));
+  } catch { /* non-fatal */ }
+}
+
+const isExternalHttp = (url) => { try { const u = new URL(url); return u.protocol === 'https:' || u.protocol === 'http:'; } catch { return false; } };
+const fold = (p) => { const n = path.normalize(p).replace(/^[\\/](?=[A-Za-z]:)/, ''); return process.platform === 'win32' ? n.toLowerCase() : n; };
+const isAppFile = (url) => { try { const u = new URL(url); return u.protocol === 'file:' && fold(decodeURIComponent(u.pathname)).startsWith(fold(APP_ROOT)); } catch { return false; } };
+
 function createWindow() {
+  const b = loadBounds();
   const win = new BrowserWindow({
-    width: 1440,
-    height: 920,
+    width: b.width,
+    height: b.height,
+    ...(Number.isFinite(b.x) && Number.isFinite(b.y) ? { x: b.x, y: b.y } : {}),
     minWidth: 380,
     backgroundColor: '#121417',
     title: 'Mnemonic Quant Lab',
     autoHideMenuBar: true,
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true, allowRunningInsecureContent: false, spellcheck: false },
   });
-  win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
+  if (b.maximized) win.maximize();
+  win.loadFile(INDEX);
+  // New windows: never inside the app. http(s) goes to the system browser; everything else is dropped.
   win.webContents.setWindowOpenHandler(({ url }) => {
-    shell.openExternal(url);
+    if (isExternalHttp(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
+  // In-window navigation: only the bundled files (hash routing never triggers this).
+  win.webContents.on('will-navigate', (e, url) => {
+    if (isAppFile(url)) return;
+    e.preventDefault();
+    if (isExternalHttp(url)) shell.openExternal(url);
+  });
+  win.webContents.on('will-attach-webview', (e) => e.preventDefault());
+  win.on('close', () => saveBounds(win));
+  return win;
 }
 
-app.whenReady().then(async () => {
-  await startBackend().catch((e) => console.error('backend failed', e.message));
-  createWindow();
-  app.on('activate', () => BrowserWindow.getAllWindows().length === 0 && createWindow());
-});
-app.on('window-all-closed', () => process.platform !== 'darwin' && app.quit());
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    const w = BrowserWindow.getAllWindows()[0];
+    if (w) { if (w.isMinimized()) w.restore(); w.focus(); }
+  });
+  app.whenReady().then(async () => {
+    session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => cb(permission === 'notifications'));
+    session.defaultSession.setPermissionCheckHandler((_wc, permission) => permission === 'notifications');
+    await startBackend().catch((e) => console.error('backend failed', e.message));
+    createWindow();
+    app.on('activate', () => BrowserWindow.getAllWindows().length === 0 && createWindow());
+  });
+  app.on('window-all-closed', () => process.platform !== 'darwin' && app.quit());
+}

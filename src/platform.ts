@@ -13,6 +13,16 @@ export function registerServiceWorker() {
   });
 }
 
+/** Subscribe to "a new release has been downloaded" notices from the service worker. */
+export function onAppUpdate(cb: () => void): () => void {
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return () => {};
+  const h = (e: MessageEvent) => { if (e.data?.type === 'mql-update-available') cb(); };
+  navigator.serviceWorker.addEventListener('message', h);
+  navigator.serviceWorker.startMessages();
+  navigator.serviceWorker.ready.then((r) => r.active?.postMessage({ type: 'mql-update-query' })).catch(() => {});
+  return () => navigator.serviceWorker.removeEventListener('message', h);
+}
+
 /** Pre-fetch the Higgsfield portraits through the service worker so they are available offline. */
 async function warmPortraitCache() {
   if (!navigator.onLine) return;

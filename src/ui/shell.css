@@ -125,3 +125,8 @@
   .btn { min-height: 40px; }
   .seg button { min-height: 38px; }
 }
+
+/* service-worker update notice */
+.update-toast { position: fixed; z-index: 60; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center;
+  background: var(--bg-2, var(--panel)); border: 1px solid var(--line-2); border-radius: 12px; padding: 8px 12px; box-shadow: 0 8px 30px rgba(0,0,0,.35); max-width: calc(100vw - 24px); }
+@media (max-width: 860px) { .update-toast { bottom: calc(76px + env(safe-area-inset-bottom)); } }
