@@ -54,3 +54,9 @@ table.legs input.input, table.legs select.input { width: 76px; padding: 4px 6px;
 .numpad button { min-height: 48px; }
 .unit-req { display: inline-block; font: 600 0.8em var(--mono); padding: 4px 9px; border-radius: 6px; border: 1px solid var(--status-warning); color: var(--status-warning); }
 .card-proposal { border: 1px dashed var(--border-default); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
+
+/* two-pane catalogue (Method Academy) */
+.split { display: grid; grid-template-columns: minmax(220px, 320px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.split > * { min-width: 0; }
+.split-list { max-height: 75vh; overflow: auto; }
+@media (max-width: 860px) { .split { grid-template-columns: 1fr; } .split-list { max-height: 38vh; } }

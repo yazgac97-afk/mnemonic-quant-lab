@@ -22,6 +22,8 @@ export interface Series {
   name: string;
   color: string;
   points: { x: number; y: number }[];
+  /** Background series (e.g. sample paths): drawn, but kept out of the legend and hover read-out. */
+  quiet?: boolean;
 }
 
 export function LineChart({ series, xLabels, yMin, yMax, yFmt = fmt, height = H, area = false }: { series: Series[]; xLabels?: (x: number) => string; yMin?: number; yMax?: number; yFmt?: (v: number) => string; height?: number; area?: boolean }) {
@@ -80,7 +82,7 @@ export function LineChart({ series, xLabels, yMin, yMax, yFmt = fmt, height = H,
         {hover != null && (
           <g pointerEvents="none">
             <line x1={sx(hover)} x2={sx(hover)} y1={PAD.t} y2={height - PAD.b} stroke="var(--line-2)" strokeDasharray="3 3" />
-            {series.map((s, i) => {
+            {series.filter((s) => !s.quiet).map((s, i) => {
               const p = s.points.find((q) => q.x === hover);
               if (!p) return null;
               const tx = Math.min(sx(hover) + 8, W - 130);
@@ -93,9 +95,9 @@ export function LineChart({ series, xLabels, yMin, yMax, yFmt = fmt, height = H,
           </g>
         )}
       </svg>
-      {series.length > 1 && (
-        <div className="row small" style={{ gap: 14, marginTop: 4 }}>
-          {series.map((s) => (
+      {series.filter((s) => !s.quiet).length > 1 && (
+        <div className="row small wrap" style={{ gap: 14, marginTop: 4 }}>
+          {series.filter((s) => !s.quiet).map((s) => (
             <span key={s.name} className="row gap-s">
               <span style={{ width: 10, height: 2, background: s.color, display: 'inline-block' }} />
               {s.name}

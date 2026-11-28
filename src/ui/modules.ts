@@ -1,12 +1,12 @@
 /** Visual identity per module: icon, accent colour and tagline. */
 import {
-  LayoutDashboard, GraduationCap, Brain, Calculator, Sigma, Library, Swords, FlaskConical, Sparkles, Repeat2, Activity, Settings2, Percent, ArrowLeftRight, CandlestickChart, Layers, Spline, Waves, Landmark, ShieldAlert, NotebookPen, type LucideIcon,
+  LayoutDashboard, GraduationCap, Brain, Calculator, Sigma, Library, Swords, FlaskConical, Sparkles, Repeat2, Activity, Settings2, Percent, ArrowLeftRight, CandlestickChart, Layers, Spline, Waves, Landmark, ShieldAlert, NotebookPen, Dices, BookOpenCheck, Gauge, Waypoints, type LucideIcon,
 } from 'lucide-react';
 import { L } from '../i18n/core';
 
 export type ModuleId = 'dashboard' | 'academy' | 'memory' | 'math' | 'advmath' | 'vault' | 'arena' | 'lab' | 'coach' | 'srs' | 'analytics' | 'settings'
   | 'annual' | 'fxcarry' | 'futures' | 'indexlab' | 'options' | 'vol' | 'fixed' | 'risk'
-  | 'mistakes';
+  | 'mistakes' | 'probgym' | 'methods' | 'calibration' | 'stoch';
 
 export interface ModuleIdentity {
   icon: LucideIcon;
@@ -35,6 +35,10 @@ export const MODULES: Record<ModuleId, ModuleIdentity> = {
   options: { icon: Spline, accent: '#f28fa6', label: L('Options & Greeks', 'Opsiyonlar ve Greekler'), short: L('Options', 'Opsiyon'), tagline: L('Strategies, pricing models with stated assumptions, hedging', 'Stratejiler, varsayımları açık fiyatlama modelleri, hedge') },
   vol: { icon: Waves, accent: '#6fc3e8', label: L('Volatility Lab', 'Volatilite Lab'), short: L('Vol', 'Vol'), tagline: L('Historical, EWMA, term structure, forward variance, skew', 'Tarihsel, EWMA, vade yapısı, forward varyans, çarpıklık') },
   fixed: { icon: Landmark, accent: '#d8c27a', label: L('Fixed Income', 'Sabit Getiri'), short: L('Bonds', 'Tahvil'), tagline: L('Dated cash flows, clean/dirty, duration, curves and swaps', 'Tarihli nakit akışları, temiz/kirli, durasyon, eğriler ve swaplar') },
+  probgym: { icon: Dices, accent: '#7fd38a', label: L('Probability Gym', 'Olasılık Spor Salonu'), short: L('Probability', 'Olasılık'), tagline: L('Exact-answer probability: waiting times, ruin, conditioning, order statistics', 'Kesin cevaplı olasılık: bekleme süreleri, iflas, koşullama, sıra istatistikleri') },
+  methods: { icon: BookOpenCheck, accent: '#9fb7ff', label: L('Mental Method Academy', 'Zihinsel Yöntem Akademisi'), short: L('Methods', 'Yöntemler'), tagline: L('Every drill’s fastest method, alternatives and a worked example', 'Her alıştırmanın en hızlı yöntemi, alternatifleri ve çözümlü örneği') },
+  calibration: { icon: Gauge, accent: '#e7c26b', label: L('Estimation & Calibration', 'Tahmin ve Kalibrasyon'), short: L('Calibration', 'Kalibrasyon'), tagline: L('90% intervals on computable quantities, and a forecast log scored only when resolved', 'Hesaplanabilir büyüklüklerde %90 aralıklar ve yalnızca sonuçlandığında puanlanan tahmin günlüğü') },
+  stoch: { icon: Waypoints, accent: '#c79bff', label: L('Stochastic Studio', 'Stokastik Stüdyo'), short: L('Stochastic', 'Stokastik'), tagline: L('Simulated paths, Itô checks and Monte Carlo error — labelled as simulation', 'Simüle yollar, Itô kontrolleri ve Monte Carlo hatası — simülasyon olarak etiketli') },
   mistakes: { icon: NotebookPen, accent: '#f2b36b', label: L('Mistake Notebook', 'Hata Defteri'), short: L('Mistakes', 'Hatalar'), tagline: L('Every miss, why it may have happened, and the exact question to retry', 'Her hata, olası nedeni ve tekrar denenecek aynı soru') },
   risk: { icon: ShieldAlert, accent: '#ef8a73', label: L('Portfolio & Risk', 'Portföy ve Risk'), short: L('Risk', 'Risk'), tagline: L('Covariance checks, VaR/ES, Kelly, performance and stress', 'Kovaryans kontrolleri, RMD/BK, Kelly, performans ve stres') },
   settings: { icon: Settings2, accent: '#9aa4b0', label: L('Settings', 'Ayarlar'), short: L('Settings', 'Ayarlar'), tagline: L('Language, appearance, data and integrations', 'Dil, görünüm, veri ve entegrasyonlar') },

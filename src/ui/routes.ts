@@ -48,6 +48,10 @@ export const SCREENS: Record<Route, Lazy> = {
   fixed: lazy(() => import('./screens/fin/FixedIncomeLab')),
   risk: lazy(() => import('./screens/fin/RiskLab')),
   mistakes: lazy(() => import('./screens/Mistakes')),
+  probgym: lazy(() => import('./screens/ProbabilityGym')),
+  methods: lazy(() => import('./screens/MethodAcademy')),
+  calibration: lazy(() => import('./screens/Calibration')),
+  stoch: lazy(() => import('./screens/StochasticStudio')),
 };
 
 /** A navigation entry: a route, optionally with a sub-route (e.g. academy/major). */
@@ -79,7 +83,11 @@ export const NAV_ENTRIES: NavEntry[] = [
   e('academy', 'memory', 'major', L('Major System', 'Major Sistemi'), 'phonetic dictionary decoder'),
   e('academy', 'memory', 'pao', L('PAO', 'PAO'), 'person action object'),
   e('math', 'math', undefined, L('Mental Math', 'Zihinsel Matematik'), 'quick math sprint arithmetic shortcuts'),
+  e('methods', 'math', undefined, undefined, 'method shortcut technique trick yöntem kısayol'),
   e('advmath', 'math', undefined, undefined, 'calculus linear algebra bayes stochastic'),
+  e('probgym', 'math', undefined, undefined, 'probability dice coins ruin waiting expectation olasılık'),
+  e('stoch', 'math', undefined, undefined, 'brownian ito gbm ou monte carlo paths stochastic'),
+  e('calibration', 'intel', undefined, undefined, 'estimation fermi confidence interval forecast brier calibration'),
   e('vault', 'finance', undefined, undefined, 'formulas formula vault'),
   e('annual', 'finance', undefined, undefined, 'annualization annualisation yield simple effective continuous yıllık'),
   e('fxcarry', 'finance', undefined, undefined, 'fx forward cip carry usdtry implied funding swap points cross pip'),

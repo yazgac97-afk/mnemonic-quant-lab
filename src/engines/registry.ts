@@ -2,9 +2,10 @@ import { Rng } from '../core/rng';
 import { MATH_GENERATORS as GENERATORS } from './math/all';
 import { ARENA_GENERATORS } from './arena/generators';
 import { ADV_GENERATORS } from './advmath/generators';
+import { PROB_GENERATORS } from './arena/probability2';
 import type { Generator, MathQuestion } from './math/types';
 
-export const ALL_GENERATORS: Generator[] = [...GENERATORS, ...ARENA_GENERATORS, ...ADV_GENERATORS];
+export const ALL_GENERATORS: Generator[] = [...GENERATORS, ...ARENA_GENERATORS, ...PROB_GENERATORS, ...ADV_GENERATORS];
 export const ANY_GEN: Record<string, Generator> = Object.fromEntries(ALL_GENERATORS.map((g) => [g.id, g]));
 
 /** Build a question deterministically from (generator, seed, level) — replayable for mistake review. */
