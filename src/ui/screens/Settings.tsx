@@ -9,6 +9,7 @@ import { MODULES } from '../modules';
 import { ALL_ROUTES, type Route } from '../routes';
 import { SyncPanel } from './settings/SyncPanel';
 import { BackupPanel } from './settings/BackupPanel';
+import { PROFILES, type ProfileId } from '../../core/planner';
 
 const BLOCK_NAMES: Record<DailyBlock['key'], L> = {
   memory: L('Memory Gym', 'Hafıza Spor Salonu'), math: L('Quick Math Gym', 'Hızlı Matematik'), formula: L('Formula Recall', 'Formül Hatırlama'), arena: L('Trading Interview', 'Trading Mülakatı'), advmath: L('Advanced Mathematics', 'İleri Matematik'),
@@ -16,11 +17,11 @@ const BLOCK_NAMES: Record<DailyBlock['key'], L> = {
 
 type Cat = { id: string; label: L; keywords: string; render: () => ReactNode };
 
-export default function SettingsScreen(_: ScreenProps) {
+export default function SettingsScreen({ sub }: ScreenProps) {
   const t = useT();
   const s = useAppState((x) => x.settings);
   const [q, setQ] = useState('');
-  const [cat, setCat] = useState('general');
+  const [cat, setCat] = useState(sub || 'general');
   const [health, setHealth] = useState('');
   const [msg, setMsg] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
@@ -110,6 +111,16 @@ export default function SettingsScreen(_: ScreenProps) {
     ) },
     { id: 'routine', label: L('Daily routine & planner', 'Günlük rutin ve planlayıcı'), keywords: 'routine rutin minutes dakika plan profile', render: () => (
       <>
+        <Row label={L('Training profile (Command Center plan)', 'Antrenman profili (Komuta Merkezi planı)')}>
+          <select value={s.trainingProfile} onChange={(e) => set('trainingProfile', e.target.value)}>
+            {(Object.keys(PROFILES) as ProfileId[]).map((k) => <option key={k} value={k}>{t(PROFILES[k].name)}</option>)}
+          </select>
+        </Row>
+        <div className="small faint">{t(PROFILES[(s.trainingProfile in PROFILES ? s.trainingProfile : 'balanced') as ProfileId].desc)}</div>
+        <Row label={L('Planned session length (minutes)', 'Planlanan oturum süresi (dakika)')}>
+          <input className="input mono" type="number" min={5} max={240} style={{ width: 80 }} value={s.sessionMinutes} onChange={(e) => set('sessionMinutes', Math.max(5, Math.min(240, Math.round(+e.target.value || 30))))} />
+        </Row>
+        <div className="small faint mb">{t(L('Below: the fixed daily routine from v0.2 (still tracked on the Command Center).', 'Aşağıda: v0.2’deki sabit günlük rutin (Komuta Merkezi’nde takip edilmeye devam eder).'))}</div>
         {s.dailyPlan.map((b, i) => (
           <Row key={b.key} label={BLOCK_NAMES[b.key]}>
             <input className="input mono" type="number" min={0} max={180} style={{ width: 80 }} value={b.minutes} onChange={(e) => setState((st) => void (st.settings.dailyPlan[i].minutes = Math.max(0, +e.target.value)))} aria-label={t(BLOCK_NAMES[b.key])} />

@@ -101,6 +101,8 @@ export interface Settings {
   /** Planner */
   trainingProfile: string;
   sessionMinutes: number;
+  /** Command Center widgets the user has hidden. */
+  dashHidden: string[];
   /** Mental math */
   keypad: 'auto' | 'always' | 'never';
   showMethodAfterCorrect: boolean;
@@ -241,6 +243,7 @@ export function defaultState(): AppState {
       fin: { currency: 'TRY', dayBasis: 365, annualization: 'simple', decimals: 4, decimalSep: 'auto', bpFormat: 'bp', multiplier: 100 },
       trainingProfile: 'balanced',
       sessionMinutes: 30,
+      dashHidden: [],
       keypad: 'auto',
       showMethodAfterCorrect: true,
     },

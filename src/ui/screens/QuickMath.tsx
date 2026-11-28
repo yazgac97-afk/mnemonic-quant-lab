@@ -19,14 +19,14 @@ const FIN_GENS = GENERATORS.filter((g) => g.category === 'financial' || g.catego
 const APPROX_GENS = GENERATORS.filter((g) => [3, 6, 9].some((lv) => g.make(new Rng(lv * 977), Math.max(lv, g.minLevel)).nature === 'approximation')).map((g) => g.id);
 const GLOBAL_MODES: RunMode[] = ['mixed', 'desk', 'marathon', 'estimate'];
 
-export default function QuickMath(_: ScreenProps) {
+export default function QuickMath({ sub }: ScreenProps) {
   const t = useT();
   const skills = useAppState((s) => s.skills);
   const records = useAppState((s) => s.records);
   const mathItems = useAppState((s) => s.sessions.filter((x) => x.module === 'math').flatMap((x) => x.items));
   const sprintBest = Math.max(0, ...Object.entries(records).filter(([k]) => k.endsWith(':sprint60')).map(([, v]) => v));
   const [cats, setCats] = useState<CategoryId[]>(['arithmetic', 'shortcuts']);
-  const [only, setOnly] = useState<string | null>(null);
+  const [only, setOnly] = useState<string | null>(() => (sub && GENERATORS.some((g) => g.id === sub) ? sub : null));
   const [mode, setMode] = useState<RunMode>('unlimited');
   const [running, setRunning] = useState(false);
   const [customN, setCustomN] = useState(20);

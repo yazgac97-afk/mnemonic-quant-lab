@@ -1,4 +1,6 @@
-import { useAppState } from '../../core/store';
+import { useState } from 'react';
+import { setState, useAppState } from '../../core/store';
+import { planToday, PROFILES, type ProfileId } from '../../core/planner';
 import { dayKey, median } from '../../core/stats';
 import { tier } from '../../core/adaptive';
 import { ANY_GEN } from '../../engines/registry';
@@ -9,7 +11,7 @@ import { Radar, Ring } from '../components/visual';
 import { TRANSFER_NOTE } from '../../data/lessons';
 import { MODULES } from '../modules';
 import { GAMES } from './MemoryGym';
-import { Flame, Clock, ChevronRight } from 'lucide-react';
+import { Flame, Clock, ChevronRight, Play, SlidersHorizontal, NotebookPen, Repeat2, Eye, EyeOff } from 'lucide-react';
 import type { Route, ScreenProps } from '../App';
 
 const BLOCKS: Record<string, { label: L; route: Route; modules: string[] }> = {
@@ -29,11 +31,26 @@ export default function Dashboard({ go }: ScreenProps) {
   const cards = useAppState((s) => s.cards);
   const skills = useAppState((s) => s.skills);
   const lessonsDone = useAppState((s) => s.lessonsDone);
+  const settings = useAppState((s) => s.settings);
+  const mistakes = useAppState((s) => s.mistakes);
+  const [editing, setEditing] = useState(false);
+  const hidden = new Set(settings.dashHidden ?? []);
+  const toggle = (id: string) => setState((st) => { const h = new Set(st.settings.dashHidden ?? []); if (h.has(id)) h.delete(id); else h.add(id); st.settings.dashHidden = [...h]; });
   const today = dayKey(Date.now());
   const todays = sessions.filter((s) => dayKey(s.startedAt) === today);
   const minutesBy = (mods: string[]) => todays.filter((s) => mods.includes(s.module)).reduce((a, s) => a + s.durationMs, 0) / 60000;
   const srsMsToday = cards.flatMap((c) => c.history).filter((h) => dayKey(h.t) === today).reduce((a, h) => a + h.ms, 0) / 60000;
   const due = cards.filter((c) => !c.suspended && c.mem.due <= Date.now()).length;
+  const openMistakes = mistakes.filter((m) => !m.resolved).length;
+  const skillName = (k: string): L => {
+    const id = k.split(':')[1];
+    if (k.startsWith('mem:')) { const g = GAMES.find((x) => x.id === id); return g ? g.name : L(id, id); }
+    return ANY_GEN[id]?.name ?? L(id, id);
+  };
+  const todayPlan = planToday({ profile: settings.trainingProfile, minutes: settings.sessionMinutes, now: Date.now(), dueCards: due, openMistakes, skills, sessions, skillName });
+  const last = sessions.length ? sessions.reduce((a, b) => (b.startedAt > a.startedAt ? b : a)) : null;
+  const lastRoute: Route | null = last ? (last.module === 'formula' ? 'vault' : (last.module as Route)) : null;
+  const ago = (ms: number) => { const m = Math.round((Date.now() - ms) / 60000); return m < 60 ? t(Lf('{0} min ago', '{0} dk önce', m)) : m < 1440 ? t(Lf('{0} h ago', '{0} sa önce', Math.round(m / 60))) : t(Lf('{0} days ago', '{0} gün önce', Math.round(m / 1440))); };
   const blocks = plan.map((b) => {
     const info = BLOCKS[b.key];
     const done = b.key === 'formula' ? Math.max(minutesBy(info.modules), srsMsToday) : minutesBy(info.modules);
@@ -105,18 +122,86 @@ export default function Dashboard({ go }: ScreenProps) {
           </div>
           <div className="chips">
             <div className="chip"><div className="k">{t(L('Streak', 'Seri'))}</div><div className="v row gap-s"><Flame size={16} color="var(--amber)" />{streak}</div></div>
+            <button className="chip" style={{ cursor: 'pointer', textAlign: 'left' }} onClick={() => setEditing((e) => !e)} aria-pressed={editing}><div className="k">{t(L('Layout', 'Düzen'))}</div><div className="v row gap-s"><SlidersHorizontal size={15} />{editing ? t(L('Done', 'Bitti')) : t(L('Edit', 'Düzenle'))}</div></button>
             <button className="chip" style={{ cursor: 'pointer', textAlign: 'left' }} onClick={() => go('srs')}><div className="k">{t(L('Reviews due', 'Vadeli tekrar'))}</div><div className="v" style={{ color: due ? 'var(--amber)' : 'var(--green)' }}>{due}</div></button>
           </div>
         </div>
       </header>
 
+      {editing && <div className="panel tight small muted">{t(L('Choose which widgets the Command Center shows. Hidden widgets keep their data; nothing is deleted.', 'Komuta Merkezi’nin hangi bileşenleri göstereceğini seçin. Gizlenen bileşenlerin verisi korunur; hiçbir şey silinmez.'))}</div>}
+
+      <div className="grid g2">
+        <W id="plan" label={WIDGETS.plan} editing={editing} hidden={hidden.has('plan')} onToggle={toggle}>
+          <div className="panel">
+            <div className="panel-head">
+              <h2>{t(L('Today’s plan', 'Bugünün planı'))}</h2>
+              <button className="btn sm ghost" onClick={() => go('settings', 'routine')}>{t(PROFILES[(settings.trainingProfile in PROFILES ? settings.trainingProfile : 'balanced') as ProfileId].name)} · {settings.sessionMinutes} min</button>
+            </div>
+            <div className="col gap-s">
+              {todayPlan.map((b, i) => {
+                const m = MODULES[b.route];
+                const Ic = m.icon;
+                return (
+                  <button key={b.key + i} className="list-item" onClick={() => go(b.route, b.sub)}>
+                    <div className="tile" style={{ alignItems: 'center' }}>
+                      <span className="tile-ico"><Ic size={17} /></span>
+                      <div className="body">
+                        <div className="row between"><strong>{i + 1}. {b.key === 'weak' ? t(L('Weak point', 'Zayıf nokta')) : t(m.label)}</strong><span className="mono small"><Clock size={12} style={{ verticalAlign: -1 }} /> {b.minutes} min</span></div>
+                        <div className="small muted">{t(b.reason)}</div>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="small faint mt">{t(L('Built from your due cards, open mistakes, adaptive levels and when you last trained each area.', 'Vadesi gelen kartlarınız, açık hatalarınız, uyarlanabilir seviyeleriniz ve her alanı en son ne zaman çalıştığınızdan oluşturulur.'))}</p>
+          </div>
+        </W>
+        <div className="col">
+          <W id="continue" label={WIDGETS.continue} editing={editing} hidden={hidden.has('continue')} onToggle={toggle}>
+            <div className="panel">
+              <h2 className="mb">{t(L('Continue', 'Devam et'))}</h2>
+              {last && lastRoute && MODULES[lastRoute] ? (
+                <button className="list-item" style={{ width: "100%" }} onClick={() => go(lastRoute)}>
+                  <div className="tile" style={{ alignItems: 'center' }}>
+                    <span className="tile-ico"><Play size={17} /></span>
+                    <div className="body">
+                      <div className="row between"><strong>{t(MODULES[lastRoute].label)}</strong><span className="small faint">{ago(last.startedAt)}</span></div>
+                      <div className="small muted mono">{last.game}{last.mode ? ` · ${last.mode}` : ''} · {last.items.length ? `${last.items.filter((i) => i.correct).length}/${last.items.length}` : `${t(L('score', 'skor'))} ${last.score}`}</div>
+                    </div>
+                  </div>
+                </button>
+              ) : <div className="empty">{t(L('Your last session will appear here.', 'Son oturumunuz burada görünecek.'))}</div>}
+            </div>
+          </W>
+          <W id="queue" label={WIDGETS.queue} editing={editing} hidden={hidden.has('queue')} onToggle={toggle}>
+            <div className="panel">
+              <h2 className="mb">{t(L('Queue', 'Kuyruk'))}</h2>
+              <div className="grid g2">
+                <button className="list-item" onClick={() => go('srs', 'review')}>
+                  <div className="row gap-s"><Repeat2 size={16} /><strong>{due}</strong></div>
+                  <div className="small muted">{t(L('cards due', 'vadeli kart'))}</div>
+                </button>
+                <button className="list-item" onClick={() => go('mistakes')}>
+                  <div className="row gap-s"><NotebookPen size={16} /><strong>{openMistakes}</strong></div>
+                  <div className="small muted">{t(L('open mistakes', 'açık hata'))}</div>
+                </button>
+              </div>
+            </div>
+          </W>
+        </div>
+      </div>
+
+      <W id="kpis" label={WIDGETS.kpis} editing={editing} hidden={hidden.has('kpis')} onToggle={toggle}>
       <div className="grid g4">
         <Kpi k={t(L('7-day accuracy', '7 günlük doğruluk'))} v={fmtPct(acc7)} d={`${last7.length} ${t(L('items', 'öğe'))}`} spark={series.map((d) => d.acc).filter(Number.isFinite)} />
         <Kpi k={t(L('7-day median time', '7 günlük medyan süre'))} v={Number.isFinite(med7) ? `${fmtMs(med7)}${t(UI.seconds)}` : '—'} spark={series.map((d) => d.med).filter(Number.isFinite)} color="var(--amber)" />
         <Kpi k={t(L('Minutes, last 7 days', 'Dakika, son 7 gün'))} v={min7.toFixed(0)} spark={series.map((d) => d.min)} color="var(--green)" />
         <Kpi k={t(L('Items answered', 'Cevaplanan öğe'))} v={sessions.reduce((a, s) => a + s.items.length, 0)} spark={series.map((d) => d.n)} color="#a594ff" />
       </div>
+      </W>
 
+      <W id="tiles" label={WIDGETS.tiles} editing={editing} hidden={hidden.has('tiles')} onToggle={toggle}>
       <div className="grid g4">
         {TILE_ROUTES.map((r) => {
           const m = MODULES[r];
@@ -130,8 +215,10 @@ export default function Dashboard({ go }: ScreenProps) {
           );
         })}
       </div>
+      </W>
 
       <div className="grid g2">
+        <W id="routine" label={WIDGETS.routine} editing={editing} hidden={hidden.has('routine')} onToggle={toggle}>
         <div className="panel">
           <div className="panel-head"><h2>{t(L('Today’s routine', 'Bugünkü rutin'))}</h2><button className="btn sm ghost" onClick={() => go('settings')}>{t(L('edit schedule', 'programı düzenle'))}</button></div>
           <div className="col">
@@ -151,6 +238,8 @@ export default function Dashboard({ go }: ScreenProps) {
             })}
           </div>
         </div>
+        </W>
+        <W id="skills" label={WIDGETS.skills} editing={editing} hidden={hidden.has('skills')} onToggle={toggle}>
         <div className="panel">
           <h2 className="mb">{t(L('Skill profile', 'Beceri profili'))}</h2>
           {radar.length >= 3 ? (
@@ -160,13 +249,17 @@ export default function Dashboard({ go }: ScreenProps) {
           )}
           <p className="small faint">{t(L('Axis = mean adaptive level (1–10) in each area, from your own sessions.', 'Eksen = her alandaki ortalama uyarlanabilir seviye (1–10), kendi oturumlarınızdan.'))}</p>
         </div>
+        </W>
       </div>
 
       <div className="grid g2">
+        <W id="consistency" label={WIDGETS.consistency} editing={editing} hidden={hidden.has('consistency')} onToggle={toggle}>
         <div className="panel">
           <h2 className="mb">{t(L('Training consistency (12 weeks)', 'Antrenman sürekliliği (12 hafta)'))}</h2>
           <HeatStrip days={heat} />
         </div>
+        </W>
+        <W id="focus" label={WIDGETS.focus} editing={editing} hidden={hidden.has('focus')} onToggle={toggle}>
         <div className="panel">
           <h2 className="mb">{t(L('Focus next', 'Sıradaki odak'))}</h2>
           {weak.length === 0 ? (
@@ -186,8 +279,34 @@ export default function Dashboard({ go }: ScreenProps) {
             </div>
           )}
         </div>
+        </W>
       </div>
       <p className="small faint">{t(TRANSFER_NOTE)}</p>
+    </div>
+  );
+}
+
+const WIDGETS = {
+  plan: L('Today’s plan', 'Bugünün planı'),
+  continue: L('Continue', 'Devam et'),
+  queue: L('Queue', 'Kuyruk'),
+  kpis: L('Key figures', 'Temel göstergeler'),
+  tiles: L('Module tiles', 'Modül kutucukları'),
+  routine: L('Daily routine', 'Günlük rutin'),
+  skills: L('Skill profile', 'Beceri profili'),
+  consistency: L('Consistency', 'Süreklilik'),
+  focus: L('Focus next', 'Sıradaki odak'),
+};
+
+function W({ id, label, editing, hidden, onToggle, children }: { id: string; label: L; editing: boolean; hidden: boolean; onToggle: (id: string) => void; children: React.ReactNode }) {
+  const t = useT();
+  if (!editing) return hidden ? null : <>{children}</>;
+  return (
+    <div className="col gap-s" style={{ minWidth: 0, outline: '1px dashed var(--line-2)', outlineOffset: 4, borderRadius: 12, opacity: hidden ? 0.45 : 1 }}>
+      <button className="btn sm ghost" style={{ alignSelf: 'flex-start' }} onClick={() => onToggle(id)} aria-pressed={!hidden}>
+        {hidden ? <EyeOff size={14} /> : <Eye size={14} />} {t(label)} · {hidden ? t(L('hidden', 'gizli')) : t(L('shown', 'görünür'))}
+      </button>
+      {children}
     </div>
   );
 }
