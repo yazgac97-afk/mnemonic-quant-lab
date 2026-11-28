@@ -12,11 +12,11 @@ import { L, Lf, fmtNum, type Lang } from '../../i18n/core';
 import type { Generator, MathQuestion, Method, Tolerance } from './types';
 
 type Q = Omit<MathQuestion, 'gen' | 'category' | 'seed' | 'level'>;
-const F = (x: number | string) => Fraction.from(x);
-const M = (title: L, ...steps: L[]): Method => ({ title, steps });
-const tierOf = (level: number, cuts: number[]) => cuts.filter((c) => level >= c).length; // 0..cuts.length
+export const F = (x: number | string) => Fraction.from(x);
+export const M = (title: L, ...steps: L[]): Method => ({ title, steps });
+export const tierOf = (level: number, cuts: number[]) => cuts.filter((c) => level >= c).length; // 0..cuts.length
 
-function showFraction(f: Fraction): L {
+export function showFraction(f: Fraction): L {
   const fmt = (lang: Lang) => {
     if (f.isInteger() || f.terminates()) return fmtNum(f.toNumber(), lang, 10);
     return `${f.toString()} ≈ ${fmtNum(f.toNumber(), lang, 4)}`;
@@ -24,7 +24,7 @@ function showFraction(f: Fraction): L {
   return { en: fmt('en'), tr: fmt('tr') };
 }
 
-function exact(prompt: L, truth: Fraction, fastest: Method, alternatives: Method[], targetMs: number, extra: Partial<Q> = {}): Q {
+export function exact(prompt: L, truth: Fraction, fastest: Method, alternatives: Method[], targetMs: number, extra: Partial<Q> = {}): Q {
   return {
     prompt,
     exact: truth,
@@ -40,7 +40,7 @@ function exact(prompt: L, truth: Fraction, fastest: Method, alternatives: Method
   };
 }
 
-function approx(prompt: L, value: number, tol: Tolerance, fastest: Method, alternatives: Method[], targetMs: number, extra: Partial<Q> = {}): Q {
+export function approx(prompt: L, value: number, tol: Tolerance, fastest: Method, alternatives: Method[], targetMs: number, extra: Partial<Q> = {}): Q {
   const dp = tol.kind === 'abs' ? Math.max(2, Math.ceil(-Math.log10(tol.value)) + 1) : 4;
   return {
     prompt,

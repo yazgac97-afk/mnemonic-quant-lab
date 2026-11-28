@@ -49,3 +49,8 @@ table.legs input.input, table.legs select.input { width: 76px; padding: 4px 6px;
   .panel table.data, .panel table.t { display: block; overflow-x: auto; max-width: 100%; }
   .panel .row.wrap > .numfield { flex: 1 1 100%; }
 }
+/* Mental-math runner additions */
+.numpad .wide { grid-column: 1 / -1; }
+.numpad button { min-height: 48px; }
+.unit-req { display: inline-block; font: 600 0.8em var(--mono); padding: 4px 9px; border-radius: 6px; border: 1px solid var(--status-warning); color: var(--status-warning); }
+.card-proposal { border: 1px dashed var(--border-default); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }

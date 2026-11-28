@@ -26,6 +26,9 @@ export function parseAnswer(raw: string, unit: MathQuestion['unit']): Fraction |
   let s = raw.trim();
   if (unit === 'pct') s = s.replace(/%$/, '');
   if (unit === 'bp') s = s.replace(/bp$/i, '');
+  s = s.replace(/\s/g, '').replace(/−/g, '-');
+  // Turkish decimal comma: "7,5" means 7.5. A comma together with a point is ambiguous → rejected by the parser.
+  if (s.includes(',') && !s.includes('.') && (s.match(/,/g) ?? []).length === 1) s = s.replace(',', '.');
   return Fraction.parse(s);
 }
 

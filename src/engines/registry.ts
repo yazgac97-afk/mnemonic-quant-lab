@@ -1,5 +1,5 @@
 import { Rng } from '../core/rng';
-import { GENERATORS } from './math/generators';
+import { MATH_GENERATORS as GENERATORS } from './math/all';
 import { ARENA_GENERATORS } from './arena/generators';
 import { ADV_GENERATORS } from './advmath/generators';
 import type { Generator, MathQuestion } from './math/types';

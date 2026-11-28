@@ -14,9 +14,13 @@ import type { MathQuestion } from '../../engines/math/types';
 import { L, Lf, UI, useLang, useT } from '../../i18n';
 import { fmtMs, fmtPct, isTouch, NumPad, Stat, useCountdown, useHotkeys } from './kit';
 import { Ring } from './visual';
-import { Flame, Heart } from 'lucide-react';
+import { Flame, Heart, Pause, Play, BookmarkPlus } from 'lucide-react';
+import { activeNow, pauseClock, resumeClock } from '../../core/clock';
+import { addCard } from '../../core/cards';
+import { useSettings } from './useSettings';
 
-export type RunMode = 'unlimited' | 'sprint60' | 'five' | 'accuracy' | 'speed' | 'survival' | 'progressive' | 'ladder' | 'mixed' | 'desk' | 'fixed';
+export type RunMode = 'unlimited' | 'sprint60' | 'five' | 'accuracy' | 'speed' | 'survival' | 'progressive' | 'ladder' | 'mixed' | 'desk' | 'fixed'
+  | 'micro15' | 'sprint30' | 'sprint120' | 'accuracy5' | 'balance' | 'marathon' | 'learn' | 'estimate' | 'custom';
 
 export const MODE_INFO: Record<Exclude<RunMode, 'fixed'>, { name: L; desc: L }> = {
   unlimited: { name: L('Unlimited Practice', 'Sınırsız Pratik'), desc: L('Adaptive difficulty, full method after every question.', 'Uyarlanabilir zorluk, her sorudan sonra tam yöntem.') },
@@ -29,6 +33,15 @@ export const MODE_INFO: Record<Exclude<RunMode, 'fixed'>, { name: L; desc: L }> 
   ladder: { name: L('Mental Math Ladder', 'Zihinsel Matematik Merdiveni'), desc: L('Climb rungs 1→10: 3 in a row to climb, a miss drops a rung.', 'Basamak 1→10: çıkmak için art arda 3, hata bir basamak düşürür.') },
   mixed: { name: L('Mixed Mathematics', 'Karışık Matematik'), desc: L('Interleaves every category — trains method selection.', 'Tüm kategorileri harmanlar — yöntem seçimini eğitir.') },
   desk: { name: L('Trading Desk Simulation', 'İşlem Masası Simülasyonu'), desc: L('3-minute shift of client requests; P&L in bp for speed and accuracy.', 'Müşteri taleplerinden 3 dakikalık vardiya; hız ve doğruluk için bp cinsinden K/Z.') },
+  micro15: { name: L('15-Second Micro Sprint', '15 Saniye Mikro Sprint'), desc: L('A burst: as many correct as possible in 15 s.', 'Patlama: 15 saniyede olabildiğince çok doğru.') },
+  sprint30: { name: L('30-Second Sprint', '30 Saniye Sprint'), desc: L('Short sprint for warm-ups.', 'Isınma için kısa sprint.') },
+  sprint120: { name: L('Two-Minute Sprint', 'İki Dakika Sprint'), desc: L('Longer sprint: pace you can sustain.', 'Daha uzun sprint: sürdürebileceğiniz tempo.') },
+  accuracy5: { name: L('Five-Minute Accuracy', 'Beş Dakika Doğruluk'), desc: L('5 minutes, scored on accuracy only — no speed reward.', '5 dakika, yalnızca doğrulukla puanlanır — hız ödülü yok.') },
+  balance: { name: L('Speed–Accuracy Balance', 'Hız–Doğruluk Dengesi'), desc: L('20 questions; a wrong answer scores 0 however fast it was.', '20 soru; yanlış cevap ne kadar hızlı olursa olsun 0 puan.') },
+  marathon: { name: L('Weak-Point Marathon', 'Zayıf Nokta Maratonu'), desc: L('Only your lowest-level drills, until you stop.', 'Yalnızca en düşük seviyeli alıştırmalarınız, siz durana kadar.') },
+  learn: { name: L('No-Timer Learning', 'Süresiz Öğrenme'), desc: L('No clock; the method is shown after every answer.', 'Süre yok; her cevaptan sonra yöntem gösterilir.') },
+  estimate: { name: L('Estimation Challenge', 'Tahmin Mücadelesi'), desc: L('Approximation questions only, scored within stated tolerance.', 'Yalnızca yaklaşık sorular, belirtilen tolerans içinde puanlanır.') },
+  custom: { name: L('Custom Session', 'Özel Oturum'), desc: L('Your own question count and time limit.', 'Kendi soru sayınız ve süre sınırınız.') },
 };
 
 export interface RunnerProps {
@@ -37,7 +50,8 @@ export interface RunnerProps {
   mode: RunMode;
   gens: string[]; // pool of generator ids
   fixedLevel?: number;
-  questionCount?: number; // for 'fixed'
+  questionCount?: number; // for 'fixed' and 'custom'
+  timeLimitMs?: number; // for 'custom'
   onExit: () => void;
   title?: L;
 }
@@ -47,7 +61,10 @@ interface Live {
   shownAt: number;
 }
 
-export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionCount, onExit, title }: RunnerProps) {
+export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionCount, timeLimitMs, onExit, title }: RunnerProps) {
+  const settings = useSettings();
+  const [paused, setPaused] = useState(false);
+  useEffect(() => () => { if (paused) resumeClock(); }, [paused]);
   const t = useT();
   const lang = useLang();
   const skills = useAppState((s) => s.skills);
@@ -65,8 +82,8 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
   const inputRef = useRef<HTMLInputElement>(null);
   const touch = isTouch();
 
-  const timeLimit = mode === 'sprint60' ? 60_000 : mode === 'five' ? 300_000 : mode === 'desk' ? 180_000 : mode === 'ladder' ? 300_000 : null;
-  const countLimit = mode === 'accuracy' || mode === 'speed' ? 20 : mode === 'fixed' ? questionCount ?? 10 : null;
+  const timeLimit = ({ sprint60: 60_000, five: 300_000, desk: 180_000, ladder: 300_000, micro15: 15_000, sprint30: 30_000, sprint120: 120_000, accuracy5: 300_000 } as Partial<Record<RunMode, number>>)[mode] ?? (mode === 'custom' ? timeLimitMs ?? null : null);
+  const countLimit = mode === 'accuracy' || mode === 'speed' || mode === 'balance' ? 20 : mode === 'estimate' ? 15 : mode === 'custom' ? questionCount ?? null : mode === 'fixed' ? questionCount ?? 10 : null;
   const timed = timeLimit != null;
 
   const levelFor = (gen: string) => {
@@ -78,7 +95,7 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
   const nextQuestion = (): Live => {
     const gen = sessionRng.pick(gens);
     const seed = sessionRng.int(1, 2 ** 31 - 1);
-    return { q: buildQuestion(gen, seed, levelFor(gen)), shownAt: performance.now() };
+    return { q: buildQuestion(gen, seed, levelFor(gen)), shownAt: activeNow() };
   };
   const [live, setLive] = useState<Live>(() => nextQuestion());
 
@@ -98,7 +115,7 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
     const correct = items.filter((i) => i.correct).length;
     const totalMs = items.reduce((s, i) => s + i.ms, 0) + penaltyMs;
     const score =
-      mode === 'speed' ? Math.round(1_000_000 / Math.max(1, totalMs)) : mode === 'ladder' ? modeLevel : mode === 'desk' ? Math.round(deskPnl) : mode === 'accuracy' ? correct : correct;
+      mode === 'speed' ? Math.round(1_000_000 / Math.max(1, totalMs)) : mode === 'ladder' ? modeLevel : mode === 'desk' ? Math.round(deskPnl) : mode === 'balance' ? Math.round(items.reduce((a, i) => a + (i.correct ? 100 * Math.min(1, i.q.targetMs / Math.max(300, i.ms)) : 0), 0)) : mode === 'accuracy5' ? Math.round((100 * correct) / items.length) : correct;
     recordSession({
       module,
       game,
@@ -122,7 +139,8 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
 
   const submit = () => {
     if (done || feedback || !input.trim()) return;
-    const ms = performance.now() - live.shownAt;
+    if (paused) return;
+    const ms = activeNow() - live.shownAt;
     const res = checkAnswer(live.q, input);
     const q = live.q;
     const rec = {
@@ -141,9 +159,15 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
     };
     const nextItems = [...items, rec];
     setItems(nextItems);
-    // adaptive skill update (all modes feed the per-generator level)
+    // adaptive skill update (all modes feed the per-generator level) + error notebook
     setState((s) => {
       s.skills[`math:${q.gen}`] = updateLevel(s.skills[`math:${q.gen}`], res.ok, ms, q.targetMs);
+      const prior = s.mistakes.find((m) => !m.resolved && m.gen === q.gen && m.seed === q.seed && m.difficulty === q.level);
+      if (prior) prior.attempts.push({ t: Date.now(), correct: res.ok, ms });
+      else if (!res.ok) {
+        s.mistakes.unshift({ id: `${Date.now().toString(36)}-${q.seed}`, t: Date.now(), module, gen: q.gen, seed: q.seed, difficulty: q.level, prompt: q.prompt[lang], given: input, answer: q.answerText[lang], unit: q.unit, ms, tags: res.errorTag ? [res.errorTag] : [], attempts: [] });
+        if (s.mistakes.length > 2000) s.mistakes.length = 2000;
+      }
     });
     // mode dynamics
     if (res.ok) {
@@ -177,10 +201,14 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
       return;
     }
     setFeedback({ q, res, ms });
+    if (res.ok && !settings.showMethodAfterCorrect && mode !== 'learn') setTimeout(() => advanceRef.current(), 450);
     if (mode === 'survival' && !res.ok && lives - 1 <= 0) setTimeout(finish, 1500);
   };
 
-  useHotkeys({ enter: () => (feedback && !timed ? advance() : undefined), escape: () => finish() }, [feedback, timed, items]);
+  const advanceRef = useRef(advance);
+  advanceRef.current = advance;
+  const togglePause = () => { if (paused) { resumeClock(); setPaused(false); } else { pauseClock(); setPaused(true); } };
+  useHotkeys({ enter: () => (feedback && !timed ? advance() : undefined), escape: () => { if (paused) resumeClock(); finish(); } }, [feedback, timed, items, paused]);
 
   if (done) return <Results items={items} onExit={onExit} mode={mode} deskPnl={deskPnl} ladder={modeLevel} penaltyMs={penaltyMs} />;
 
@@ -197,9 +225,12 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
             {t(UI.level)} {q.level}
           </span>
         </div>
-        <button className="btn sm ghost" onClick={finish}>
-          {t(L('End session', 'Oturumu bitir'))} <span className="kbd">Esc</span>
-        </button>
+        <span className="row gap-s">
+          <button className="btn sm ghost" onClick={togglePause} aria-pressed={paused}>{paused ? <Play size={14} /> : <Pause size={14} />} {t(paused ? L('Resume', 'Devam') : L('Pause', 'Duraklat'))}</button>
+          <button className="btn sm ghost" onClick={() => { if (paused) resumeClock(); finish(); }}>
+            {t(L('End session', 'Oturumu bitir'))} <span className="kbd">Esc</span>
+          </button>
+        </span>
       </div>
       <div className="stage">
         <div className="hud-bar">
@@ -227,9 +258,9 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
         </div>
         <div className="stage-screen">
           {mode === 'desk' && <div className="tiny amber" style={{ marginBottom: 8 }}>{t(L('Client request', 'Müşteri talebi'))}</div>}
-          <div className={`prompt ${q.prompt.en.length > 40 ? 'text' : ''}`} style={{ margin: '0 auto' }}>{t(q.prompt)}</div>
+          {paused ? <div className="prompt text faint" style={{ margin: '0 auto' }}>{t(L('Paused — the clock is stopped and the question is hidden.', 'Duraklatıldı — saat durdu ve soru gizlendi.'))}</div> : <div className={`prompt ${q.prompt.en.length > 40 ? 'text' : ''}`} style={{ margin: '0 auto' }}>{t(q.prompt)}</div>}
           {q.inputHint && <div className="small faint" style={{ marginTop: 8 }}>{t(q.inputHint)}</div>}
-          {q.unit === 'pct' && <div className="small faint" style={{ marginTop: 4 }}>{t(L('Answer in percent', 'Cevap yüzde olarak'))}</div>}
+          {q.unit !== 'plain' && <div className="unit-req" style={{ marginTop: 6 }}>{t(q.unit === 'pct' ? L('Answer unit: percent — type 7.5 for 7.5%', 'Cevap birimi: yüzde — %7,5 için 7,5 yazın') : L('Answer unit: basis points — type 25 for 25 bp', 'Cevap birimi: baz puan — 25 bp için 25 yazın'))}</div>}
         </div>
         {!feedback || timed ? (
           <form
@@ -247,11 +278,11 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
               inputMode={touch ? 'none' : 'decimal'}
               autoComplete="off"
               aria-label={t(UI.yourAnswer)}
-              disabled={!!feedback}
+              disabled={!!feedback || paused}
             />
           </form>
         ) : null}
-        {touch && !feedback && <NumPad value={input} onChange={setInput} onEnter={submit} />}
+        {(settings.keypad === 'always' || (settings.keypad === 'auto' && touch)) && !feedback && !paused && <NumPad value={input} onChange={setInput} onEnter={submit} extra={keypadKeys(q, lang)} />}
         {feedback && timed && (
           <div className={feedback.res.ok ? 'green' : 'red'}>
             {feedback.res.ok ? '✓' : `✗ ${t(feedback.q.answerText)}`}
@@ -261,6 +292,14 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
       </div>
     </div>
   );
+}
+
+/** Keys adapted to the question: decimal mark by language, minus only when sign matters, fraction bar for fraction answers. */
+export function keypadKeys(q: MathQuestion, lang: 'en' | 'tr'): string[] {
+  const dec = lang === 'tr' ? ',' : '.';
+  const neg = q.value < 0 || /[−-]\s*\d/.test(q.prompt.en) || q.category === 'arithmetic';
+  const frac = !!q.requireLowestTerms || (q.category === 'fractions' && q.tolerance.kind === 'exact');
+  return [dec, neg ? '-' : '', frac ? '/' : ''];
 }
 
 export function FeedbackPanel({ q, res, ms, onNext }: { q: MathQuestion; res: CheckResult; ms?: number; onNext?: () => void }) {
@@ -284,6 +323,7 @@ export function FeedbackPanel({ q, res, ms, onNext }: { q: MathQuestion; res: Ch
         </span>
       </div>
       <div className="mt small">
+        {res.parsed != null && !res.ok && <>{t(L('You', 'Siz'))}: <span className="mono">{res.parsed}</span> · {t(L('difference', 'fark'))} <span className="mono">{+(res.parsed - q.value).toPrecision(6)}</span> · </>}
         {t(UI.answer)}: <span className="mono cyan">{t(q.answerText)}</span>
         {q.tolerance.kind !== 'exact' && <span className="faint"> ({t(q.tolerance.kind === 'abs' ? Lf('±{0}', '±{0}', q.tolerance.value) : Lf('±{0}%', '±%{0}', q.tolerance.value * 100))})</span>}
       </div>
@@ -307,6 +347,7 @@ export function FeedbackPanel({ q, res, ms, onNext }: { q: MathQuestion; res: Ch
           </ol>
         </div>
       ))}
+      <CardProposal q={q} />
       {onNext && (
         <div className="row mt">
           <button className="btn primary" onClick={onNext} autoFocus>
@@ -394,6 +435,28 @@ function Results({ items, onExit, mode, deskPnl, ladder, penaltyMs }: { items: (
           ))}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+/** Proposes a flashcard from the question; nothing is added until the user confirms the preview. */
+function CardProposal({ q }: { q: MathQuestion }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const [done, setDone] = useState<null | boolean>(null);
+  const front = q.prompt;
+  const back = L(`${q.answerText.en} — ${q.fastest.title.en}: ${q.fastest.steps.map((x) => x.en).join(' → ')}`, `${q.answerText.tr} — ${q.fastest.title.tr}: ${q.fastest.steps.map((x) => x.tr).join(' → ')}`);
+  if (done != null) return <div className="small faint mt">{t(done ? L('Added to your “Mistakes” deck.', '“Hatalar” destesine eklendi.') : L('Already in your deck.', 'Zaten destenizde.'))}</div>;
+  return (
+    <div className="mt">
+      {!open ? <button className="btn sm ghost" onClick={() => setOpen(true)}><BookmarkPlus size={14} /> {t(L('Make a flashcard…', 'Kart yap…'))}</button> : (
+        <div className="card-proposal">
+          <div className="tiny faint">{t(L('Preview', 'Önizleme'))}</div>
+          <div className="small"><b>{t(front)}</b></div>
+          <div className="small muted">{t(back)}</div>
+          <div className="row mt"><button className="btn sm primary" onClick={() => setDone(addCard('custom:mistakes', front, back, `q:${q.gen}:${q.seed}:${q.level}`))}>{t(L('Add card', 'Kartı ekle'))}</button><button className="btn sm ghost" onClick={() => setOpen(false)}>{t(L('Cancel', 'İptal'))}</button></div>
+        </div>
+      )}
     </div>
   );
 }

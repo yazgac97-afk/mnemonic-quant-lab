@@ -1,3 +1,4 @@
+import { activeNow } from '../../core/clock';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import katex from 'katex';
 import { Rng } from '../../core/rng';
@@ -57,23 +58,23 @@ export function Bi({ v }: { v: L }) {
   return <>{t(v)}</>;
 }
 
-/** Monotonic elapsed-time hook using performance.now() for accurate response timing. */
+/** Monotonic elapsed-time hook using activeNow() for accurate response timing. */
 export function useStopwatch(running: boolean) {
-  const start = useRef(performance.now());
+  const start = useRef(activeNow());
   const [ms, setMs] = useState(0);
   useEffect(() => {
     if (!running) return;
-    start.current = performance.now() - ms;
+    start.current = activeNow() - ms;
     let raf = 0;
     const tick = () => {
-      setMs(performance.now() - start.current);
+      setMs(activeNow() - start.current);
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [running]);
-  return { ms, reset: () => { start.current = performance.now(); setMs(0); } };
+  return { ms, reset: () => { start.current = activeNow(); setMs(0); } };
 }
 
 /** Countdown that calls onDone once; returns remaining ms. */
@@ -83,11 +84,11 @@ export function useCountdown(totalMs: number | null, onDone: () => void, key: un
   useEffect(() => {
     if (totalMs == null) return;
     done.current = false;
-    const end = performance.now() + totalMs;
+    const end = activeNow() + totalMs;
     setLeft(totalMs);
     let raf = 0;
     const tick = () => {
-      const l = Math.max(0, end - performance.now());
+      const l = Math.max(0, end - activeNow());
       setLeft(l);
       if (l <= 0 && !done.current) {
         done.current = true;
@@ -120,17 +121,20 @@ export function useHotkeys(map: Record<string, (e: KeyboardEvent) => void>, deps
   }, deps);
 }
 
-/** Touch-friendly number pad; writes into a controlled string. */
+/** Touch-friendly number pad with large targets; keys adapt to the question (empty slot = key not needed). */
 export function NumPad({ value, onChange, onEnter, extra = ['.', '-', '/'] }: { value: string; onChange: (v: string) => void; onEnter: () => void; extra?: string[] }) {
-  const keys = ['7', '8', '9', '⌫', '4', '5', '6', extra[0] ?? '.', '1', '2', '3', extra[1] ?? '-', '0', extra[2] ?? '/'];
+  const keys = ['7', '8', '9', '⌫', '4', '5', '6', extra[0] ?? '.', '1', '2', '3', extra[1] ?? '-', 'C', '0', extra[2] ?? '/'];
+  const label = (k: string) => (k === '⌫' ? 'backspace' : k === 'C' ? 'clear' : k === '-' ? 'minus' : k === '/' ? 'fraction bar' : k === ',' || k === '.' ? 'decimal separator' : k);
   return (
     <div className="numpad" aria-label="number pad">
-      {keys.map((k) => (
-        <button key={k} onClick={() => (k === '⌫' ? onChange(value.slice(0, -1)) : onChange(value + k))} aria-label={k === '⌫' ? 'backspace' : k}>
-          {k}
-        </button>
-      ))}
-      <button className="wide" style={{ background: 'var(--cyan)', color: '#071216', borderColor: 'var(--cyan)' }} onClick={onEnter}>
+      {keys.map((k, i) =>
+        k ? (
+          <button key={`${k}${i}`} type="button" onClick={() => (k === '⌫' ? onChange(value.slice(0, -1)) : k === 'C' ? onChange('') : onChange(value + k))} aria-label={label(k)}>
+            {k === '-' ? '−' : k}
+          </button>
+        ) : <span key={`blank${i}`} aria-hidden="true" />
+      )}
+      <button type="button" className="wide" style={{ background: 'var(--accent-primary)', color: 'var(--background-canvas)', borderColor: 'var(--accent-primary)' }} onClick={onEnter}>
         Enter
       </button>
     </div>
