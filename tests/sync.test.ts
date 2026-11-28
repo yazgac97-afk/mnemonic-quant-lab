@@ -86,7 +86,7 @@ describe('sync v2 protocol', () => {
     expect(id).not.toContain('token');
   });
   it('rejects stale writes with 409 and the current revision', async () => {
-    const tok = 'device_token_0123456789';
+    const tok = `device_token_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
     expect(await pullV2(base, tok)).toBeNull();
     const first = await pushV2(base, tok, 0, await seal(tok, '{"v":1}'));
     expect(first).toEqual({ ok: true, rev: 1 });

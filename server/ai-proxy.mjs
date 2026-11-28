@@ -24,7 +24,7 @@ import crypto from 'node:crypto';
 
 const PORT = Number(process.env.PORT || 8787);
 const MODEL = process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5';
-const SYNC_DIR = process.env.SYNC_DIR || path.resolve('sync-data');
+const syncDir = () => process.env.SYNC_DIR || path.resolve('sync-data');
 const ALLOWED = (process.env.ALLOWED_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean);
 const MAX_BODY = 25 * 1024 * 1024;
 
@@ -125,7 +125,7 @@ async function handleAI(req, res, origin) {
 function tokenPath(token) {
   if (!/^[A-Za-z0-9_-]{16,128}$/.test(token)) throw new Error('bad token');
   const h = crypto.createHash('sha256').update(token).digest('hex');
-  return path.join(SYNC_DIR, `${h}.json`);
+  return path.join(syncDir(), `${h}.json`);
 }
 
 async function handleSync(req, res, origin, token) {
@@ -140,7 +140,7 @@ async function handleSync(req, res, origin, token) {
   if (req.method === 'PUT') {
     const txt = await readBody(req);
     JSON.parse(txt); // validate
-    await fs.mkdir(SYNC_DIR, { recursive: true });
+    await fs.mkdir(syncDir(), { recursive: true });
     await fs.writeFile(file, JSON.stringify({ savedAt: Date.now(), state: JSON.parse(txt) }));
     return send(res, 200, { ok: true, savedAt: Date.now() }, origin);
   }
@@ -158,7 +158,7 @@ const v2Locks = new Map();
 async function handleSyncV2(req, res, origin) {
   const m = /^Bearer ([a-f0-9]{64})$/.exec(req.headers.authorization || '');
   if (!m) return send(res, 401, { error: 'missing or malformed authorization' }, origin);
-  const file = path.join(SYNC_DIR, `v2-${m[1]}.json`);
+  const file = path.join(syncDir(), `v2-${m[1]}.json`);
   const read = async () => { try { return JSON.parse(await fs.readFile(file, 'utf8')); } catch { return null; } };
   if (req.method === 'GET') {
     const cur = await read();
