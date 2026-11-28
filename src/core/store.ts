@@ -56,6 +56,9 @@ export interface MemoryPalace {
   name: string;
   loci: string[];
   createdAt: number;
+  /** Optional per-locus notes (aligned with loci) and room markers (room starts at loci[start]). */
+  notes?: string[];
+  rooms?: { name: string; start: number }[];
 }
 
 export interface CustomFormula {

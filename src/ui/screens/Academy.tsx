@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
-import { setState, uid, useAppState } from '../../core/store';
+import { setState, useAppState } from '../../core/store';
 import { addCard } from '../../core/cards';
 import { retrievability } from '../../core/fsrs';
-import { decodeMajor, DEFAULT_MAJOR, MAJOR_TABLE, WORDS } from '../../engines/memory/memory';
+import { WORDS } from '../../engines/memory/memory';
 import { Rng } from '../../core/rng';
 import { LESSONS, TRANSFER_NOTE, TRANSFER_SOURCES, type Lesson } from '../../data/lessons';
 import { GLOSSARY } from '../../data/glossary';
@@ -10,6 +10,7 @@ import { L, Lf, UI, useLang, useT } from '../../i18n';
 import { LineChart } from '../components/charts';
 import type { ScreenProps } from '../App';
 import { ModuleHeader } from '../components/visual';
+import { MajorStudio, PaoStudio, PalaceStudio } from './memory/MemorySystems';
 
 const GAME_NAMES: Record<string, L> = {
   'words-ordered': L('Ordered Word Recall', 'Sıralı Kelime'), 'words-free': L('Word List Recall', 'Kelime Listesi'), 'digit-span': L('Digit Span', 'Rakam Dizisi'),
@@ -109,87 +110,15 @@ function LessonView({ l, onBack, go }: { l: Lesson; onBack: () => void; go: Scre
 
 function Demo({ kind }: { kind: Lesson['demo'] }) {
   switch (kind) {
-    case 'palace': return <PalaceBuilder />;
-    case 'major': return <MajorDemo />;
+    case 'palace': return <PalaceStudio />;
+    case 'major': return <MajorStudio />;
     case 'chunking': return <ChunkDemo />;
-    case 'pao': return <PaoLibrary />;
+    case 'pao': return <PaoStudio />;
     case 'peg': return <PegDemo />;
     case 'story': return <StoryDemo />;
     case 'spacing': return <SpacingDemo />;
     default: return null;
   }
-}
-
-function PalaceBuilder() {
-  const t = useT();
-  const lang = useLang();
-  const palaces = useAppState((s) => s.palaces);
-  const [name, setName] = useState('');
-  const [loci, setLoci] = useState('');
-  const [active, setActive] = useState<string | null>(palaces[0]?.id ?? null);
-  const [seed, setSeed] = useState(1);
-  const p = palaces.find((x) => x.id === active);
-  const words = useMemo(() => new Rng(seed).sample(WORDS[lang], Math.min(10, p?.loci.length ?? 0)), [seed, lang, p]);
-  return (
-    <div className="grid g2">
-      <div className="col">
-        <div className="small muted">{t(L('Create a palace: one locus per line, in walking order.', 'Bir saray oluşturun: yürüme sırasıyla her satıra bir loci.'))}</div>
-        <input className="input" placeholder={t(L('Palace name (e.g. My flat)', 'Saray adı (örn. Evim)'))} value={name} onChange={(e) => setName(e.target.value)} />
-        <textarea rows={6} placeholder={t(L('front door\ndoormat\ncoat rack\n…', 'ön kapı\npaspas\nportmanto\n…'))} value={loci} onChange={(e) => setLoci(e.target.value)} />
-        <button className="btn" disabled={!name || loci.split('\n').filter((x) => x.trim()).length < 3} onClick={() => { const id = uid(); setState((s) => void s.palaces.push({ id, name, loci: loci.split('\n').map((x) => x.trim()).filter(Boolean), createdAt: Date.now() })); setActive(id); setName(''); setLoci(''); }}>{t(UI.save)}</button>
-        {palaces.length > 0 && (
-          <div className="row">
-            {palaces.map((x) => <button key={x.id} className={`btn sm ${x.id === active ? 'primary' : ''}`} onClick={() => setActive(x.id)}>{x.name} ({x.loci.length})</button>)}
-          </div>
-        )}
-      </div>
-      <div>
-        {p ? (
-          <>
-            <div className="row between"><strong>{p.name}</strong><button className="btn sm" onClick={() => setSeed(seed + 1)}>{t(L('New words', 'Yeni kelimeler'))}</button></div>
-            <div className="small faint mt">{t(L('Visualise each word interacting with its locus:', 'Her kelimeyi loci ile etkileşirken canlandırın:'))}</div>
-            <ol className="mt">{words.map((w, i) => <li key={i}><span className="muted">{p.loci[i]}</span> → <strong className="cyan">{w}</strong></li>)}</ol>
-            <button className="btn sm danger mt" onClick={() => setState((s) => { s.palaces = s.palaces.filter((x) => x.id !== p.id); })}>{t(UI.delete)}</button>
-          </>
-        ) : <div className="empty">{t(L('No palace yet.', 'Henüz saray yok.'))}</div>}
-      </div>
-    </div>
-  );
-}
-
-function MajorDemo() {
-  const t = useT();
-  const lang = useLang();
-  const dict = useAppState((s) => s.majorDict);
-  const [w, setW] = useState('');
-  const [filter, setFilter] = useState('');
-  const merged = { ...DEFAULT_MAJOR[lang], ...dict };
-  return (
-    <div className="col">
-      <div className="grid g2">
-        <table className="t"><tbody>{MAJOR_TABLE.map((r) => <tr key={r.digit}><td className="mono cyan">{r.digit}</td><td>{lang === 'tr' ? r.tr : r.en}</td></tr>)}</tbody></table>
-        <div className="col">
-          <label className="field">{t(L('Decoder — type any word', 'Çözücü — herhangi bir kelime yazın'))}<input className="input" value={w} onChange={(e) => setW(e.target.value)} /></label>
-          <div className="prompt">{w ? decodeMajor(w, lang) || '∅' : '—'}</div>
-          {lang === 'en' && <p className="small faint">{t(L('English decoding is spelling-based (silent letters such as the k in “knife” still count). Turkish spelling is phonetic, so it is exact.', 'İngilizce çözme yazıma dayalıdır (“knife”daki k gibi okunmayan harfler de sayılır). Türkçe yazım fonetiktir, bu yüzden kesindir.'))}</p>}
-        </div>
-      </div>
-      <hr className="sep" />
-      <div className="row between"><strong>{t(L('Your Major dictionary 00–99', 'Major sözlüğünüz 00–99'))}</strong><input className="input" style={{ width: 160 }} placeholder={t(UI.search)} value={filter} onChange={(e) => setFilter(e.target.value)} /></div>
-      <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 6 }}>
-        {Object.keys(DEFAULT_MAJOR[lang]).filter((k) => !filter || k.includes(filter) || merged[k].includes(filter)).map((k) => {
-          const ok = decodeMajor(merged[k], lang) === k;
-          return (
-            <label key={k} className="row" style={{ flexWrap: 'nowrap', gap: 6 }}>
-              <span className="mono faint" style={{ width: 22 }}>{k}</span>
-              <input className="input" style={{ flex: 1, borderColor: ok ? undefined : 'var(--amber)' }} value={merged[k]} onChange={(e) => setState((s) => void (s.majorDict[k] = e.target.value))} title={ok ? '' : `→ ${decodeMajor(merged[k], lang)}`} />
-            </label>
-          );
-        })}
-      </div>
-      <p className="small faint">{t(L('Amber border = the word does not decode to its number under the rules above.', 'Turuncu çerçeve = kelime yukarıdaki kurallara göre numarasına çözülmüyor.'))}</p>
-    </div>
-  );
 }
 
 function ChunkDemo() {
@@ -202,32 +131,6 @@ function ChunkDemo() {
       <div className="stimulus">{chunks.join('  ')}</div>
       <div className="row"><span className="small">{t(L('Chunk size', 'Grup boyu'))}</span>{[1, 2, 3, 4].map((k) => <button key={k} className={`btn sm ${k === n ? 'primary' : ''}`} onClick={() => setN(k)}>{k}</button>)}</div>
       <div className="small muted">{t(Lf('{0} units to hold instead of 12', '12 yerine tutulacak {0} birim', chunks.length))}</div>
-    </div>
-  );
-}
-
-function PaoLibrary() {
-  const t = useT();
-  const pao = useAppState((s) => s.pao);
-  const keys = Array.from({ length: 20 }, (_, i) => String(i).padStart(2, '0'));
-  const [num, setNum] = useState('341207');
-  const parts = (num.replace(/\D/g, '').match(/.{2}/g) ?? []).slice(0, 3);
-  const scene = parts.length === 3 ? `${pao[parts[0]]?.p || '?'} · ${pao[parts[1]]?.a || '?'} · ${pao[parts[2]]?.o || '?'}` : '';
-  return (
-    <div className="col">
-      <div className="row"><label className="field">{t(L('Encode 6 digits', '6 rakamı kodla'))}<input className="input mono" value={num} onChange={(e) => setNum(e.target.value)} /></label><div className="prompt text">{scene}</div></div>
-      <table className="t">
-        <thead><tr><th>#</th><th>{t(L('Person', 'Kişi'))}</th><th>{t(L('Action', 'Eylem'))}</th><th>{t(L('Object', 'Nesne'))}</th></tr></thead>
-        <tbody>
-          {keys.map((k) => (
-            <tr key={k}>
-              <td className="mono">{k}</td>
-              {(['p', 'a', 'o'] as const).map((f) => <td key={f}><input className="input" style={{ width: '100%' }} value={pao[k]?.[f] ?? ''} onChange={(e) => setState((s) => { s.pao[k] = { ...(s.pao[k] ?? { p: '', a: '', o: '' }), [f]: e.target.value }; })} /></td>)}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="small faint">{t(L('Showing 00–19; entries are saved automatically and used by the encoder above.', '00–19 gösteriliyor; girişler otomatik kaydedilir ve yukarıdaki kodlayıcı tarafından kullanılır.'))}</p>
     </div>
   );
 }
