@@ -1,11 +1,12 @@
 /** Visual identity per module: icon, accent colour and tagline. */
 import {
-  LayoutDashboard, GraduationCap, Brain, Calculator, Sigma, Library, Swords, FlaskConical, Sparkles, Repeat2, Activity, Settings2, Percent, ArrowLeftRight, CandlestickChart, Layers, Spline, Waves, Landmark, ShieldAlert, type LucideIcon,
+  LayoutDashboard, GraduationCap, Brain, Calculator, Sigma, Library, Swords, FlaskConical, Sparkles, Repeat2, Activity, Settings2, Percent, ArrowLeftRight, CandlestickChart, Layers, Spline, Waves, Landmark, ShieldAlert, NotebookPen, type LucideIcon,
 } from 'lucide-react';
 import { L } from '../i18n/core';
 
 export type ModuleId = 'dashboard' | 'academy' | 'memory' | 'math' | 'advmath' | 'vault' | 'arena' | 'lab' | 'coach' | 'srs' | 'analytics' | 'settings'
-  | 'annual' | 'fxcarry' | 'futures' | 'indexlab' | 'options' | 'vol' | 'fixed' | 'risk';
+  | 'annual' | 'fxcarry' | 'futures' | 'indexlab' | 'options' | 'vol' | 'fixed' | 'risk'
+  | 'mistakes';
 
 export interface ModuleIdentity {
   icon: LucideIcon;
@@ -34,6 +35,7 @@ export const MODULES: Record<ModuleId, ModuleIdentity> = {
   options: { icon: Spline, accent: '#f28fa6', label: L('Options & Greeks', 'Opsiyonlar ve Greekler'), short: L('Options', 'Opsiyon'), tagline: L('Strategies, pricing models with stated assumptions, hedging', 'Stratejiler, varsayımları açık fiyatlama modelleri, hedge') },
   vol: { icon: Waves, accent: '#6fc3e8', label: L('Volatility Lab', 'Volatilite Lab'), short: L('Vol', 'Vol'), tagline: L('Historical, EWMA, term structure, forward variance, skew', 'Tarihsel, EWMA, vade yapısı, forward varyans, çarpıklık') },
   fixed: { icon: Landmark, accent: '#d8c27a', label: L('Fixed Income', 'Sabit Getiri'), short: L('Bonds', 'Tahvil'), tagline: L('Dated cash flows, clean/dirty, duration, curves and swaps', 'Tarihli nakit akışları, temiz/kirli, durasyon, eğriler ve swaplar') },
+  mistakes: { icon: NotebookPen, accent: '#f2b36b', label: L('Mistake Notebook', 'Hata Defteri'), short: L('Mistakes', 'Hatalar'), tagline: L('Every miss, why it may have happened, and the exact question to retry', 'Her hata, olası nedeni ve tekrar denenecek aynı soru') },
   risk: { icon: ShieldAlert, accent: '#ef8a73', label: L('Portfolio & Risk', 'Portföy ve Risk'), short: L('Risk', 'Risk'), tagline: L('Covariance checks, VaR/ES, Kelly, performance and stress', 'Kovaryans kontrolleri, RMD/BK, Kelly, performans ve stres') },
   settings: { icon: Settings2, accent: '#9aa4b0', label: L('Settings', 'Ayarlar'), short: L('Settings', 'Ayarlar'), tagline: L('Language, appearance, data and integrations', 'Dil, görünüm, veri ve entegrasyonlar') },
 };

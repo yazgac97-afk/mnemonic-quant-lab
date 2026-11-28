@@ -52,6 +52,8 @@ export interface RunnerProps {
   fixedLevel?: number;
   questionCount?: number; // for 'fixed' and 'custom'
   timeLimitMs?: number; // for 'custom'
+  /** Replay these exact questions in order (mistake retries). Overrides gens and the count limit. */
+  replay?: { gen: string; seed: number; level: number }[];
   onExit: () => void;
   title?: L;
 }
@@ -61,7 +63,7 @@ interface Live {
   shownAt: number;
 }
 
-export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionCount, timeLimitMs, onExit, title }: RunnerProps) {
+export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionCount, timeLimitMs, replay, onExit, title }: RunnerProps) {
   const settings = useSettings();
   const [paused, setPaused] = useState(false);
   useEffect(() => () => { if (paused) resumeClock(); }, [paused]);
@@ -83,7 +85,8 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
   const touch = isTouch();
 
   const timeLimit = ({ sprint60: 60_000, five: 300_000, desk: 180_000, ladder: 300_000, micro15: 15_000, sprint30: 30_000, sprint120: 120_000, accuracy5: 300_000 } as Partial<Record<RunMode, number>>)[mode] ?? (mode === 'custom' ? timeLimitMs ?? null : null);
-  const countLimit = mode === 'accuracy' || mode === 'speed' || mode === 'balance' ? 20 : mode === 'estimate' ? 15 : mode === 'custom' ? questionCount ?? null : mode === 'fixed' ? questionCount ?? 10 : null;
+  const replayIdx = useRef(0);
+  const countLimit = replay?.length ? replay.length : mode === 'accuracy' || mode === 'speed' || mode === 'balance' ? 20 : mode === 'estimate' ? 15 : mode === 'custom' ? questionCount ?? null : mode === 'fixed' ? questionCount ?? 10 : null;
   const timed = timeLimit != null;
 
   const levelFor = (gen: string) => {
@@ -93,6 +96,10 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
   };
 
   const nextQuestion = (): Live => {
+    if (replay?.length) {
+      const r = replay[replayIdx.current++ % replay.length];
+      return { q: buildQuestion(r.gen, r.seed, r.level), shownAt: activeNow() };
+    }
     const gen = sessionRng.pick(gens);
     const seed = sessionRng.int(1, 2 ** 31 - 1);
     return { q: buildQuestion(gen, seed, levelFor(gen)), shownAt: activeNow() };
@@ -163,7 +170,12 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
     setState((s) => {
       s.skills[`math:${q.gen}`] = updateLevel(s.skills[`math:${q.gen}`], res.ok, ms, q.targetMs);
       const prior = s.mistakes.find((m) => !m.resolved && m.gen === q.gen && m.seed === q.seed && m.difficulty === q.level);
-      if (prior) prior.attempts.push({ t: Date.now(), correct: res.ok, ms });
+      if (prior) {
+        prior.attempts.push({ t: Date.now(), correct: res.ok, ms });
+        // two consecutive correct retries of the identical question close the entry (it stays in history)
+        const last = prior.attempts.slice(-2);
+        if (last.length === 2 && last.every((a) => a.correct)) prior.resolved = true;
+      }
       else if (!res.ok) {
         s.mistakes.unshift({ id: `${Date.now().toString(36)}-${q.seed}`, t: Date.now(), module, gen: q.gen, seed: q.seed, difficulty: q.level, prompt: q.prompt[lang], given: input, answer: q.answerText[lang], unit: q.unit, ms, tags: res.errorTag ? [res.errorTag] : [], attempts: [] });
         if (s.mistakes.length > 2000) s.mistakes.length = 2000;

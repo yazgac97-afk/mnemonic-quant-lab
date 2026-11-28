@@ -47,6 +47,7 @@ export const SCREENS: Record<Route, Lazy> = {
   vol: lazy(() => import('./screens/fin/VolLab')),
   fixed: lazy(() => import('./screens/fin/FixedIncomeLab')),
   risk: lazy(() => import('./screens/fin/RiskLab')),
+  mistakes: lazy(() => import('./screens/Mistakes')),
 };
 
 /** A navigation entry: a route, optionally with a sub-route (e.g. academy/major). */
@@ -90,6 +91,7 @@ export const NAV_ENTRIES: NavEntry[] = [
   e('risk', 'finance', undefined, undefined, 'portfolio var expected shortfall kelly sharpe drawdown stress covariance pca'),
   e('lab', 'finance', undefined, L('Desk Calculators (v0.2)', 'Masa Hesapları (v0.2)'), 'fx forward futures options bonds risk scenario calendar'),
   e('arena', 'trading', undefined, undefined, 'interview market making mock'),
+  e('mistakes', 'intel', undefined, undefined, 'mistake notebook errors retry wrong answers hata defteri'),
   e('coach', 'intel', undefined, L('AI Professor', 'YZ Profesörü'), 'ai coach tutor claude'),
   e('srs', 'personal', undefined, undefined, 'spaced repetition flashcards'),
   e('analytics', 'personal', undefined, undefined, 'stats performance'),
