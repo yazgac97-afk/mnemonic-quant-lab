@@ -204,7 +204,7 @@ function DeterministicPlanner() {
         {plan.map((b) => (
           <li key={b.key} className="mt">
             <strong>{b.minutes} min · </strong>
-            {b.key === 'memory' && (weakMem.length ? t(Lf('Memory Gym: {0} (your lowest levels)', 'Hafıza Salonu: {0} (en düşük seviyeleriniz)', weakMem.map(([k, v]) => `${k.slice(4)} L${tier(v.level)}`).join(', '))) : t(L('Memory Gym: Digit Span and Ordered Words to calibrate levels', 'Hafıza Salonu: seviyeleri kalibre etmek için Rakam Dizisi ve Sıralı Kelime')))}
+            {b.key === 'memory' && (weakMem.length ? t(Lf('Memory Gym: {0} (your lowest levels)', 'Hafıza Salonu: {0} (en düşük seviyeleriniz)', weakMem.map(([k, v]) => `${name(k)} L${tier(v.level)}`).join(', '))) : t(L('Memory Gym: Digit Span and Ordered Words to calibrate levels', 'Hafıza Salonu: seviyeleri kalibre etmek için Rakam Dizisi ve Sıralı Kelime')))}
             {b.key === 'math' && (weakMath.length ? t(Lf('Quick Math Unlimited on {0}, then one 60-second Sprint', 'Hızlı Matematik Sınırsız: {0}, ardından bir 60 sn Sprint', weakMath.map(([k, v]) => `${name(k)} (L${tier(v.level)})`).join(', '))) : t(L('Quick Math: Mixed Mathematics to discover weak drills', 'Hızlı Matematik: zayıf alıştırmaları bulmak için Karışık Matematik')))}
             {b.key === 'formula' && t(Lf('Spaced Repetition queue ({0} due), then Formula Reconstruction', 'Aralıklı Tekrar kuyruğu ({0} vadeli), ardından Formül Yeniden Kurma', due))}
             {b.key === 'arena' && t(L('Arena: one market-making game + probability drills', 'Arena: bir piyasa yapıcılık oyunu + olasılık alıştırmaları'))}
