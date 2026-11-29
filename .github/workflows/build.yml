@@ -1,7 +1,7 @@
 name: Build TR + EN (Android APK & Windows)
 
 # Every push to main: run the tests once, then build four packages in parallel —
-# Turkish and English Android APKs, Turkish and English Windows portable .exe files —
+# Turkish and English Android APKs, Turkish and English Windows installers and portable .exe files —
 # and publish all four on one Releases page (newest = "Latest").
 on:
   push:
@@ -46,11 +46,13 @@ jobs:
           gh release view "v${VERSION}" -R "${{ github.repository }}" >/dev/null 2>&1 || \
           gh release create "v${VERSION}" -R "${{ github.repository }}" --draft --target "${{ github.sha }}" \
             --title "Mnemonic Quant Lab ${VERSION}" --notes-file - <<'NOTES'
-          Four packages: Turkish and English Android APKs, Turkish and English Windows portable EXEs.
+          Six packages: Turkish and English Android APKs, Turkish and English Windows installers (Setup), Turkish and English Windows portable EXEs.
           Each edition opens in its own language; language can still be switched in Settings.
           TR and EN have separate app IDs, so both can be installed side by side (each keeps its own progress).
           Android: download the .apk on the phone, open it, allow "install unknown apps" if asked. Updates install over the previous version.
-          Windows: portable .exe, no installer; not code-signed, so SmartScreen may ask: "More info" → "Run anyway".
+          Windows Setup: installs per user (no admin), adds Start-menu and desktop shortcuts, can be removed from Settings → Apps; uninstalling keeps your progress.
+          Windows portable: single .exe, nothing installed. Both share the same progress on one PC.
+          Windows builds are not code-signed, so SmartScreen may ask: "More info" → "Run anyway".
           NOTES
 
   android:
@@ -120,24 +122,27 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Build Windows portable app (${{ matrix.label }} edition)
+      - name: Build Windows installer + portable app (${{ matrix.label }} edition)
         run: npm run dist:win:${{ matrix.lang }} -- --publish never -c.extraMetadata.version=${VERSION}
-      - name: Name the EXE
-        run: cp release/*-portable.exe "MnemonicQuantLab-${{ matrix.label }}-${VERSION}-Windows.exe"
+      - name: Name the EXEs
+        shell: bash
+        run: |
+          cp release/*-portable.exe "MnemonicQuantLab-${{ matrix.label }}-${VERSION}-Windows.exe"
+          cp release/*-setup.exe "MnemonicQuantLab-${{ matrix.label }}-${VERSION}-Windows-Setup.exe"
       - name: Upload to the draft release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "v${VERSION}" MnemonicQuantLab-${{ matrix.label }}-*-Windows.exe --clobber -R "${{ github.repository }}"
+        run: gh release upload "v${VERSION}" MnemonicQuantLab-${{ matrix.label }}-*-Windows.exe MnemonicQuantLab-${{ matrix.label }}-*-Windows-Setup.exe --clobber -R "${{ github.repository }}"
 
   release:
     needs: [android, windows]
     runs-on: ubuntu-latest
     steps:
-      - name: Publish the release (only when all four packages built)
+      - name: Publish the release (only when all six packages built)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           n=$(gh release view "v${VERSION}" -R "${{ github.repository }}" --json assets --jq '.assets | length')
           echo "assets: $n"
-          test "$n" -ge 4
+          test "$n" -ge 6
           gh release edit "v${VERSION}" -R "${{ github.repository }}" --draft=false --latest

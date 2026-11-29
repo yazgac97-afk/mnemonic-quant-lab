@@ -15,13 +15,13 @@
     "typecheck": "tsc --noEmit",
     "ai-server": "node server/ai-proxy.mjs",
     "electron:dev": "npm run build && electron .",
-    "dist:win": "npm run build && electron-builder --win portable",
+    "dist:win": "npm run build && electron-builder --win portable nsis",
     "android:sync": "npm run build && npx cap sync android",
     "android:open": "npx cap open android",
     "build:tr": "tsc --noEmit && vite build --mode tr",
     "build:en": "tsc --noEmit && vite build --mode en",
-    "dist:win:tr": "npm run build:tr && electron-builder --win portable -c.appId=com.kumcap.mnemonicquantlab -c.productName=\"Mnemonic Quant Lab TR\"",
-    "dist:win:en": "npm run build:en && electron-builder --win portable -c.appId=com.kumcap.mnemonicquantlab.en -c.productName=\"Mnemonic Quant Lab EN\""
+    "dist:win:tr": "npm run build:tr && electron-builder --win portable nsis -c.appId=com.kumcap.mnemonicquantlab -c.productName=\"Mnemonic Quant Lab TR\" -c.nsis.installerLanguages=tr_TR -c.nsis.language=1055",
+    "dist:win:en": "npm run build:en && electron-builder --win portable nsis -c.appId=com.kumcap.mnemonicquantlab.en -c.productName=\"Mnemonic Quant Lab EN\" -c.nsis.installerLanguages=en_US -c.nsis.language=1033"
   },
   "build": {
     "appId": "com.kumcap.mnemonicquantlab",
@@ -34,7 +34,8 @@
     ],
     "win": {
       "target": [
-        "portable"
+        "portable",
+        "nsis"
       ],
       "icon": "build/icon.ico"
     },
@@ -43,6 +44,20 @@
     },
     "portable": {
       "artifactName": "${productName}-${version}-portable.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "${productName}",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico",
+      "artifactName": "${productName}-${version}-setup.${ext}"
     }
   },
   "dependencies": {
