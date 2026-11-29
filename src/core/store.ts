@@ -329,7 +329,12 @@ function load(): AppState {
     if (v < SCHEMA_VERSION) {
       try { localStorage.setItem(`${KEY}.backup.v${v}`, txt); } catch { /* storage full: migration still proceeds in memory */ }
     }
-    return applyEdition(migrate(raw));
+    // check before migrate(): it repairs sessions in place
+    const repaired = v < SCHEMA_VERSION || (raw.sessions ?? []).some((x: { status?: string }) => x.status === 'active');
+    const m = applyEdition(migrate(raw));
+    // persist the repaired document (e.g. interrupted sessions marked incomplete) right after start-up
+    if (repaired) setTimeout(() => flushNow(), 0);
+    return m;
   } catch {
     return defaultState();
   }

@@ -81,3 +81,6 @@
 .ladder20 .st-developing { border-color: var(--missing); }
 .ladder20 .st-proficient { border-color: var(--info); }
 .ladder20 .st-high { border-color: var(--correct); background: color-mix(in srgb, var(--correct) 12%, transparent); }
+
+/* word problems: readable sans text instead of the large numeric display face */
+.stage-screen .prompt.text { font-family: var(--sans); font-size: calc(clamp(1.02rem, 2.1vw, 1.3rem) * var(--fs-q, 1)); line-height: 1.5; letter-spacing: 0; font-weight: 500; max-width: 760px; }

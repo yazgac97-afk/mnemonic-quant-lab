@@ -64,8 +64,18 @@ export default function SettingsScreen({ sub }: ScreenProps) {
         <p className="small faint">{t(L('This build opened in its edition language once; switching here never requires reinstalling.', 'Bu sürüm bir kez kendi dilinde açıldı; burada değiştirmek yeniden kurulum gerektirmez.'))}</p>
       </>
     ) },
-    { id: 'appearance', label: L('Appearance', 'Görünüm'), keywords: 'theme tema dark light contrast amoled motion', render: () => (
+    { id: 'appearance', label: L('Appearance', 'Görünüm'), keywords: 'theme tema dark light contrast amoled motion bid ask colour renk colorblind', render: () => (
       <>
+        <Row label={L('Market-side colours (bid / ask)', 'Piyasa tarafı renkleri (alış / satış)')}>
+          <select value={s.bidAskPalette ?? 'green-red'} onChange={(e) => set('bidAskPalette', e.target.value as typeof s.bidAskPalette)}>
+            <option value="green-red">{t(L('Green bid / red ask', 'Yeşil alış / kırmızı satış'))}</option>
+            <option value="blue-orange">{t(L('Blue bid / orange ask', 'Mavi alış / turuncu satış'))}</option>
+            <option value="contrast">{t(L('High-contrast, colour-blind friendly', 'Yüksek kontrast, renk körlüğüne uygun'))}</option>
+          </select>
+        </Row>
+        <div className="small faint">
+          <span className="bid-txt" style={{ fontWeight: 600 }}>{t(L('BID 101.25', 'ALIŞ 101,25'))}</span> · <span className="ask-txt" style={{ fontWeight: 600 }}>{t(L('ASK 101.30', 'SATIŞ 101,30'))}</span> — {t(L('Labels are always shown; colour never carries the meaning alone. Profit and loss use their own colours.', 'Etiketler her zaman gösterilir; anlam hiçbir zaman yalnızca renkle verilmez. Kâr ve zarar kendi renklerini kullanır.'))}
+        </div>
         <div className="theme-grid" role="radiogroup" aria-label={t(L('Theme', 'Tema'))}>
           {THEMES.map((th) => (
             <button key={th.id} role="radio" aria-checked={s.theme === th.id} className={`theme-card ${s.theme === th.id ? 'on' : ''}`} onClick={() => set('theme', th.id)}>
