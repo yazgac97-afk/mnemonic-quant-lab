@@ -78,3 +78,16 @@ describe('order book memory — instruments and snapshots', () => {
     }
   });
 });
+
+describe('market making — dynamic value', () => {
+  it('levels 13+ move the hidden value; 17+ change regime; Kalman equals the static formula without drift', () => {
+    expect(mmLevel(12).config.driftSd).toBeUndefined(); expect(mmLevel(13).config.driftSd).toBeGreaterThan(0);
+    expect(mmLevel(17).config.regimeRound).toBeGreaterThan(0);
+    const c = mmLevel(5).config, sig = [101, 99.5, 102];
+    const st = posterior(c, sig), dyn = posterior({ ...c, driftSd: 1e-9 }, sig);
+    expect(Math.abs(st.mean - dyn.mean)).toBeLessThan(1e-6); expect(Math.abs(st.sd - dyn.sd)).toBeLessThan(1e-6);
+    let a = createMM(mmLevel(20).config, 3); const v0 = a.V;
+    while (!a.done) a = quoteRound(a, +(posterior(a.config, a.signals).mean - 1).toFixed(2), +(posterior(a.config, a.signals).mean + 1).toFixed(2));
+    expect(a.V).not.toBe(v0);
+  });
+});

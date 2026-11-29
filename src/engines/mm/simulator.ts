@@ -33,6 +33,11 @@ export interface MMConfig {
   minSpread: number;
   noiseDecay: number; // λ in exp(−halfSpread/λ)
   lotSize: number;
+  /** hidden value moves by N(0, driftSd²) between rounds (0 = fixed value) */
+  driftSd?: number;
+  /** from this round on the drift is multiplied by regimeMult (volatility regime change) */
+  regimeRound?: number;
+  regimeMult?: number;
 }
 
 export interface Fill {
@@ -85,7 +90,15 @@ export function createMM(config: MMConfig, seed = Rng.freshSeed()): MMState {
   return { config, seed, V, signals: [first], round: 0, inventory: 0, cash: 0, avgCost: 0, realised: 0, fees: 0, logs: [], done: false };
 }
 
+const driftAt = (c: MMConfig, round: number) => (c.driftSd ?? 0) * (c.regimeRound != null && round >= c.regimeRound ? c.regimeMult ?? 1 : 1);
 export function posterior(c: MMConfig, signals: number[]): { mean: number; sd: number } {
+  if (c.driftSd) {
+    // Kalman filter for a random-walk hidden value observed with Gaussian noise
+    let m = c.priorMean, P = c.priorSd * c.priorSd;
+    const R = c.signalSd * c.signalSd;
+    signals.forEach((z, i) => { if (i > 0) P += driftAt(c, i) ** 2; const K = P / (P + R); m += K * (z - m); P *= 1 - K; });
+    return { mean: m, sd: Math.sqrt(P) };
+  }
   const precPrior = 1 / (c.priorSd * c.priorSd);
   const precSig = 1 / (c.signalSd * c.signalSd);
   const prec = precPrior + signals.length * precSig;
@@ -156,7 +169,10 @@ export function quoteRound(prev: MMState, bid: number, ask: number): MMState {
   s.logs.push({ round: s.round, signal: s.signals[s.round], bid, ask, posteriorMean: post.mean, posteriorSd: post.sd, fills, invAfter: s.inventory, cashAfter: s.cash });
   s.round += 1;
   if (s.round >= c.rounds) s.done = true;
-  else s.signals.push(s.V + rng.normal(0, c.signalSd));
+  else {
+    if (c.driftSd) s.V += rng.normal(0, driftAt(c, s.round));
+    s.signals.push(s.V + rng.normal(0, c.signalSd));
+  }
   return s;
 }
 
@@ -232,10 +248,14 @@ export function mmLevel(level: number): { config: MMConfig; changes: L[] } {
     invLimit: 14 - Math.floor((k + 1) / 2), feePerLot: +(0.004 * k).toFixed(3),
     maxSpread: +(8 - 0.25 * k).toFixed(2), minSpread: +(0.6 - 0.02 * k).toFixed(2), noiseDecay: +(3 - 0.08 * k).toFixed(2), lotSize: 1,
   };
+  if (k >= 12) c.driftSd = +(0.15 * (k - 11)).toFixed(2);
+  if (k >= 16) { c.regimeRound = Math.floor(c.rounds / 2); c.regimeMult = +(1.5 + 0.4 * (k - 16)).toFixed(1); }
   return { config: c, changes: [
     Lf('Hidden value uncertainty σ = {0}; signal noise σ = {1}', 'Gizli değer belirsizliği σ = {0}; sinyal gürültüsü σ = {1}', c.priorSd, c.signalSd),
     Lf('{0}% informed traders (their estimate noise σ = {1})', '%{0} bilgili trader (tahmin gürültüsü σ = {1})', Math.round(c.informedProb * 100), c.informedNoise),
     Lf('{0} rounds × {1} arrivals; inventory limit ±{2}; fee {3}/lot', '{0} tur × {1} geliş; envanter limiti ±{2}; lot başı ücret {3}', c.rounds, c.arrivalsPerRound, c.invLimit, c.feePerLot),
     Lf('Spread allowed {0}–{1}; noise traders’ spread sensitivity λ = {2}', 'İzin verilen spread {0}–{1}; gürültü traderlarının spread duyarlılığı λ = {2}', c.minSpread, c.maxSpread, c.noiseDecay),
+    ...(c.driftSd ? [Lf('The hidden value moves every round (σ = {0})', 'Gizli değer her tur hareket eder (σ = {0})', c.driftSd)] : [L('The hidden value is fixed for the game', 'Gizli değer oyun boyunca sabittir')]),
+    ...(c.regimeRound != null ? [Lf('Volatility regime change: from round {0} the value moves {1}× faster', 'Volatilite rejimi değişimi: {0}. turdan itibaren değer {1}× hızlı hareket eder', c.regimeRound + 1, c.regimeMult!)] : []),
   ] };
 }
