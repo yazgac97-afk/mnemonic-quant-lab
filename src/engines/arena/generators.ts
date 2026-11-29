@@ -168,18 +168,18 @@ const combinatorics: Generator = {
   make(rng, level) {
     const kind = rng.int(0, level >= 4 ? 2 : 1);
     if (kind === 0) {
-      const n = rng.int(5, 14);
-      const k = rng.int(2, Math.min(5, n - 1));
+      const n = rng.int(5, level >= 11 ? 30 : 14);
+      const k = rng.int(2, Math.min(level >= 11 ? 9 : 5, n - 1));
       return prob(Lf('How many ways to choose a committee of {1} from {0} people?', '{0} kişiden {1} kişilik kaç farklı komite seçilebilir?', n, k), new Fraction(choose(n, k)), M(L('n! / (k!(n−k)!)', 'n! / (k!(n−k)!)'), Lf('C({0},{1}) = {2}', 'C({0},{1}) = {2}', n, k, choose(n, k).toString())), [M(L('Symmetry', 'Simetri'), Lf('C(n,k) = C(n,n−k): pick the smaller of {0} and {1}', 'C(n,k) = C(n,n−k): {0} ve {1} arasından küçüğünü seçin', k, n - k))], 10000, { decimalFallback: 0, inputHint: L('Integer', 'Tam sayı') });
     }
     if (kind === 1) {
-      const n = rng.int(4, 8);
-      const k = rng.int(2, Math.min(4, n));
+      const n = rng.int(4, level >= 11 ? 14 : 8);
+      const k = rng.int(2, Math.min(level >= 11 ? 6 : 4, n));
       let p = 1n;
       for (let i = 0; i < k; i++) p *= BigInt(n - i);
       return prob(Lf('How many ordered podiums (1st..{1}) from {0} traders?', '{0} trader arasından kaç farklı sıralı kürsü (1.–{1}.) oluşturulabilir?', n, k), new Fraction(p), M(L('Permutations n!/(n−k)!', 'Permütasyon n!/(n−k)!'), Lf('{0} = {1}', '{0} = {1}', Array.from({ length: k }, (_, i) => n - i).join(' × '), p.toString())), [], 8000, { decimalFallback: 0, inputHint: L('Integer', 'Tam sayı') });
     }
-    const word = rng.pick(['LEVEL', 'TRADER', 'MARGIN', 'OPTIONS', 'BASIS', 'SETTLE']);
+    const word = rng.pick(level >= 11 ? ['COLLATERAL', 'VOLATILITY', 'ARBITRAGE', 'SETTLEMENT', 'LIQUIDITY', 'STATISTICS'] : ['LEVEL', 'TRADER', 'MARGIN', 'OPTIONS', 'BASIS', 'SETTLE']);
     const counts = new Map<string, number>();
     for (const ch of word) counts.set(ch, (counts.get(ch) ?? 0) + 1);
     let num = 1n;

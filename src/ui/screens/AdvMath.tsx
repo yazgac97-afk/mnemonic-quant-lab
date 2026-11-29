@@ -153,7 +153,7 @@ function TopicView({ tp, onBack, go }: { tp: Topic; onBack: () => void; go: Scre
       </div>
       <div className="panel">
         <div className="panel-head"><h3>{t(L('Practice (progressively harder)', 'Pratik (giderek zorlaşan)'))}</h3><div className="row">{tp.formulas.map((f) => <button key={f} className="btn sm" onClick={() => go('vault', f)}>∑ {f}</button>)}</div></div>
-        <div className="row">{[2, 4, 6, 8, 10].map((lv) => <button key={lv} className="btn" onClick={() => setPractice(lv)}>{t(UI.level)} {lv}</button>)}</div>
+        <div className="row">{[2, 4, 6, 8, 10, 12, 14, 16, 18, 20].map((lv) => <button key={lv} className="btn" onClick={() => setPractice(lv)}>{t(UI.level)} {lv}</button>)}</div>
       </div>
     </div>
   );

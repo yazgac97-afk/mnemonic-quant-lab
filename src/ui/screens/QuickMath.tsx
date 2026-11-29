@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useAppState } from '../../core/store';
 import { CATEGORIES, MATH_GENERATORS as GENERATORS } from '../../engines/math/all';
 import type { CategoryId } from '../../engines/math/types';
-import { tier } from '../../core/adaptive';
+import { tier20 } from '../../core/adaptive';
 import { Rng } from '../../core/rng';
 import { L, UI, useT } from '../../i18n';
 import { MODE_INFO, QuestionRunner, type RunMode } from '../components/QuestionRunner';
@@ -32,6 +32,7 @@ export default function QuickMath({ sub, go }: ScreenProps) {
   const [running, setRunning] = useState(false);
   const [customN, setCustomN] = useState(20);
   const [customMin, setCustomMin] = useState(0);
+  const [customLv, setCustomLv] = useState(0);
 
   // Weak-point marathon: the 8 drills with the lowest adaptive level that you have actually practised
   // (unpractised drills sit at the default level and would otherwise swamp the list).
@@ -48,7 +49,7 @@ export default function QuickMath({ sub, go }: ScreenProps) {
     : catPool;
   const gameId = only ?? (GLOBAL_MODES.includes(mode) ? mode : cats.join('+'));
 
-  if (running) return <QuestionRunner module="math" game={gameId} mode={mode} gens={pool} questionCount={mode === 'custom' ? (customN > 0 ? customN : undefined) : undefined} timeLimitMs={mode === 'custom' && customMin > 0 ? customMin * 60_000 : undefined} onExit={() => setRunning(false)} />;
+  if (running) return <QuestionRunner module="math" game={gameId} mode={mode} gens={pool} questionCount={mode === 'custom' ? (customN > 0 ? customN : undefined) : undefined} timeLimitMs={mode === 'custom' && customMin > 0 ? customMin * 60_000 : undefined} fixedLevel={mode === 'custom' && customLv > 0 ? customLv : undefined} onExit={() => setRunning(false)} />;
 
   return (
     <div className="col fade-in">
@@ -95,7 +96,11 @@ export default function QuickMath({ sub, go }: ScreenProps) {
             <label className="col gap-s small">{t(L('Time limit in minutes (0 = none)', 'Süre sınırı, dakika (0 = yok)'))}
               <input className="input mono" type="number" min={0} max={120} value={customMin} onChange={(e) => setCustomMin(Math.max(0, Math.min(120, Math.round(+e.target.value || 0))))} />
             </label>
+            <label className="col gap-s small">{t(L('Level (0 = adaptive per drill)', 'Seviye (0 = alıştırma başına uyarlanabilir)'))}
+              <input className="input mono" type="number" min={0} max={20} value={customLv} onChange={(e) => setCustomLv(Math.max(0, Math.min(20, Math.round(+e.target.value || 0))))} />
+            </label>
             <span className="small faint">{t(L('The session ends at whichever limit comes first.', 'Oturum hangi sınır önce gelirse orada biter.'))}</span>
+            {customLv > 10 && <span className="tiny faint">{t(L('Levels 11–20: harder numbers where the method allows, target time × 0.955…0.55, prompt hides from level 14.', 'Seviye 11–20: yöntem izin verdiğinde daha zor sayılar, hedef süre × 0,955…0,55, 14’ten itibaren soru gizlenir.'))}</span>}
           </div>
         </div>
       )}
@@ -130,7 +135,7 @@ export default function QuickMath({ sub, go }: ScreenProps) {
                     {gens.map((g) => (
                       <button key={g.id} className="btn sm ghost" style={{ justifyContent: 'space-between', borderColor: only === g.id ? 'var(--amber)' : undefined }} onClick={() => setOnly(only === g.id ? null : g.id)}>
                         <span>{t(g.name)}</span>
-                        <span className="mono faint">L{tier(skills[`math:${g.id}`]?.level ?? 2)}</span>
+                        <span className="mono faint">L{tier20(skills[`math:${g.id}`]?.level ?? 2)}</span>
                       </button>
                     ))}
                   </div>

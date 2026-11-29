@@ -113,7 +113,7 @@ export const PERF_CATS: { id: PerfCat; name: L; route: string; sub?: string }[] 
 ];
 export function catOf(s: SessionRecord): PerfCat {
   if (s.module === 'memory') return 'memory';
-  if (s.game === 'mm-sim') return 'mm';
+  if (s.game === 'mm-sim' || s.game === 'mm-multi') return 'mm';
   if (s.game === 'g20:prob' || s.game === 'probgym' || /prob/.test(s.game)) return 'prob';
   if (s.game === 'g20:fin') return 'fin';
   if (s.game === 'g20:bidask') return 'trading';

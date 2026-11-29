@@ -12,7 +12,8 @@ export interface SkillLevel {
   lastUpdated: number;
 }
 
-export function updateLevel(cur: SkillLevel | undefined, correct: boolean, ms: number, targetMs: number): SkillLevel {
+/** maxLevel: 10 for memory skills (their own 1–10 scale), 20 for single-technique drills (engines/drill20). */
+export function updateLevel(cur: SkillLevel | undefined, correct: boolean, ms: number, targetMs: number, maxLevel = 10): SkillLevel {
   const base = cur ?? { level: 2, n: 0, lastUpdated: 0 };
   let delta: number;
   if (!correct) delta = -0.45;
@@ -20,9 +21,17 @@ export function updateLevel(cur: SkillLevel | undefined, correct: boolean, ms: n
   else delta = 0.08;
   // early items move faster (calibration), later items move more conservatively
   const gain = base.n < 10 ? 1.5 : 1;
-  const level = Math.min(10, Math.max(1, base.level + delta * gain));
+  const level = Math.min(maxLevel, Math.max(1, base.level + delta * gain));
   return { level, n: base.n + 1, lastUpdated: Date.now() };
 }
+
+/** drill level 1–20 from a continuous skill level */
+export function tier20(level: number): number {
+  return Math.min(20, Math.max(1, Math.round(level)));
+}
+
+/** Skill level as a fraction of its scale (drills 1–20, memory 1–10) — for ranking skills of both kinds together. */
+export const skillFrac = (key: string, level: number) => level / (key.startsWith('math:') ? 20 : 10);
 
 export function tier(level: number): number {
   return Math.min(10, Math.max(1, Math.round(level)));

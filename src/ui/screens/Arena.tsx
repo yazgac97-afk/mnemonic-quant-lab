@@ -12,11 +12,12 @@ import { askAI, aiConfigured } from '../../ai/client';
 import type { ScreenProps } from '../App';
 import { ModuleHeader, Ring } from '../components/visual';
 import { useAppState } from '../../core/store';
+import { MultiMaker } from './MultiMaker';
 import { CandlestickChart, Timer, Dices, Target, GraduationCap, LineChart as LineIco, Globe2, FlaskRound, type LucideIcon } from 'lucide-react';
 
 const TRACK_ICONS: Record<string, LucideIcon> = { junior: GraduationCap, quant: Dices, mm: CandlestickChart, deriv: LineIco, macro: Globe2, research: FlaskRound };
 
-type View = 'home' | 'mm' | 'drill' | 'ci' | 'mock';
+type View = 'home' | 'mm' | 'multi' | 'drill' | 'ci' | 'mock';
 
 export const INTERVIEW_MODES: { id: string; name: L; desc: L; gens: string[]; mm: keyof typeof MM_PRESETS; level: number }[] = [
   { id: 'junior', name: L('Junior Trader', 'Junior Trader'), desc: L('Mental math, percentages, basic probability.', 'Zihinsel matematik, yüzdeler, temel olasılık.'), gens: ['add', 'mul', 'pctOf', 'fracToDec', 'dice', 'coins', 'sequences'], mm: 'junior', level: 3 },
@@ -33,6 +34,7 @@ export default function Arena(_: ScreenProps) {
   const [im, setIm] = useState(INTERVIEW_MODES[1]);
 
   if (view === 'mm') return <MarketMaker preset={im.mm} onExit={() => setView('home')} />;
+  if (view === 'multi') return <MultiMaker onExit={() => setView('home')} />;
   if (view === 'drill') return <QuestionRunner module="arena" game={`drill:${im.id}`} mode="unlimited" gens={im.gens} onExit={() => setView('home')} title={im.name} />;
   if (view === 'ci') return <CiGame onExit={() => setView('home')} />;
   if (view === 'mock') return <MockInterview mode={im} onExit={() => setView('home')} />;
@@ -61,6 +63,11 @@ export default function Arena(_: ScreenProps) {
           <h2 className="row"><span className="tile-ico" style={{ width: 30, height: 30 }}><CandlestickChart size={16} /></span>{t(L('Market-making simulator', 'Piyasa yapıcılık simülatörü'))}</h2>
           <p className="muted small">{t(L('Hidden fundamental value, noisy signals, informed and noise flow, inventory limits, fees, realised/unrealised P&L and a Bayesian coach.', 'Gizli temel değer, gürültülü sinyaller, bilgili ve gürültü akışı, envanter limitleri, komisyonlar, gerçekleşen/gerçekleşmemiş K/Z ve Bayesçi koç.'))}</p>
           <button className="btn primary mt" onClick={() => setView('mm')}>{t(UI.start)} · {t(im.name)}</button>
+        </div>
+        <div className="panel">
+          <h2 className="row"><span className="tile-ico" style={{ width: 30, height: 30 }}><CandlestickChart size={16} /></span>{t(L('Correlated instruments (2–3)', 'Korelasyonlu enstrümanlar (2–3)'))}</h2>
+          <p className="muted small">{t(L('Quote 2–3 instruments driven by one hidden factor: same asset on two venues, a hedge-ratio pair, then an inverse instrument. Missing signals, factor-risk limit, joint Kalman coach. 20 levels.', 'Tek bir gizli faktörün sürdüğü 2–3 enstrümanı kote edin: iki piyasada aynı varlık, hedge oranlı bir çift, sonra ters bir enstrüman. Eksik sinyaller, faktör risk limiti, ortak Kalman koçu. 20 seviye.'))}</p>
+          <button className="btn primary mt" onClick={() => setView('multi')}>{t(UI.start)}</button>
         </div>
         <div className="panel">
           <h2 className="row"><span className="tile-ico" style={{ width: 30, height: 30 }}><Timer size={16} /></span>{t(L('Timed mock interview', 'Süreli deneme mülakatı'))}</h2>

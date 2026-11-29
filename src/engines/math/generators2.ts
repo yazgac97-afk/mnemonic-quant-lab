@@ -18,9 +18,9 @@ const fx = (x: number | Fraction) => F(typeof x === 'number' ? String(x) : x.toS
 const orderOps = v2({
   id: 'orderOps', category: 'arithmetic', name: L('Order of operations', 'İşlem önceliği'), minLevel: 1,
   make: (r: Rng, lv: number) => {
-    const t = tierOf(lv, [4, 7]);
-    const a = r.int(2, [20, 60, 150][t]), b = r.int(2, [9, 15, 25][t]), c = r.int(2, [9, 12, 19][t]);
-    const e = r.int(2, [6, 9, 12][t]), q = r.int(2, [9, 15, 30][t]), d = e * q;
+    const t = tierOf(lv, [4, 7, 12, 16]);
+    const a = r.int(2, [20, 60, 150, 400, 900][t]), b = r.int(2, [9, 15, 25, 40, 75][t]), c = r.int(2, [9, 12, 19, 30, 49][t]);
+    const e = r.int(2, [6, 9, 12, 19, 25][t]), q = r.int(2, [9, 15, 30, 45, 80][t]), d = e * q;
     const truth = a + b * c - q;
     const p = Lf('{0} + {1} × {2} − {3} ÷ {4}', '{0} + {1} × {2} − {3} ÷ {4}', a, b, c, d, e);
     return exact(p, F(truth),
@@ -31,9 +31,9 @@ const orderOps = v2({
 const compensation = v2({
   id: 'compensation', category: 'shortcuts', name: L('Compensation (round and adjust)', 'Telafi (yuvarla ve düzelt)'), minLevel: 1,
   make: (r: Rng, lv: number) => {
-    const t = tierOf(lv, [4, 7]);
-    const base = [100, 1000, 1000][t] * r.int(1, [5, 9, 9][t]);
-    const k = r.int(1, [3, 4, 9][t]), m = r.int(3, [9, 12, 25][t]);
+    const t = tierOf(lv, [4, 7, 12, 16]);
+    const base = [100, 1000, 1000, 10000, 10000][t] * r.int(1, [5, 9, 9, 9, 99][t]);
+    const k = r.int(1, [3, 4, 9, 19, 49][t]), m = r.int(3, [9, 12, 25, 49, 99][t]);
     const x = base - k;
     const truth = x * m;
     return exact(Lf('{0} × {1}', '{0} × {1}', x, m), F(truth),
@@ -44,8 +44,8 @@ const compensation = v2({
 const doubleHalve = v2({
   id: 'doubleHalve', category: 'shortcuts', name: L('Doubling and halving', 'İkiye katlama ve yarılama'), minLevel: 1,
   make: (r: Rng, lv: number) => {
-    const t = tierOf(lv, [4, 7]);
-    const a = 2 * r.int(4, [12, 24, 48][t]), b = 5 * (2 * r.int(1, [4, 9, 19][t]) + 1);
+    const t = tierOf(lv, [4, 7, 12, 16]);
+    const a = 2 * r.int(4, [12, 24, 48, 120, 480][t]), b = 5 * (2 * r.int(1, [4, 9, 19, 49, 99][t]) + 1);
     const truth = a * b;
     return exact(Lf('{0} × {1}', '{0} × {1}', a, b), F(truth),
       M(L('Halve the even factor, double the one ending in 5', 'Çift çarpanı yarıla, 5 ile biteni ikiye katla'), Lf('{0} × {1} = {2} × {3}', '{0} × {1} = {2} × {3}', a, b, a / 2, b * 2), Lf('= {0}', '= {0}', truth)),
@@ -55,8 +55,8 @@ const doubleHalve = v2({
 const digitRemainder = v2({
   id: 'digitRemainder', category: 'shortcuts', name: L('Fast divisibility: remainder mod 9 / 3', 'Hızlı bölünebilme: mod 9 / 3 kalanı'), minLevel: 1,
   make: (r: Rng, lv: number) => {
-    const t = tierOf(lv, [4, 7]);
-    const N = r.int([100, 10000, 1000000][t], [999, 99999, 9999999][t]);
+    const t = tierOf(lv, [4, 7, 12, 16]);
+    const N = r.int([100, 10000, 1000000, 100000000, 10000000000][t], [999, 99999, 9999999, 999999999, 99999999999][t]);
     const m = r.bool() ? 9 : 3;
     const ds = String(N).split('').reduce((a, c) => a + +c, 0);
     return exact(Lf('Remainder of {0} ÷ {1}', '{0} ÷ {1} işleminin kalanı', N, m), F(N % m),
@@ -69,8 +69,8 @@ const digitRemainder = v2({
 const fracOp = (id: string, name: L, op: '+' | '−' | '×' | '÷') => v2({
   id, category: 'fractions', name, minLevel: 1,
   make: (r: Rng, lv: number) => {
-    const t = tierOf(lv, [4, 7]);
-    const den = () => r.int(2, [9, 12, 20][t]);
+    const t = tierOf(lv, [4, 7, 12, 16]);
+    const den = () => r.int(2, [9, 12, 20, 36, 60][t]);
     const a = F(r.int(1, 9)).div(F(den())), b = F(r.int(1, 9)).div(F(den()));
     const truth = op === '+' ? a.add(b) : op === '−' ? a.sub(b) : op === '×' ? a.mul(b) : a.div(b);
     const s = (f: Fraction) => f.toString();
@@ -105,7 +105,7 @@ const repeating = v2({
 const reciprocal = v2({
   id: 'reciprocal', category: 'fractions', name: L('Reciprocal estimation', 'Ters değer tahmini'), minLevel: 2,
   make: (r: Rng, lv: number) => {
-    const d = r.pick([3, 6, 7, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 24, 27, 32, 48]);
+    const d = r.pick(lv >= 11 ? [23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97] : [3, 6, 7, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 24, 27, 32, 48]);
     const k = r.int(1, Math.max(1, Math.min(d - 1, 3 + lv)));
     const v = k / d;
     return approx(Lf('{0}/{1} as a decimal, to 3 decimal places (±0.0005)', '{0}/{1} ondalık olarak, 3 basamak (±0,0005)', k, d), v, { kind: 'abs', value: 0.0005 },

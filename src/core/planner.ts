@@ -1,3 +1,4 @@
+import { skillFrac } from './adaptive';
 /**
  * Today's plan. Pure function of the learner's own data: due cards, open mistakes, adaptive levels and
  * when each area was last trained. No invented data: an area with no history is labelled "not started".
@@ -45,7 +46,7 @@ const MIN_BLOCK = 3;
 
 /** Weakest practised skill (≥5 attempts), or null. */
 export function weakestSkill(skills: Record<string, SkillLevel>): [string, SkillLevel] | null {
-  const xs = Object.entries(skills).filter(([, v]) => v.n >= 5).sort((a, b) => a[1].level - b[1].level);
+  const xs = Object.entries(skills).filter(([, v]) => v.n >= 5).sort((a, b) => skillFrac(a[0], a[1].level) - skillFrac(b[0], b[1].level));
   return xs[0] ?? null;
 }
 

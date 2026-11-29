@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { setState, useAppState } from '../../core/store';
 import { addCard } from '../../core/cards';
-import { tier } from '../../core/adaptive';
+import { skillFrac, tier, tier20 } from '../../core/adaptive';
 import { ANY_GEN } from '../../engines/registry';
 import { askAI, aiConfigured, parseExtraction, processCalcTags, verifyExerciseJson, type AiMode, type ChatMsg, type VerifiedExercise } from '../../ai/client';
 import { L, Lf, UI, useLang, useT } from '../../i18n';
@@ -193,7 +193,7 @@ function DeterministicPlanner() {
   const skills = useAppState((s) => s.skills);
   const plan = useAppState((s) => s.settings.dailyPlan);
   const due = useAppState((s) => s.cards.filter((c) => c.mem.due <= Date.now()).length);
-  const ranked = Object.entries(skills).filter(([, v]) => v.n >= 3).sort((a, b) => a[1].level - b[1].level);
+  const ranked = Object.entries(skills).filter(([, v]) => v.n >= 3).sort((a, b) => skillFrac(a[0], a[1].level) - skillFrac(b[0], b[1].level));
   const weakMath = ranked.filter(([k]) => k.startsWith('math:')).slice(0, 3);
   const weakMem = ranked.filter(([k]) => k.startsWith('mem:')).slice(0, 2);
   const name = (k: string) => { const id = k.split(':')[1]; const g = GAMES.find((x) => x.id === id); return g ? t(g.name) : ANY_GEN[id] ? t(ANY_GEN[id].name) : id; };
@@ -205,7 +205,7 @@ function DeterministicPlanner() {
           <li key={b.key} className="mt">
             <strong>{b.minutes} min · </strong>
             {b.key === 'memory' && (weakMem.length ? t(Lf('Memory Gym: {0} (your lowest levels)', 'Hafıza Salonu: {0} (en düşük seviyeleriniz)', weakMem.map(([k, v]) => `${name(k)} L${tier(v.level)}`).join(', '))) : t(L('Memory Gym: Digit Span and Ordered Words to calibrate levels', 'Hafıza Salonu: seviyeleri kalibre etmek için Rakam Dizisi ve Sıralı Kelime')))}
-            {b.key === 'math' && (weakMath.length ? t(Lf('Quick Math Unlimited on {0}, then one 60-second Sprint', 'Hızlı Matematik Sınırsız: {0}, ardından bir 60 sn Sprint', weakMath.map(([k, v]) => `${name(k)} (L${tier(v.level)})`).join(', '))) : t(L('Quick Math: Mixed Mathematics to discover weak drills', 'Hızlı Matematik: zayıf alıştırmaları bulmak için Karışık Matematik')))}
+            {b.key === 'math' && (weakMath.length ? t(Lf('Quick Math Unlimited on {0}, then one 60-second Sprint', 'Hızlı Matematik Sınırsız: {0}, ardından bir 60 sn Sprint', weakMath.map(([k, v]) => `${name(k)} (L${tier20(v.level)})`).join(', '))) : t(L('Quick Math: Mixed Mathematics to discover weak drills', 'Hızlı Matematik: zayıf alıştırmaları bulmak için Karışık Matematik')))}
             {b.key === 'formula' && t(Lf('Spaced Repetition queue ({0} due), then Formula Reconstruction', 'Aralıklı Tekrar kuyruğu ({0} vadeli), ardından Formül Yeniden Kurma', due))}
             {b.key === 'arena' && t(L('Arena: one market-making game + probability drills', 'Arena: bir piyasa yapıcılık oyunu + olasılık alıştırmaları'))}
             {b.key === 'advmath' && t(L('Advanced Mathematics: one topic, read derivation, practise at your level', 'İleri Matematik: bir konu, türetmeyi okuyun, seviyenizde pratik yapın'))}

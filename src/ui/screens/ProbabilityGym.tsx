@@ -1,7 +1,7 @@
 /** Probability Gym: interview-style probability with exact answers, drawn from the Arena and v2 families. */
 import { useState } from 'react';
 import { useAppState } from '../../core/store';
-import { tier } from '../../core/adaptive';
+import { tier20 } from '../../core/adaptive';
 import { ARENA_GENERATORS } from '../../engines/arena/generators';
 import { PROB_GENERATORS } from '../../engines/arena/probability2';
 import { L, Lf, UI, useT } from '../../i18n';
@@ -53,7 +53,7 @@ export default function ProbabilityGym({ sub, go }: ScreenProps) {
             return (
               <label key={g.id} className="list-item row between" style={{ cursor: 'pointer', borderColor: on ? 'var(--accent)' : undefined }}>
                 <span className="row gap-s"><input type="checkbox" checked={on} onChange={() => toggle(g.id)} /> {t(g.name)}</span>
-                <span className="mono faint small">{sk ? `L${tier(sk.level)} · ${sk.n}` : t(L('new', 'yeni'))}</span>
+                <span className="mono faint small">{sk ? `L${tier20(sk.level)} · ${sk.n}` : t(L('new', 'yeni'))}</span>
               </label>
             );
           })}

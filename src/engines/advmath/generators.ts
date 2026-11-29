@@ -23,8 +23,8 @@ function polyStr(c: number[]): string {
 export const derivative: Generator = {
   id: 'derivative', category: 'advanced', name: L('Derivatives (power rule)', 'Türevler (kuvvet kuralı)'), minLevel: 1,
   make(rng, level) {
-    const deg = Math.min(4, 1 + Math.ceil(level / 3));
-    const c = Array.from({ length: deg + 1 }, () => rng.int(-6, 6));
+    const deg = level >= 17 ? 6 : level >= 13 ? 5 : Math.min(4, 1 + Math.ceil(level / 3));
+    const c = Array.from({ length: deg + 1 }, () => (level >= 11 ? rng.int(-9, 9) : rng.int(-6, 6)));
     if (!c[deg]) c[deg] = 2;
     const a = rng.int(-3, 3);
     let v = 0;
@@ -34,7 +34,7 @@ export const derivative: Generator = {
       prompt: Lf('f(x) = {0}.  f′({1}) = ?', 'f(x) = {0}.  f′({1}) = ?', polyStr(c), a),
       exact: F(v), value: v, answerText: Lf('{0}', '{0}', v), unit: 'plain', tolerance: { kind: 'exact' }, nature: 'exact',
       fastest: M(L('Power rule term by term', 'Terim terim kuvvet kuralı'), L('d/dx xⁿ = n·xⁿ⁻¹', 'd/dx xⁿ = n·xⁿ⁻¹'), Lf('f′(x) = {0}', 'f′(x) = {0}', polyStr(dc)), Lf('f′({0}) = {1}', 'f′({0}) = {1}', a, v)),
-      alternatives: [], targetMs: 15000,
+      alternatives: [], targetMs: 15000 + Math.max(0, deg - 4) * 6000 + (level >= 11 ? 3000 : 0),
     };
   },
 };
@@ -42,18 +42,18 @@ export const derivative: Generator = {
 export const integral: Generator = {
   id: 'integral', category: 'advanced', name: L('Definite integrals (polynomials)', 'Belirli integraller (polinomlar)'), minLevel: 2,
   make(rng, level) {
-    const deg = Math.min(3, 1 + Math.floor(level / 4));
+    const deg = level >= 15 ? 4 : Math.min(3, 1 + Math.floor(level / 4));
     const c = Array.from({ length: deg + 1 }, () => rng.int(-5, 6));
     if (!c[deg]) c[deg] = 3;
     const a = rng.int(-2, 1);
-    const b = a + rng.int(1, 3);
+    const b = a + rng.int(1, level >= 11 ? 4 : 3);
     let v = new Fraction(0n);
     c.forEach((ci, i) => (v = v.add(new Fraction(BigInt(ci), BigInt(i + 1)).mul(new Fraction(BigInt(b) ** BigInt(i + 1) - BigInt(a) ** BigInt(i + 1))))));
     return {
       prompt: Lf('∫ from {0} to {1} of ({2}) dx', '∫ {0}’dan {1}’e ({2}) dx', a, b, polyStr(c)),
       exact: v, value: v.toNumber(), answerText: Lf('{0}', '{0}', v.isInteger() ? v.toString() : `${v.toString()} ≈ ${v.toNumber().toFixed(4)}`), unit: 'plain', tolerance: { kind: 'exact' }, nature: 'exact', decimalFallback: 0.0005,
       fastest: M(L('Antiderivative, then F(b) − F(a)', 'İlkel fonksiyon, sonra F(b) − F(a)'), L('∫ xⁿ dx = xⁿ⁺¹/(n+1)', '∫ xⁿ dx = xⁿ⁺¹/(n+1)'), Lf('Result = {0}', 'Sonuç = {0}', v.toString())),
-      alternatives: [], targetMs: 30000, inputHint: L('Fraction or decimal', 'Kesir veya ondalık'),
+      alternatives: [], targetMs: 30000 + (deg > 3 ? 12000 : 0) + (level >= 11 ? 5000 : 0), inputHint: L('Fraction or decimal', 'Kesir veya ondalık'),
     };
   },
 };
@@ -66,7 +66,7 @@ export const det: Generator = {
       const v = a * d - b * c;
       return { prompt: Lf('det [[{0}, {1}], [{2}, {3}]]', 'det [[{0}, {1}], [{2}, {3}]]', a, b, c, d), exact: F(v), value: v, answerText: Lf('{0}', '{0}', v), unit: 'plain', tolerance: { kind: 'exact' }, nature: 'exact', fastest: M(L('ad − bc', 'ad − bc'), Lf('{0}·{1} − {2}·{3} = {4}', '{0}·{1} − {2}·{3} = {4}', a, d, b, c, v)), alternatives: [M(L('Geometric meaning', 'Geometrik anlam'), L('Signed area scaling factor of the linear map.', 'Doğrusal dönüşümün işaretli alan ölçek çarpanı.'))], targetMs: 8000 };
     }
-    const m = Array.from({ length: 9 }, () => rng.int(-5, 5));
+    const m = Array.from({ length: 9 }, () => (level >= 11 ? rng.int(level >= 16 ? -15 : -9, level >= 16 ? 15 : 9) : rng.int(-5, 5)));
     const v = m[0] * (m[4] * m[8] - m[5] * m[7]) - m[1] * (m[3] * m[8] - m[5] * m[6]) + m[2] * (m[3] * m[7] - m[4] * m[6]);
     return { prompt: Lf('det [[{0},{1},{2}],[{3},{4},{5}],[{6},{7},{8}]]', 'det [[{0},{1},{2}],[{3},{4},{5}],[{6},{7},{8}]]', ...m), exact: F(v), value: v, answerText: Lf('{0}', '{0}', v), unit: 'plain', tolerance: { kind: 'exact' }, nature: 'exact', fastest: M(L('Cofactor expansion along row 1', '1. satır boyunca kofaktör açılımı'), Lf('{0}·({1}) − {2}·({3}) + {4}·({5}) = {6}', '{0}·({1}) − {2}·({3}) + {4}·({5}) = {6}', m[0], m[4] * m[8] - m[5] * m[7], m[1], m[3] * m[8] - m[5] * m[6], m[2], m[3] * m[7] - m[4] * m[6], v)), alternatives: [], targetMs: 30000 };
   },

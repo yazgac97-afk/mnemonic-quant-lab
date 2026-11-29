@@ -29,8 +29,11 @@ Before/after measurements: see `GAME-AUDIT.md`. Tests: `tests/games20.test.ts`, 
 | Market making | value uncertainty, signal noise, informed share/precision, inventory limit, fees, spread band, noise-trader sensitivity move together; a decision advantage is proven at levels 1, 10, 20 |
 | Multi-stage futures challenge | 5 linked stages with carried-forward recognition; levels change number and cost structure |
 
-The 85 single-technique drills (Quick Math, Arena, Advanced Math) are kept as method drills with their
-original 1–10 adaptive levels; the 20-level games above are where genuine level progression lives.
+The 85 single-technique drills (Quick Math, Arena, Advanced Math) are method drills with levels 1–20
+(`src/engines/drill20.ts`): 1–10 exactly as before; 11–20 add new content tiers in 52 drills (`NATIVE20`),
+a target time shrinking 4.5 %/level (level 20 = 0.55 × level-10 target) and, from level 14, a hidden
+prompt after 1.5× … 0.9× target time (never for questions with an exhibit). Drill skill levels now run
+1–20; memory skill levels keep their 1–10 scale, and rankings compare both as a share of their scale.
 
 ## Part IV — Generation
 Every question records generator id, version (game version), seed, level and question type (`variant`);
@@ -69,3 +72,14 @@ when mode or band changes. Memory games show the level's contents and a How to p
 * Market making: random-walk hidden value from L13, volatility regime change from L17, Kalman estimate.
 * Interview chains: dice (EV → variance → optimal re-roll → break-even fee) and FX (forward → points →
   implied rate), plus the futures chain — all with carried-forward grading.
+
+## Second completion pass (2026-11-29)
+* Drill ladder 1–20 as above. Tests (`tests/drill20.test.ts`): every drill at levels 11–20 × 25 seeds is
+  gradable (truth accepted, wrong value rejected, TR/EN prompt), target time strictly shrinks for the 33
+  non-native drills, every native drill's level-20 content differs from level 10 in ≥ 20 of 30 seeds.
+  Quick Math custom session has a fixed level 1–20; Method Academy slider 1–20 with a per-level description.
+* Correlated market making (`src/engines/mm/multi.ts`, `MultiMaker.tsx`): L1–6 two instruments with β = 1,
+  L7–12 a β = 0.5 pair, L13–20 three instruments incl. β = −1; missing signals from L4; factor-risk limit
+  from L9; factor drift from L15. Tests (`tests/mmmulti.test.ts`): single-instrument Kalman equals the
+  closed-form posterior, β-scaled inference for a missing signal, P&L = edge + carry − fees for 20 levels ×
+  15 seeds, limits never breached, posterior quoting beats a stale prior over 60 seeds.

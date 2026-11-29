@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { setState, useAppState } from '../../core/store';
 import { planToday, PROFILES, type ProfileId } from '../../core/planner';
 import { dayKey, median } from '../../core/stats';
-import { tier } from '../../core/adaptive';
+import { skillFrac, tier, tier20 } from '../../core/adaptive';
 import { ANY_GEN } from '../../engines/registry';
 import { L, Lf, UI, useLang, useT } from '../../i18n';
 import { fmtMs, fmtPct } from '../components/kit';
@@ -87,9 +87,9 @@ export default function Dashboard({ go }: ScreenProps) {
   const cat = (k: string) => (k.startsWith('mem:') ? 'memory' : ANY_GEN[k.split(':')[1]]?.category ?? 'other');
   const catNames: Record<string, L> = { arithmetic: L('Arithmetic', 'Aritmetik'), shortcuts: L('Shortcuts', 'Kısayollar'), percent: L('Percent', 'Yüzde'), fractions: L('Fractions', 'Kesirler'), advanced: L('Advanced', 'İleri'), financial: L('Financial', 'Finansal'), probability: L('Probability', 'Olasılık'), sequences: L('Sequences', 'Diziler'), memory: L('Memory', 'Hafıza') };
   const byCat = new Map<string, number[]>();
-  Object.entries(skills).forEach(([k, v]) => { const c = cat(k); if (catNames[c]) byCat.set(c, [...(byCat.get(c) ?? []), v.level]); });
-  const radar = Object.keys(catNames).filter((c) => byCat.has(c)).map((c) => ({ label: t(catNames[c]), value: byCat.get(c)!.reduce((a, b) => a + b, 0) / byCat.get(c)!.length / 10 }));
-  const weak = Object.entries(skills).filter(([, v]) => v.n >= 5).sort((a, b) => a[1].level - b[1].level).slice(0, 5);
+  Object.entries(skills).forEach(([k, v]) => { const c = cat(k); if (catNames[c]) byCat.set(c, [...(byCat.get(c) ?? []), skillFrac(k, v.level)]); });
+  const radar = Object.keys(catNames).filter((c) => byCat.has(c)).map((c) => ({ label: t(catNames[c]), value: byCat.get(c)!.reduce((a, b) => a + b, 0) / byCat.get(c)!.length }));
+  const weak = Object.entries(skills).filter(([, v]) => v.n >= 5).sort((a, b) => skillFrac(a[0], a[1].level) - skillFrac(b[0], b[1].level)).slice(0, 5);
 
   const hour = new Date().getHours();
   const greet = hour < 12 ? L('Good morning', 'Günaydın') : hour < 18 ? L('Good afternoon', 'İyi günler') : L('Good evening', 'İyi akşamlar');
@@ -247,7 +247,7 @@ export default function Dashboard({ go }: ScreenProps) {
           ) : (
             <div className="empty">{t(L('Your skill profile appears after you have trained in at least three areas.', 'Beceri profiliniz en az üç alanda antrenman yaptıktan sonra görünür.'))}</div>
           )}
-          <p className="small faint">{t(L('Axis = mean adaptive level (1–10) in each area, from your own sessions.', 'Eksen = her alandaki ortalama uyarlanabilir seviye (1–10), kendi oturumlarınızdan.'))}</p>
+          <p className="small faint">{t(L('Axis = mean adaptive level in each area as a share of its scale (drills 1–20, memory 1–10), from your own sessions.', 'Eksen = her alandaki ortalama uyarlanabilir seviyenin kendi ölçeğine oranı (alıştırmalar 1–20, hafıza 1–10), kendi oturumlarınızdan.'))}</p>
         </div>
         </W>
       </div>
@@ -271,8 +271,8 @@ export default function Dashboard({ go }: ScreenProps) {
                 const isMem = k.startsWith('mem:');
                 return (
                   <button key={k} className="list-item" onClick={() => go(isMem ? 'memory' : 'math', isMem ? id : undefined)}>
-                    <div className="row between"><span>{isMem ? (GAMES.find((g) => g.id === id) ? t(GAMES.find((g) => g.id === id)!.name) : id) : ANY_GEN[id] ? t(ANY_GEN[id].name) : id}</span><span className="lvl">L{tier(v.level)} · {v.n}</span></div>
-                    <div className="lvl-bar"><div style={{ width: `${v.level * 10}%`, background: 'var(--amber)' }} /></div>
+                    <div className="row between"><span>{isMem ? (GAMES.find((g) => g.id === id) ? t(GAMES.find((g) => g.id === id)!.name) : id) : ANY_GEN[id] ? t(ANY_GEN[id].name) : id}</span><span className="lvl">L{isMem ? tier(v.level) : tier20(v.level)} · {v.n}</span></div>
+                    <div className="lvl-bar"><div style={{ width: `${skillFrac(k, v.level) * 100}%`, background: 'var(--amber)' }} /></div>
                   </button>
                 );
               })}

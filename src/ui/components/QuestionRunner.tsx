@@ -8,7 +8,8 @@ import { Rng } from '../../core/rng';
 import { appendItem, beginSession, endSession, getState, setState, useAppState, type ItemResult, type Module } from '../../core/store';
 import { adaptiveStep, DEFAULT_POLICY, levelLabel, progressiveStep, type AdaptivePolicy, type Attempt, type GamePrefs } from '../../core/difficulty';
 import { Exhibit } from './Exhibit';
-import { updateLevel, tier } from '../../core/adaptive';
+import { updateLevel, tier20 } from '../../core/adaptive';
+import { DRILL_MAX } from '../../engines/drill20';
 import { median } from '../../core/stats';
 import { buildQuestion } from '../../engines/registry';
 import { checkAnswer, ERROR_LABELS, type CheckResult } from '../../engines/math/check';
@@ -115,7 +116,7 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
     }
     if (mode === 'progressive' || mode === 'ladder' || mode === 'survival') return modeLevel;
     if (fixedLevel != null) return fixedLevel;
-    return tier(skills[`math:${gen}`]?.level ?? 2);
+    return tier20(skills[`math:${gen}`]?.level ?? 2);
   };
 
   const nextQuestion = (): Live => {
@@ -212,7 +213,7 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
     }
     // adaptive skill update (per-drill levels) + error notebook
     setState((s) => {
-      if (!game20) s.skills[`math:${q.gen}`] = updateLevel(s.skills[`math:${q.gen}`], res.ok, ms, q.targetMs);
+      if (!game20) s.skills[`math:${q.gen}`] = updateLevel(s.skills[`math:${q.gen}`], res.ok, ms, q.targetMs, DRILL_MAX);
       const prior = s.mistakes.find((m) => !m.resolved && m.gen === q.gen && m.seed === q.seed && m.difficulty === q.level);
       if (prior) {
         prior.attempts.push({ t: Date.now(), correct: res.ok, ms });
@@ -229,12 +230,12 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
     if (res.ok) {
       const st = streak + 1;
       setStreak(st);
-      if (mode === 'progressive' && st % 5 === 0) setModeLevel((l) => Math.min(10, l + 1));
-      if (mode === 'survival' && st % 3 === 0) setModeLevel((l) => Math.min(10, l + 1));
+      if (mode === 'progressive' && st % 5 === 0) setModeLevel((l) => Math.min(DRILL_MAX, l + 1));
+      if (mode === 'survival' && st % 3 === 0) setModeLevel((l) => Math.min(DRILL_MAX, l + 1));
       if (mode === 'ladder' && st >= 3) {
         setStreak(0);
-        if (modeLevel >= 10) {
-          setModeLevel(10);
+        if (modeLevel >= DRILL_MAX) {
+          setModeLevel(DRILL_MAX);
           setTimeout(finish, 600);
         } else setModeLevel((l) => l + 1);
       }
@@ -265,6 +266,18 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
     if (res.ok && !settings.showMethodAfterCorrect && mode !== 'learn') setTimeout(() => advanceRef.current(), 450);
     if (mode === 'survival' && !res.ok && lives - 1 <= 0) setTimeout(finish, 1500);
   };
+
+  // Drill levels 14–20: the prompt is hidden after a short exposure (answer from memory).
+  const [held, setHeld] = useState(false);
+  useEffect(() => {
+    setHeld(false);
+    const hm = live.q.holdMs;
+    if (!hm || feedback || paused || helpOpen) return;
+    const el = live.shownAt + hm - activeNow();
+    if (el <= 0) { setHeld(true); return; }
+    const h = setTimeout(() => setHeld(true), el);
+    return () => clearTimeout(h);
+  }, [live, feedback, paused, helpOpen]);
 
   // Optional per-question time pressure (20-level games): twice the question's target time.
   const qLimit = perQTimed ? Math.max(4000, live.q.targetMs * 2) : null;
@@ -334,7 +347,7 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
           {mode === 'survival' && <span className="row gap-s" aria-label="lives">{[0, 1, 2].map((i) => <Heart key={i} size={20} fill={i < lives ? 'var(--red)' : 'none'} color={i < lives ? 'var(--red)' : 'var(--line-2)'} />)}</span>}
           {mode === 'ladder' && (
             <div className="col gap-s" style={{ alignItems: 'center' }}>
-              <div className="row" style={{ gap: 3 }}>{Array.from({ length: 10 }, (_, i) => <span key={i} style={{ width: 14, height: 6 + i * 2.4, borderRadius: 2, alignSelf: 'flex-end', background: i < modeLevel ? 'var(--accent)' : 'var(--line-2)' }} />)}</div>
+              <div className="row" style={{ gap: 3 }}>{Array.from({ length: DRILL_MAX }, (_, i) => <span key={i} style={{ width: 7, height: 6 + i * 1.2, borderRadius: 2, alignSelf: 'flex-end', background: i < modeLevel ? 'var(--accent)' : 'var(--line-2)' }} />)}</div>
               <span className="tiny faint">{t(L('Rung', 'Basamak'))} {modeLevel} · {streak}/3</span>
             </div>
           )}
@@ -344,7 +357,8 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
         <div className="stage-screen">
           {mode === 'desk' && <div className="tiny amber" style={{ marginBottom: 8 }}>{t(L('Client request', 'Müşteri talebi'))}</div>}
           {qLimit && !feedback && !paused && !helpOpen && <div className="qtimer" key={live.shownAt}><span style={{ animationDuration: `${qLimit}ms` }} /></div>}
-          {paused || helpOpen ? <div className="prompt text faint" style={{ margin: '0 auto' }}>{t(L('Paused — the clock is stopped and the question is hidden.', 'Duraklatıldı — saat durdu ve soru gizlendi.'))}</div> : <div className={`prompt ${q.prompt.en.length > 40 ? 'text' : ''}`} style={{ margin: '0 auto' }}>{t(q.prompt)}</div>}
+          {paused || helpOpen ? <div className="prompt text faint" style={{ margin: '0 auto' }}>{t(L('Paused — the clock is stopped and the question is hidden.', 'Duraklatıldı — saat durdu ve soru gizlendi.'))}</div> : held && !feedback ? <div className="prompt text faint" style={{ margin: '0 auto' }} role="status">{t(L('Prompt hidden — answer from memory.', 'Soru gizlendi — aklınızda tuttuğunuzla cevaplayın.'))}</div> : <div className={`prompt ${q.prompt.en.length > 40 ? 'text' : ''}`} style={{ margin: '0 auto' }}>{t(q.prompt)}</div>}
+          {q.holdMs && !held && !feedback && !paused && !helpOpen && <div className="tiny faint" style={{ textAlign: 'center' }}>{t(Lf('Memorise: the prompt hides after {0} s.', 'Ezberleyin: soru {0} sn sonra gizlenir.', +(q.holdMs / 1000).toFixed(1)))}</div>}
           {q.exhibit && !paused && !helpOpen && <Exhibit ex={q.exhibit} />}
           {q.inputHint && <div className="small faint" style={{ marginTop: 8 }}>{t(q.inputHint)}</div>}
           {q.unit !== 'plain' && <div className="unit-req" style={{ marginTop: 6 }}>{t(q.unit === 'pct' ? L('Answer unit: percent — type 7.5 for 7.5%', 'Cevap birimi: yüzde — %7,5 için 7,5 yazın') : L('Answer unit: basis points — type 25 for 25 bp', 'Cevap birimi: baz puan — 25 bp için 25 yazın'))}</div>}

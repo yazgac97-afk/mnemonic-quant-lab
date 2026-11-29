@@ -4,10 +4,11 @@
  */
 import { useMemo, useRef, useState } from 'react';
 import { ALL_GENERATORS, buildQuestion } from '../../engines/registry';
+import { DRILL_MAX, NATIVE20, drillLevelInfo } from '../../engines/drill20';
 import { CATEGORIES } from '../../engines/math/all';
 import type { CategoryId } from '../../engines/math/types';
 import { useAppState } from '../../core/store';
-import { tier } from '../../core/adaptive';
+import { tier20 } from '../../core/adaptive';
 import { L, useT } from '../../i18n';
 import type { ScreenProps } from '../App';
 import { ModuleHeader } from '../components/visual';
@@ -54,7 +55,7 @@ export default function MethodAcademy({ sub }: ScreenProps) {
                   {gs.map((x) => (
                     <button key={x.id} className="btn sm ghost" style={{ justifyContent: 'space-between', borderColor: x.id === id ? 'var(--accent)' : undefined }} onClick={() => { setId(x.id); setSeed(1); if (window.matchMedia('(max-width: 860px)').matches) setTimeout(() => detail.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0); }}>
                       <span style={{ textAlign: 'left' }}>{t(x.name)}</span>
-                      <span className="mono faint">{skills[`math:${x.id}`] ? `L${tier(skills[`math:${x.id}`].level)}` : ''}</span>
+                      <span className="mono faint">{skills[`math:${x.id}`] ? `L${tier20(skills[`math:${x.id}`].level)}` : ''}</span>
                     </button>
                   ))}
                 </div>
@@ -68,13 +69,14 @@ export default function MethodAcademy({ sub }: ScreenProps) {
               <h2>{t(g.name)}</h2>
               <span className="row gap-s wrap">
                 <label className="small row gap-s">{t(L('Level', 'Seviye'))}
-                  <input type="range" min={g.minLevel} max={10} value={lv} onChange={(e) => setLevel(+e.target.value)} aria-label="level" />
-                  <span className="mono">{lv}</span>
+                  <input type="range" min={g.minLevel} max={DRILL_MAX} value={lv} onChange={(e) => setLevel(+e.target.value)} aria-label="level" />
+                  <span className="mono">{lv}/{DRILL_MAX}</span>
                 </label>
                 <button className="btn sm" onClick={() => setSeed((s) => s + 1)}><Shuffle size={14} /> {t(L('Another example', 'Başka örnek'))}</button>
                 <button className="btn sm primary" onClick={() => setPractise(true)}><Play size={14} /> {t(L('Practise this method', 'Bu yöntemi çalış'))}</button>
               </span>
             </div>
+            <div className="tiny faint mb">{t(drillLevelInfo(id, lv))}{NATIVE20.has(id) ? '' : lv > 10 ? ` · ${t(L('This method has no new number tiers above level 10.', 'Bu yöntemin 10 üstünde yeni sayı katmanı yok.'))}` : ''}</div>
             <div className="row gap-s small">
               <span className="tag">{t(CAT_NAMES[g.category] ?? L(g.category, g.category))}</span>
               <span className={`tag ${ex.nature === 'exact' ? 'green' : 'amber'}`}>{ex.nature === 'exact' ? t(L('EXACT', 'TAM')) : t(L('APPROXIMATION', 'YAKLAŞIK'))}</span>

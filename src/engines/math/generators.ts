@@ -77,8 +77,8 @@ const add: Generator = {
   name: L('Addition', 'Toplama'),
   minLevel: 1,
   make(rng, level) {
-    const t = tierOf(level, [3, 5, 7, 9]);
-    const [da, db] = [[2, 2], [3, 3], [4, 3], [4, 4], [5, 4]][t];
+    const t = tierOf(level, [3, 5, 7, 9, 12, 15, 18]);
+    const [da, db] = [[2, 2], [3, 3], [4, 3], [4, 4], [5, 4], [5, 5], [6, 5], [6, 6]][t];
     const a = rng.digits(da);
     const b = rng.digits(db);
     const parts = placeParts(b);
@@ -111,8 +111,8 @@ const sub: Generator = {
   name: L('Subtraction', 'Çıkarma'),
   minLevel: 1,
   make(rng, level) {
-    const t = tierOf(level, [3, 5, 7, 9]);
-    const [da, db] = [[2, 2], [3, 2], [3, 3], [4, 3], [4, 4]][t];
+    const t = tierOf(level, [3, 5, 7, 9, 12, 15, 18]);
+    const [da, db] = [[2, 2], [3, 2], [3, 3], [4, 3], [4, 4], [5, 4], [5, 5], [6, 5]][t];
     let a = rng.digits(da);
     let b = rng.digits(db);
     if (b > a) [a, b] = [b, a];
@@ -146,8 +146,8 @@ const mul: Generator = {
   name: L('Multiplication', 'Çarpma'),
   minLevel: 1,
   make(rng, level) {
-    const t = tierOf(level, [3, 5, 7, 9]);
-    const [da, db] = [[2, 1], [3, 1], [2, 2], [3, 2], [4, 2]][t];
+    const t = tierOf(level, [3, 5, 7, 9, 12, 15, 18]);
+    const [da, db] = [[2, 1], [3, 1], [2, 2], [3, 2], [4, 2], [3, 3], [4, 3], [5, 3]][t];
     const a = rng.digits(da);
     const b = rng.digits(db);
     const bt = Math.floor(b / 10) * 10;
@@ -184,11 +184,11 @@ const div: Generator = {
   name: L('Division', 'Bölme'),
   minLevel: 1,
   make(rng, level) {
-    const t = tierOf(level, [3, 5, 7, 9]);
+    const t = tierOf(level, [3, 5, 7, 9, 12, 15, 18]);
     if (t >= 3 && rng.bool(0.5)) {
       // terminating decimal results
       const d = rng.pick([4, 8, 16, 20, 25, 40, 125]);
-      const n = rng.int(d + 1, d * 30);
+      const n = rng.int(d + 1, d * (t >= 5 ? 400 : 30));
       const res = F(n).div(d);
       return exact(
         Lf('{0} ÷ {1}  (decimal)', '{0} ÷ {1}  (ondalık)', n, d),
@@ -200,12 +200,12 @@ const div: Generator = {
           Lf('Answer: {0}', 'Cevap: {0}', res.toNumber())
         ),
         [M(L('Scale to a power of ten', 'On’un kuvvetine ölçekleyin'), Lf('Multiply top and bottom so the divisor becomes 10, 100 or 1000 ({0} → {1}).', 'Böleni 10, 100 veya 1000 yapacak şekilde pay ve paydayı çarpın ({0} → {1}).', d, 10 ** String(d).length * (d === 16 ? 10 : 1)))],
-        6000
+        6000 + Math.max(0, t - 4) * 2500
       );
     }
-    const dd = [1, 1, 2, 2, 2][t];
+    const dd = [1, 1, 2, 2, 2, 2, 3, 3][t];
     const d = Math.max(2, rng.digits(dd));
-    const qd = [2, 3, 2, 3, 3][t];
+    const qd = [2, 3, 2, 3, 3, 4, 3, 4][t];
     const quo = rng.digits(qd);
     const n = d * quo;
     const big = Math.floor(quo / 10 ** (String(quo).length - 1)) * 10 ** (String(quo).length - 1);
@@ -230,9 +230,9 @@ const decimals: Generator = {
   name: L('Decimals', 'Ondalıklar'),
   minLevel: 2,
   make(rng, level) {
-    const t = tierOf(level, [4, 7]);
-    const a = F(rng.int(11, [99, 999, 999][t])).div(10 ** rng.int(1, 2));
-    const b = F(rng.int(2, [9, 99, 999][t])).div(10 ** rng.int(0, t + 1));
+    const t = tierOf(level, [4, 7, 12, 16]);
+    const a = F(rng.int(11, [99, 999, 999, 9999, 99999][t])).div(10 ** rng.int(1, 2));
+    const b = F(rng.int(2, [9, 99, 999, 999, 9999][t])).div(10 ** rng.int(0, t + 1));
     const op = rng.pick(['×', '+', '−'] as const);
     const res = op === '×' ? a.mul(b) : op === '+' ? a.add(b) : a.sub(b);
     const an = a.toNumber();
@@ -258,8 +258,8 @@ const negatives: Generator = {
   name: L('Negative numbers', 'Negatif sayılar'),
   minLevel: 1,
   make(rng, level) {
-    const t = tierOf(level, [4, 7]);
-    const mag = [20, 200, 2000][t];
+    const t = tierOf(level, [4, 7, 12, 16]);
+    const mag = [20, 200, 2000, 9000, 40000][t];
     const a = rng.int(-mag, mag) || 7;
     const b = rng.int(-mag, mag) || -3;
     const op = rng.pick(['+', '−', '×'] as const);
@@ -282,8 +282,8 @@ const base100: Generator = {
   name: L('Base-100 / Base-1000 multiplication', 'Taban-100 / Taban-1000 çarpma'),
   minLevel: 2,
   make(rng, level) {
-    const base = level >= 6 && rng.bool(0.5) ? 1000 : 100;
-    const spread = base === 100 ? (level >= 4 ? 12 : 9) : 25;
+    const base = level >= 17 && rng.bool(0.4) ? 10000 : level >= 6 && rng.bool(0.5) ? 1000 : 100;
+    const spread = base === 100 ? (level >= 15 ? 35 : level >= 4 ? 12 : 9) : base === 1000 ? (level >= 13 ? 75 : 25) : 120;
     const x = rng.int(-spread, spread) || 3;
     const y = rng.int(-spread, spread) || -4;
     const a = base + x;
@@ -299,7 +299,7 @@ const base100: Generator = {
         Lf('Total: {0} + ({1}) = {2}', 'Toplam: {0} + ({1}) = {2}', (a + y) * base, x * y, a * b)
       ),
       [M(L('Why it works', 'Neden çalışır'), Lf('(B+x)(B+y) = B(B+x+y) + xy with B = {0}.', '(B+x)(B+y) = B(B+x+y) + xy, B = {0}.', base))],
-      base === 100 ? 6000 : 9000
+      (base === 100 ? 6000 : base === 1000 ? 9000 : 12000) + (level >= 11 ? 2000 : 0)
     );
   },
 };
@@ -310,14 +310,14 @@ const square5: Generator = {
   name: L('Squares ending in 5', '5 ile biten kareler'),
   minLevel: 1,
   make(rng, level) {
-    const n = level >= 6 ? rng.int(10, 30) : rng.int(1, 9);
+    const n = level >= 16 ? rng.int(100, 199) : level >= 11 ? rng.int(31, 99) : level >= 6 ? rng.int(10, 30) : rng.int(1, 9);
     const x = n * 10 + 5;
     return exact(
       Lf('{0}²', '{0}²', x),
       F(x * x),
       M(L('n(n+1) then append 25', 'n(n+1) sonra sonuna 25 ekleyin'), Lf('n = {0}; n(n+1) = {0} × {1} = {2}', 'n = {0}; n(n+1) = {0} × {1} = {2}', n, n + 1, n * (n + 1)), Lf('Append 25 → {0}', 'Sonuna 25 ekleyin → {0}', x * x)),
       [M(L('Algebra', 'Cebir'), Lf('(10n+5)² = 100·n(n+1) + 25', '(10n+5)² = 100·n(n+1) + 25'))],
-      level >= 6 ? 5000 : 2500
+      level >= 16 ? 11000 : level >= 11 ? 7500 : level >= 6 ? 5000 : 2500
     );
   },
 };
@@ -328,8 +328,8 @@ const squareNear: Generator = {
   name: L('Squaring shortcuts', 'Kare alma kısayolları'),
   minLevel: 2,
   make(rng, level) {
-    const t = tierOf(level, [4, 7]);
-    const x = t === 0 ? rng.int(41, 59) : t === 1 ? rng.int(21, 99) : rng.int(101, 199);
+    const t = tierOf(level, [4, 7, 12, 16]);
+    const x = t === 0 ? rng.int(41, 59) : t === 1 ? rng.int(21, 99) : t === 2 ? rng.int(101, 199) : t === 3 ? rng.int(201, 999) : rng.int(1001, 4999);
     const anchor = Math.round(x / 10) * 10;
     const d = x - anchor;
     if (x >= 41 && x <= 59 && t === 0) {
@@ -357,14 +357,14 @@ const diffSquares: Generator = {
   name: L('Difference of squares', 'Kareler farkı'),
   minLevel: 2,
   make(rng, level) {
-    const m = rng.int(2, level >= 6 ? 15 : 9) * 10;
-    const k = rng.int(1, level >= 6 ? 9 : 5);
+    const m = rng.int(2, level >= 16 ? 99 : level >= 11 ? 40 : level >= 6 ? 15 : 9) * 10;
+    const k = rng.int(1, level >= 13 ? 19 : level >= 6 ? 9 : 5);
     return exact(
       Lf('{0} × {1}', '{0} × {1}', m - k, m + k),
       F((m - k) * (m + k)),
       M(L('(m − k)(m + k) = m² − k²', '(m − k)(m + k) = m² − k²'), Lf('Midpoint m = {0}, half-gap k = {1}', 'Orta nokta m = {0}, yarı fark k = {1}', m, k), Lf('{0} − {1} = {2}', '{0} − {1} = {2}', m * m, k * k, m * m - k * k)),
       [],
-      4500
+      4500 + (level >= 16 ? 4000 : level >= 11 ? 2000 : 0)
     );
   },
 };
@@ -375,8 +375,8 @@ const multSpecial: Generator = {
   name: L('×5, ×25, ×125, ×11, ×99', '×5, ×25, ×125, ×11, ×99'),
   minLevel: 1,
   make(rng, level) {
-    const kind = rng.pick(level >= 4 ? (['5', '25', '125', '11', '99'] as const) : (['5', '25', '11'] as const));
-    const x = kind === '11' ? rng.int(12, level >= 5 ? 999 : 99) : kind === '125' ? rng.int(8, 96) : rng.int(12, level >= 5 ? 9999 : 999);
+    const kind = rng.pick(level >= 11 ? (['5', '25', '125', '11', '99', '999', '9'] as const) : level >= 4 ? (['5', '25', '125', '11', '99'] as const) : (['5', '25', '11'] as const));
+    const x = kind === '11' ? rng.int(12, level >= 15 ? 99999 : level >= 5 ? 999 : 99) : kind === '125' ? rng.int(8, level >= 11 ? 9999 : 96) : rng.int(12, level >= 15 ? 999999 : level >= 5 ? 9999 : 999);
     const v = x * +kind;
     let m: Method;
     switch (kind) {
@@ -389,13 +389,19 @@ const multSpecial: Generator = {
       case '125':
         m = M(L('×125 = ×1000 ÷ 8', '×125 = ×1000 ÷ 8'), Lf('{0} × 1000 = {1}; ÷ 8 = {2}', '{0} × 1000 = {1}; ÷ 8 = {2}', x, x * 1000, v));
         break;
+      case '999':
+        m = M(L('×999 = ×1000 − x', '×999 = ×1000 − x'), Lf('{0} − {1} = {2}', '{0} − {1} = {2}', x * 1000, x, v));
+        break;
+      case '9':
+        m = M(L('×9 = ×10 − x', '×9 = ×10 − x'), Lf('{0} − {1} = {2}', '{0} − {1} = {2}', x * 10, x, v));
+        break;
       case '99':
         m = M(L('×99 = ×100 − x', '×99 = ×100 − x'), Lf('{0} − {1} = {2}', '{0} − {1} = {2}', x * 100, x, v));
         break;
       default:
         m = M(L('×11 = ×10 + x', '×11 = ×10 + x'), Lf('{0} + {1} = {2}', '{0} + {1} = {2}', x * 10, x, v), L('For two-digit numbers: write the digit sum between the digits (carry if ≥ 10).', 'İki basamaklı sayılarda: rakamların toplamını iki rakamın arasına yazın (≥ 10 ise elde aktarın).'));
     }
-    return exact(Lf('{0} × {1}', '{0} × {1}', x, +kind), F(v), m, [], 3500);
+    return exact(Lf('{0} × {1}', '{0} × {1}', x, +kind), F(v), m, [], level >= 15 ? 7000 : level >= 11 ? 5000 : 3500);
   },
 };
 
@@ -405,9 +411,9 @@ const complement: Generator = {
   name: L('Complements (from 1000, 10000)', 'Tümleyenler (1000, 10000’den)'),
   minLevel: 1,
   make(rng, level) {
-    const p = level >= 5 ? rng.pick([10000, 100000]) : 1000;
+    const p = level >= 11 ? rng.pick(level >= 16 ? [10000000, 100000000] : [1000000, 10000000]) : level >= 5 ? rng.pick([10000, 100000]) : 1000;
     const x = rng.int(p / 10 + 1, p - 1);
-    return exact(Lf('{0} − {1}', '{0} − {1}', p, x), F(p - x), M(L('All from 9, last from 10', 'Hepsi 9’dan, sonuncusu 10’dan'), Lf('Subtract each digit of {0} from 9, the last non-zero digit from 10.', '{0} sayısının her rakamını 9’dan, sıfır olmayan son rakamı 10’dan çıkarın.', x), Lf('Answer: {0}', 'Cevap: {0}', p - x)), [], 3000);
+    return exact(Lf('{0} − {1}', '{0} − {1}', p, x), F(p - x), M(L('All from 9, last from 10', 'Hepsi 9’dan, sonuncusu 10’dan'), Lf('Subtract each digit of {0} from 9, the last non-zero digit from 10.', '{0} sayısının her rakamını 9’dan, sıfır olmayan son rakamı 10’dan çıkarın.', x), Lf('Answer: {0}', 'Cevap: {0}', p - x)), [], level >= 11 ? 4500 : 3000);
   },
 };
 
@@ -417,17 +423,17 @@ const fastDiv: Generator = {
   name: L('Fast division (÷5, ÷25, ÷125, ÷0.25)', 'Hızlı bölme (÷5, ÷25, ÷125, ÷0,25)'),
   minLevel: 2,
   make(rng, level) {
-    const d = rng.pick(level >= 5 ? ['5', '25', '125', '0.25', '0.125'] : ['5', '25', '0.5']);
-    const x = rng.int(13, level >= 5 ? 9999 : 999);
+    const d = rng.pick(level >= 11 ? ['5', '25', '125', '0.25', '0.125', '625', '0.0625', '0.2'] : level >= 5 ? ['5', '25', '125', '0.25', '0.125'] : ['5', '25', '0.5']);
+    const x = rng.int(13, level >= 15 ? 999999 : level >= 11 ? 99999 : level >= 5 ? 9999 : 999);
     const res = F(x).div(F(d));
-    const mult: Record<string, [number, number]> = { '5': [2, 10], '25': [4, 100], '125': [8, 1000], '0.25': [4, 1], '0.125': [8, 1], '0.5': [2, 1] };
+    const mult: Record<string, [number, number]> = { '5': [2, 10], '25': [4, 100], '125': [8, 1000], '0.25': [4, 1], '0.125': [8, 1], '0.5': [2, 1], '625': [16, 10000], '0.0625': [16, 1], '0.2': [5, 1] };
     const [k, s] = mult[d];
     return exact(
       Lf('{0} ÷ {1}', '{0} ÷ {1}', x, +d),
       res,
       M(Lf('÷{0} = ×{1} ÷ {2}', '÷{0} = ×{1} ÷ {2}', +d, k, s), Lf('{0} × {1} = {2}', '{0} × {1} = {2}', x, k, x * k), Lf('÷ {0} = {1}', '÷ {0} = {1}', s, res.toNumber())),
       [],
-      3500
+      level >= 11 ? 5500 : 3500
     );
   },
 };
@@ -438,8 +444,8 @@ const estimate: Generator = {
   name: L('Approximation (within 3%)', 'Yaklaşık hesap (%3 içinde)'),
   minLevel: 3,
   make(rng, level) {
-    const a = rng.int(1000, level >= 7 ? 99999 : 9999) + rng.int(0, 99) / 100;
-    const b = rng.int(11, level >= 7 ? 999 : 99) + rng.int(0, 9) / 10;
+    const a = rng.int(1000, level >= 16 ? 9999999 : level >= 11 ? 999999 : level >= 7 ? 99999 : 9999) + rng.int(0, 99) / 100;
+    const b = rng.int(11, level >= 13 ? 9999 : level >= 7 ? 999 : 99) + rng.int(0, 9) / 10;
     const v = a * b;
     const ra = +a.toPrecision(2);
     const rb = +b.toPrecision(2);
@@ -449,7 +455,7 @@ const estimate: Generator = {
       { kind: 'rel', value: 0.03 },
       M(L('Round to 2 significant figures, then correct', '2 anlamlı basamağa yuvarlayın, sonra düzeltin'), Lf('{0} × {1} = {2}', '{0} × {1} = {2}', ra, rb, ra * rb), Lf('Correction factor ≈ (1 {0} {1}%)(1 {2} {3}%)', 'Düzeltme çarpanı ≈ (1 {0} %{1})(1 {2} %{3})', a >= ra ? '+' : '−', +Math.abs((a / ra - 1) * 100).toFixed(1), b >= rb ? '+' : '−', +Math.abs((b / rb - 1) * 100).toFixed(1)), Lf('≈ {0}', '≈ {0}', Math.round(v))),
       [],
-      7000,
+      level >= 11 ? 9000 : 7000,
       { inputHint: L('Any value within 3% is accepted', '%3 içindeki her değer kabul edilir') }
     );
   },
@@ -462,8 +468,8 @@ const pctOf: Generator = {
   name: L('Percentage of', 'Yüzde hesabı'),
   minLevel: 1,
   make(rng, level) {
-    const p = F(rng.pick(level >= 5 ? ['2.5', '7.5', '12.5', '17.5', '35', '45', '62.5', '0.75', '115'] : ['5', '10', '15', '20', '25', '30', '40', '75']));
-    const x = rng.int(2, level >= 5 ? 960 : 96) * 10;
+    const p = F(rng.pick(level >= 11 ? ['0.35', '3.75', '13.5', '27.5', '112.5', '0.125', '6.25', '87.5', '142.5', '33.3'] : level >= 5 ? ['2.5', '7.5', '12.5', '17.5', '35', '45', '62.5', '0.75', '115'] : ['5', '10', '15', '20', '25', '30', '40', '75']));
+    const x = rng.int(2, level >= 15 ? 99999 : level >= 11 ? 9600 : level >= 5 ? 960 : 96) * 10;
     const res = p.mul(x).div(100);
     const pn = p.toNumber();
     return exact(
@@ -471,7 +477,7 @@ const pctOf: Generator = {
       res,
       M(L('Build from 10% and 5% blocks', '%10 ve %5 bloklarından inşa edin'), Lf('10% of {0} = {1}', '{0} sayısının %10’u = {1}', x, x / 10), Lf('{0}% = {1} × 10% → {2}', '%{0} = {1} × %10 → {2}', pn, pn / 10, res.toNumber())),
       [M(L('Swap trick: x% of y = y% of x', 'Yer değiştirme: y’nin %x’i = x’in %y’si'), Lf('{0}% of {1} = {1}% of {0}', '{1}’in %{0}’i = {0}’ın %{1}’i', pn, x))],
-      3500 + (level >= 5 ? 2500 : 0)
+      3500 + (level >= 5 ? 2500 : 0) + (level >= 11 ? 3000 : 0)
     );
   },
 };
@@ -482,15 +488,15 @@ const pctChange: Generator = {
   name: L('Percentage change', 'Yüzde değişim'),
   minLevel: 2,
   make(rng, level) {
-    const base = rng.pick([20, 25, 40, 50, 80, 125, 200, 250, 400, 500, 800]) * (level >= 6 ? rng.pick([1, 3, 7]) : 1);
-    const pct = F(rng.pick(['5', '10', '12.5', '15', '20', '25', '37.5', '-10', '-20', '-25', '-12.5', '-40']));
+    const base = rng.pick([20, 25, 40, 50, 80, 125, 200, 250, 400, 500, 800]) * (level >= 11 ? rng.pick([3, 7, 11, 13, 17]) : level >= 6 ? rng.pick([1, 3, 7]) : 1);
+    const pct = F(rng.pick(level >= 11 ? ['6.25', '-6.25', '17.5', '-37.5', '62.5', '-2.5', '7.5', '-17.5', '112.5'] : ['5', '10', '12.5', '15', '20', '25', '37.5', '-10', '-20', '-25', '-12.5', '-40']));
     const newV = F(base).mul(F(1).add(pct.div(100)));
     return exact(
       Lf('Price moves from {0} to {1}. % change?', 'Fiyat {0} seviyesinden {1} seviyesine gidiyor. % değişim?', base, newV.toNumber()),
       pct,
       M(L('Change ÷ start', 'Değişim ÷ başlangıç'), Lf('Δ = {0} − {1} = {2}', 'Δ = {0} − {1} = {2}', newV.toNumber(), base, newV.sub(base).toNumber()), Lf('{0} ÷ {1} = {2}%', '{0} ÷ {1} = %{2}', newV.sub(base).toNumber(), base, pct.toNumber())),
       [M(L('Ratio minus one', 'Oran eksi bir'), Lf('{0}/{1} = {2} → {3}%', '{0}/{1} = {2} → %{3}', newV.toNumber(), base, newV.div(base).toNumber(), pct.toNumber()))],
-      5000,
+      level >= 11 ? 7500 : 5000,
       { unit: 'pct', answerText: Lf('{0}%', '%{0}', pct.toNumber()), inputHint: L('Enter in percent, e.g. -12.5', 'Yüzde olarak girin, örn. -12,5') }
     );
   },
@@ -524,15 +530,15 @@ const bps: Generator = {
   make(rng, level) {
     const kind = rng.int(0, level >= 4 ? 2 : 1);
     if (kind === 0) {
-      const p = F(rng.int(1, 999)).div(100);
+      const p = level >= 11 ? F(rng.int(1, 99999)).div(1000) : F(rng.int(1, 999)).div(100);
       return exact(Lf('{0}% in basis points?', '%{0} kaç baz puan?', p.toNumber()), p.mul(100), M(L('1% = 100 bp', '%1 = 100 bp'), Lf('{0} × 100 = {1} bp', '{0} × 100 = {1} bp', p.toNumber(), p.mul(100).toNumber())), [], 2500);
     }
     if (kind === 1) {
       const b = rng.int(1, 850);
       return exact(Lf('{0} bp in percent?', '{0} bp yüzde kaç?', b), F(b).div(100), M(L('Divide by 100', '100’e bölün'), Lf('{0} ÷ 100 = {1}%', '{0} ÷ 100 = %{1}', b, b / 100)), [], 2500, { unit: 'pct', answerText: Lf('{0}%', '%{0}', b / 100) });
     }
-    const notional = rng.pick([1, 2, 5, 10, 25, 50, 100]) * 1_000_000;
-    const b = rng.int(1, 40);
+    const notional = (level >= 11 ? rng.pick([3.5, 7.5, 12.5, 37.5, 62.5, 140, 275]) : rng.pick([1, 2, 5, 10, 25, 50, 100])) * 1_000_000;
+    const b = rng.int(1, level >= 11 ? 250 : 40);
     const v = F(notional).mul(b).div(10000);
     return exact(Lf('Value of {0} bp on a notional of {1}?', '{1} nominal üzerinde {0} bp’nin değeri?', b, notional), v, M(L('1 bp = notional / 10,000', '1 bp = nominal / 10.000'), Lf('1 bp on {0} = {1}', '{0} üzerinde 1 bp = {1}', notional, notional / 10000), Lf('× {0} = {1}', '× {0} = {1}', b, v.toNumber())), [], 4000);
   },
@@ -586,9 +592,9 @@ const simplify: Generator = {
   name: L('Simplify fractions', 'Kesir sadeleştirme'),
   minLevel: 1,
   make(rng, level) {
-    const g = rng.int(2, level >= 5 ? 24 : 9);
-    let n = rng.int(1, 15);
-    let d = rng.int(n + 1, 20);
+    const g = rng.int(2, level >= 11 ? 60 : level >= 5 ? 24 : 9);
+    let n = rng.int(1, level >= 11 ? 40 : 15);
+    let d = rng.int(n + 1, level >= 11 ? 64 : 20);
     const f = new Fraction(BigInt(n), BigInt(d));
     n = Number(f.n);
     d = Number(f.d);
@@ -610,7 +616,7 @@ const fracToDec: Generator = {
   name: L('Fraction → decimal', 'Kesir → ondalık'),
   minLevel: 1,
   make(rng, level) {
-    const d = rng.pick(level >= 4 ? [7, 8, 9, 11, 12, 16, 40, 6, 3] : [4, 5, 8, 20, 25, 2]);
+    const d = rng.pick(level >= 11 ? [13, 14, 15, 17, 18, 24, 32, 64, 80, 125] : level >= 4 ? [7, 8, 9, 11, 12, 16, 40, 6, 3] : [4, 5, 8, 20, 25, 2]);
     let n = rng.int(1, d - 1);
     while (new Fraction(BigInt(n), BigInt(d)).d !== BigInt(d) && n > 1) n--;
     const f = new Fraction(BigInt(n), BigInt(d));
@@ -670,7 +676,7 @@ const fracCompare: Generator = {
   name: L('Fraction comparison', 'Kesir karşılaştırma'),
   minLevel: 2,
   make(rng, level) {
-    const hi = level >= 5 ? 30 : 12;
+    const hi = level >= 16 ? 120 : level >= 11 ? 60 : level >= 5 ? 30 : 12;
     let a: Fraction, b: Fraction;
     do {
       a = new Fraction(BigInt(rng.int(1, hi - 1)), BigInt(rng.int(2, hi)));
@@ -696,14 +702,14 @@ const squares: Generator = {
   minLevel: 1,
   make(rng, level) {
     const cube = level >= 3 && rng.bool(0.4);
-    const x = cube ? rng.int(2, level >= 6 ? 25 : 12) : rng.int(11, level >= 6 ? 99 : 30);
+    const x = cube ? rng.int(2, level >= 11 ? 40 : level >= 6 ? 25 : 12) : rng.int(11, level >= 16 ? 999 : level >= 11 ? 199 : level >= 6 ? 99 : 30);
     const v = cube ? x ** 3 : x ** 2;
     return exact(
       Lf('{0}{1}', '{0}{1}', x, cube ? '³' : '²'),
       F(v),
       cube ? M(L('x³ = x² × x', 'x³ = x² × x'), Lf('{0}² = {1}; × {0} = {2}', '{0}² = {1}; × {0} = {2}', x, x * x, v)) : M(L('Split into tens and units', 'Onlar ve birlere ayırın'), Lf('({0} + {1})² = {2} + {3} + {4}', '({0} + {1})² = {2} + {3} + {4}', Math.floor(x / 10) * 10, x % 10, (Math.floor(x / 10) * 10) ** 2, 2 * Math.floor(x / 10) * 10 * (x % 10), (x % 10) ** 2), Lf('= {0}', '= {0}', v)),
       [M(L('Memorise 1–30 squares and 1–12 cubes', '1–30 karelerini ve 1–12 küplerini ezberleyin'), L('Use the Formula Vault deck “Squares & cubes” for spaced review.', 'Aralıklı tekrar için Formül Kasası’ndaki “Kareler ve küpler” destesini kullanın.'))],
-      cube ? 6000 : 3500
+      (cube ? 6000 : 3500) + (level >= 16 ? 6000 : level >= 11 ? 3000 : 0)
     );
   },
 };
@@ -715,10 +721,10 @@ const roots: Generator = {
   minLevel: 2,
   make(rng, level) {
     if (level < 5 || rng.bool(0.4)) {
-      const x = rng.int(11, 99);
+      const x = rng.int(11, level >= 11 ? 999 : 99);
       return exact(Lf('√{0}', '√{0}', x * x), F(x), M(L('Last digit + bracketing', 'Son rakam + aralık'), Lf('{0}² = {1} ≤ N < {2}² → tens digit {3}', '{0}² = {1} ≤ N < {2}² → onlar basamağı {3}', Math.floor(x / 10) * 10, (Math.floor(x / 10) * 10) ** 2, Math.floor(x / 10) * 10 + 10, Math.floor(x / 10)), Lf('Last digit of N is {0} → root ends in {1}', 'N’nin son rakamı {0} → kök {1} ile biter', (x * x) % 10, x % 10), Lf('√{0} = {1}', '√{0} = {1}', x * x, x)), [], 5000);
     }
-    const a = rng.int(5, 40);
+    const a = rng.int(5, level >= 16 ? 300 : level >= 11 ? 120 : 40);
     const N = a * a + rng.int(1, 2 * a);
     const est = a + (N - a * a) / (2 * a);
     return approx(
@@ -810,8 +816,8 @@ const powers: Generator = {
   name: L('Powers', 'Kuvvetler'),
   minLevel: 1,
   make(rng, level) {
-    const b = rng.pick(level >= 5 ? [2, 3, 4, 5, 6, 7, 11, 12] : [2, 3, 5, 10]);
-    const e = b === 2 ? rng.int(5, level >= 5 ? 20 : 12) : rng.int(2, b > 6 ? 3 : 5);
+    const b = rng.pick(level >= 11 ? [2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 15] : level >= 5 ? [2, 3, 4, 5, 6, 7, 11, 12] : [2, 3, 5, 10]);
+    const e = b === 2 ? rng.int(5, level >= 11 ? 30 : level >= 5 ? 20 : 12) : rng.int(2, level >= 11 ? (b > 6 ? 4 : 7) : b > 6 ? 3 : 5);
     const v = F(b).pow(e);
     const half = Math.floor(e / 2);
     return exact(Lf('{0}^{1}', '{0}^{1}', b, e), v, M(L('Square-and-multiply', 'Kare al ve çarp'), Lf('{0}^{1} = {2}', '{0}^{1} = {2}', b, half, b ** half), Lf('({0})² {1} = {2}', '({0})² {1} = {2}', b ** half, e % 2 ? `× ${b}` : '', Number(v.n))), b === 2 ? [M(L('Anchor: 2¹⁰ = 1024 ≈ 10³', 'Çapa: 2¹⁰ = 1024 ≈ 10³'), L('Use 2¹⁰ = 1024 and shift: 2¹⁵ = 1024 × 32.', '2¹⁰ = 1024 kullanın ve kaydırın: 2¹⁵ = 1024 × 32.'))] : [], 4000);
@@ -995,9 +1001,9 @@ const weightedAvg: Generator = {
   category: 'financial',
   name: L('Weighted average fill price', 'Ağırlıklı ortalama dolum fiyatı'),
   minLevel: 3,
-  make(rng) {
+  make(rng, level) {
     const base = rng.int(50, 500);
-    const fills = Array.from({ length: rng.int(2, 3) }, () => ({ p: F(base).add(F(rng.int(-20, 20)).div(10)), q: rng.int(1, 9) * 100 }));
+    const fills = Array.from({ length: level >= 11 ? rng.int(3, level >= 16 ? 6 : 4) : rng.int(2, 3) }, () => ({ p: F(base).add(F(rng.int(-20, 20)).div(10)), q: rng.int(1, 9) * 100 }));
     const totQ = fills.reduce((s, f) => s + f.q, 0);
     const vw = fills.reduce((s, f) => s.add(f.p.mul(f.q)), F(0)).div(totQ);
     const desc = fills.map((f) => `${f.q} @ ${f.p.toNumber()}`).join(', ');

@@ -1,4 +1,4 @@
-/** Shortcut strip to the 20-level games, shown on screens whose drills are single-technique (levels 1–10). */
+/** Shortcut strip to the 20-level games, shown on screens whose drills are single-technique (drill ladder 1–20, engines/drill20). */
 import { GAMES20 } from '../../engines/games20';
 import { L, useT } from '../../i18n';
 import { useAppState } from '../../core/store';
@@ -13,7 +13,7 @@ export function Games20Strip({ go, ids }: { go: (r: never, sub?: string) => void
       <div className="row wrap gap-s">
         {list.map((g) => <button key={g.id} className="btn" onClick={() => go('games' as never, g.id)}>{t(g.name)} <span className="tag">L{prefs[g.id]?.level ?? 1}</span></button>)}
       </div>
-      <div className="tiny faint mt">{t(L('The drills below are technique drills: one method each, with their own levels 1–10.', 'Aşağıdaki alıştırmalar teknik alıştırmalarıdır: her biri tek yöntem, kendi 1–10 seviyesiyle.'))}</div>
+      <div className="tiny faint mt">{t(L('The drills below are technique drills (one method each), now with levels 1–20: above 10 the numbers get harder where the method allows, the target time shrinks, and from level 14 the prompt hides after a short look.', 'Aşağıdaki alıştırmalar teknik alıştırmalarıdır (her biri tek yöntem), artık 1–20 seviyeli: 10’un üstünde yöntem izin verdiğinde sayılar zorlaşır, hedef süre kısalır, 14. seviyeden itibaren soru kısa bir bakıştan sonra gizlenir.'))}</div>
     </div>
   );
 }

@@ -15,7 +15,7 @@ export interface MathQuestion {
   gen: string; // generator id
   category: CategoryId;
   seed: number;
-  level: number; // 1..10
+  level: number; // 1..20 (drills: 1–10 legacy content, 11–20 extended — see engines/drill20.ts)
   prompt: L;
   /** Exact truth when one exists (always for 'exact' questions). */
   exact: Fraction | null;
@@ -37,6 +37,8 @@ export interface MathQuestion {
   targetMs: number;
   /** optional exhibit shown with the prompt (order books, small tables) */
   exhibit?: ExhibitData;
+  /** drill levels 14–20: the prompt is hidden this many ms after it is shown (answer from memory) */
+  holdMs?: number;
   /** question type within a 20-level game (for variety tracking and analytics) */
   variant?: string;
 }
