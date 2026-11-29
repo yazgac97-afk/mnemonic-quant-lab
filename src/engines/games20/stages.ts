@@ -51,3 +51,40 @@ export function futuresChallenge(r: Rng, level: number): Challenge {
     ],
   };
 }
+
+/** Interview follow-up chain: a dice game, then its variance, then a follow-up with a re-roll option. */
+export function diceChain(r: Rng, level: number): Challenge {
+  const lv = Math.max(1, Math.min(20, level));
+  const faces = lv <= 6 ? 6 : lv <= 13 ? r.pick([6, 8]) : r.pick([8, 10, 12]);
+  const fee = lv <= 6 ? r.int(2, 4) : +(r.int(20, 60) / 10).toFixed(1);
+  const n = faces, mean = (n + 1) / 2, ex2 = ((n + 1) * (2 * n + 1)) / 6;
+  return {
+    id: 'stage:dice', level: lv,
+    scenario: Lf('Interview: you may pay {0} TRY to roll a fair {1}-sided die (faces 1…{1}) and receive the face value in TRY.', 'Mülakat: hilesiz {1} yüzlü bir zarı (yüzler 1…{1}) atmak için {0} TRY ödeyip yüz değerini TRY olarak alabilirsiniz.', fee, n),
+    exhibit: { kind: 'table', head: [L('Item', 'Kalem'), L('Value', 'Değer')], rows: [[L('Faces', 'Yüz sayısı'), n], [L('Fee per roll (TRY)', 'Atış başı ücret (TRY)'), fee]], decimals: 2 },
+    stages: [
+      { prompt: L('Q1 — Expected profit of one roll (TRY)', 'S1 — Bir atışın beklenen kârı (TRY)'), unit: 'TRY', tol: 0.005, how: [Lf('E[X] = ({0} + 1)/2 − fee', 'E[X] = ({0} + 1)/2 − ücret', n)], calc: () => mean - fee },
+      { prompt: L('Q2 — Follow-up: variance of the payoff of one roll', 'S2 — Takip: bir atışın getirisinin varyansı'), unit: 'plain', tol: 0.005, how: [L('Var = E[X²] − E[X]² = (n²−1)/12', 'Var = E[X²] − E[X]² = (n²−1)/12')], calc: () => ex2 - mean * mean },
+      { prompt: L('Q3 — Follow-up: you may now re-roll once (free) after seeing the first face and keep the second. Expected face value under the optimal rule?', 'S3 — Takip: ilk yüzü gördükten sonra bir kez (ücretsiz) tekrar atıp ikinciyi tutabilirsiniz. Optimal kuralla beklenen yüz değeri?'), unit: 'plain', tol: 0.005, how: [L('Keep a face only if it beats E[X]; otherwise re-roll', 'Yüzü yalnız E[X]’i geçerse tut; aksi halde tekrar at')], calc: () => { let s = 0; for (let x = 1; x <= n; x++) s += x > mean ? x : mean; return s / n; } },
+      { prompt: L('Q4 — Follow-up: the most you should pay for the game with the free re-roll (break-even fee, TRY)', 'S4 — Takip: ücretsiz tekrar hakkıyla oyun için ödenecek en yüksek tutar (başabaş ücret, TRY)'), unit: 'TRY', tol: 0.005, how: [L('Break-even fee = Q3', 'Başabaş ücret = S3')], calc: (p) => p[2] },
+    ],
+  };
+}
+
+/** Interview follow-up chain on FX: forward → implied yield → hedged return. */
+export function fxChain(r: Rng, level: number): Challenge {
+  const lv = Math.max(1, Math.min(20, level));
+  const S = lv <= 6 ? r.int(30, 45) : r.int(3000, 4500) / 100, rt = r.int(25, 55), ru = r.int(3, 6), d = r.pick(lv <= 6 ? [90, 180, 360] : [30, 61, 91, 182]);
+  return {
+    id: 'stage:fx', level: lv,
+    scenario: L('Interview: USDTRY (TRY per USD). Simple interest; TRY ACT/365, USD ACT/360. SIMULATED DATA.', 'Mülakat: USDTRY (USD başına TRY). Basit faiz; TRY ACT/365, USD ACT/360. SİMÜLE VERİ.'),
+    exhibit: { kind: 'table', head: [L('Item', 'Kalem'), L('Value', 'Değer')], rows: [[L('Spot USDTRY', 'Spot USDTRY'), S], [L('TRY rate %', 'TRY faizi %'), rt], [L('USD rate %', 'USD faizi %'), ru], [L('Days', 'Gün'), d]], decimals: 2 },
+    stages: [
+      { prompt: L('Q1 — Fair forward USDTRY', 'S1 — Adil vadeli USDTRY'), unit: 'plain', tol: 0.0005, how: [Lf('S × (1 + r_TRY × {0}/365) / (1 + r_USD × {0}/360)', 'S × (1 + r_TRY × {0}/365) / (1 + r_USD × {0}/360)', d)], calc: () => (S * (1 + (rt / 100) * d / 365)) / (1 + (ru / 100) * d / 360) },
+      { prompt: L('Q2 — Follow-up: forward points (forward − spot) × 10 000', 'S2 — Takip: vadeli puanlar (vadeli − spot) × 10 000'), unit: 'plain', tol: 5, how: [L('(Q1 − spot) × 10 000', '(S1 − spot) × 10 000')], calc: (p) => (p[0] - S) * 10000 },
+      { prompt: L('Q3 — Follow-up: if the quoted forward is 1% above your Q1, what TRY rate does it imply (simple ACT/365, %)?', 'S3 — Takip: kote edilen vadeli S1’inizin %1 üstündeyse hangi TRY faizini ima eder (basit ACT/365, %)?'), unit: 'pct', tol: 0.02, how: [L('((F/S)(1 + r_USD × d/360) − 1) × 365/d', '((F/S)(1 + r_USD × d/360) − 1) × 365/d')], calc: (p) => (((p[0] * 1.01) / S) * (1 + (ru / 100) * d / 360) - 1) * (365 / d) * 100 },
+    ],
+  };
+}
+export const CHALLENGES = { futures: futuresChallenge, dice: diceChain, fx: fxChain };
+export type ChallengeKind = keyof typeof CHALLENGES;

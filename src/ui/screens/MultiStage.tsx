@@ -2,17 +2,18 @@
 import { useMemo, useRef, useState } from 'react';
 import { Rng } from '../../core/rng';
 import { appendItem, beginSession, endSession } from '../../core/store';
-import { futuresChallenge, grade, type StageVerdict } from '../../engines/games20/stages';
+import { CHALLENGES, grade, type ChallengeKind, type StageVerdict } from '../../engines/games20/stages';
 import { parseNum } from '../components/fin';
 import { Exhibit } from '../components/Exhibit';
 import { L, Lf, useLang, useT } from '../../i18n';
 import { levelLabel } from '../../core/difficulty';
 
-export function MultiStage({ level, onExit }: { level: number; onExit: () => void }) {
+const TITLES: Record<ChallengeKind, L> = { futures: L('Multi-stage challenge — futures transaction', 'Çok aşamalı görev — vadeli işlem'), dice: L('Interview with follow-ups — dice game', 'Takip sorulu mülakat — zar oyunu'), fx: L('Interview with follow-ups — FX forward', 'Takip sorulu mülakat — döviz vadeli') };
+export function MultiStage({ level, onExit, kind = 'futures' }: { level: number; onExit: () => void; kind?: ChallengeKind }) {
   const t = useT();
   const lang = useLang();
   const [seed, setSeed] = useState(() => Rng.freshSeed());
-  const ch = useMemo(() => futuresChallenge(new Rng(seed), level), [seed, level]);
+  const ch = useMemo(() => CHALLENGES[kind](new Rng(seed), level), [seed, level, kind]);
   const [answers, setAnswers] = useState<number[]>([]);
   const [input, setInput] = useState('');
   const sid = useRef<string | null>(null);
@@ -27,7 +28,7 @@ export function MultiStage({ level, onExit }: { level: number; onExit: () => voi
     const next = [...answers, v];
     const part = grade(ch.stages.slice(0, next.length), next);
     const verdict = part.verdicts[next.length - 1];
-    if (!sid.current) sid.current = beginSession({ module: 'math', game: ch.id, mode: 'stages', startedAt: Date.now(), levels: [level], gameVersion: '1' });
+    if (!sid.current) sid.current = beginSession({ module: kind === 'futures' ? 'math' : 'arena', game: ch.id, mode: 'stages', startedAt: Date.now(), levels: [level], gameVersion: '1' });
     appendItem(sid.current, { prompt: ch.stages[i].prompt[lang], answer: String(+part.truth[i].toFixed(6)), given: input, correct: verdict === 'correct', ms: Date.now() - shown.current, category: 'stages', difficulty: level, seed, errorTag: verdict === 'carried' ? 'carried' : undefined, t: Date.now() }, i);
     if (next.length === ch.stages.length) endSession(sid.current, { score: part.verdicts.filter((x) => x !== 'wrong').length, extra: { exact: part.verdicts.filter((x) => x === 'correct').length, carried: part.verdicts.filter((x) => x === 'carried').length } });
     setAnswers(next); setInput(''); shown.current = Date.now();
@@ -36,7 +37,7 @@ export function MultiStage({ level, onExit }: { level: number; onExit: () => voi
 
   return (
     <div className="panel fade-in cat-fin cat-accent">
-      <div className="row between wrap gap-s"><strong>{t(L('Multi-stage challenge — futures transaction', 'Çok aşamalı görev — vadeli işlem'))}</strong><span className="tag">{t(levelLabel(level))}</span><button className="btn sm ghost" onClick={onExit}>{t(L('Back', 'Geri'))}</button></div>
+      <div className="row between wrap gap-s"><strong>{t(TITLES[kind])}</strong><span className="tag">{t(levelLabel(level))}</span><button className="btn sm ghost" onClick={onExit}>{t(L('Back', 'Geri'))}</button></div>
       <p className="small mt">{t(ch.scenario)}</p>
       <Exhibit ex={ch.exhibit} />
       <ol className="col gap-s mt" style={{ paddingLeft: 18 }}>

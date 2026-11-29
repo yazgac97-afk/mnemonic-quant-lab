@@ -83,3 +83,21 @@ describe('multi-stage grading', () => {
     }
   });
 });
+
+import { CHALLENGES } from '../src/engines/games20/stages';
+describe('interview follow-up chains', () => {
+  it('dice chain: known values for a d6 with fee 3', () => {
+    for (let s = 1; s < 200; s++) { const ch = CHALLENGES.dice(new Rng(s), 3); if (!/pay 3 TRY/.test(ch.scenario.en)) continue; const t = grade(ch.stages, []).truth; expect(t[0]).toBeCloseTo(0.5, 12); expect(t[1]).toBeCloseTo(35 / 12, 12); expect(t[2]).toBeCloseTo(4.25, 12); return; }
+    throw new Error('no d6/fee-3 sample');
+  });
+  it('every chain grades its own truth as correct and finds carried errors', () => {
+    for (const k of ['dice', 'fx'] as const) for (const lv of [1, 10, 20]) {
+      const ch = CHALLENGES[k](new Rng(lv), lv); const t = grade(ch.stages, []).truth;
+      expect(t.every(Number.isFinite)).toBe(true);
+      expect(grade(ch.stages, t).verdicts.every((v) => v === 'correct')).toBe(true);
+    }
+    const ch = CHALLENGES.fx(new Rng(9), 12); const t = grade(ch.stages, []).truth;
+    const a = [t[0] + 0.5]; a.push(ch.stages[1].calc(a)); a.push(ch.stages[2].calc(a));
+    expect(grade(ch.stages, a).verdicts).toEqual(['wrong', 'carried', 'carried']);
+  });
+});
