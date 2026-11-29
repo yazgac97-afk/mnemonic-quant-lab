@@ -15,6 +15,7 @@ import { ModuleHeader } from '../components/visual';
 import { QuestionRunner } from '../components/QuestionRunner';
 import { Exhibit } from '../components/Exhibit';
 import { MultiStage } from './MultiStage';
+import { GameTutorial } from '../components/Tutorial';
 import { LineChart } from '../components/charts';
 import { fmtPct } from '../components/kit';
 import { Play, GraduationCap, ChevronRight, Shuffle, Zap } from 'lucide-react';
@@ -83,6 +84,7 @@ function GameIntro({ g }: { g: Game20 }) {
   const [view, setView] = useState<number>(prefs.level);
   const [run, setRun] = useState<null | 'real' | 'tutorial'>(null);
   const [count, setCount] = useState(20);
+  const [tutOpen, setTutOpen] = useState(!prefs.tutorialDoneAt && sessions.length === 0);
   const sum = useMemo(() => summarize(sessions), [sessions]);
   const last = sessions.at(-1);
   const advice = last && last.status !== 'active' ? recommend(last) : null;
@@ -112,6 +114,9 @@ function GameIntro({ g }: { g: Game20 }) {
         </div>
         <p className="mt">{t(g.guide.overview)}</p>
       </div>
+
+      {tutOpen ? <GameTutorial g={g} onPractice={() => setRun('tutorial')} onStart={() => { setTutOpen(false); setRun('real'); }} onClose={() => setTutOpen(false)} />
+        : <button className="btn sm" style={{ alignSelf: 'flex-start' }} onClick={() => setTutOpen(true)}><GraduationCap size={14} /> {t(L('Interactive tutorial', 'Etkileşimli öğretici'))}</button>}
 
       {advice && (
         <div className="panel tight level-note"><span>{t(L('After your last session', 'Son oturumunuzdan sonra'))}: {t(advice.text)}</span>

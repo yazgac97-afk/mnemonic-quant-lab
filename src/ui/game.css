@@ -84,3 +84,19 @@
 
 /* word problems: readable sans text instead of the large numeric display face */
 .stage-screen .prompt.text { font-family: var(--sans); font-size: calc(clamp(1.02rem, 2.1vw, 1.3rem) * var(--fs-q, 1)); line-height: 1.5; letter-spacing: 0; font-weight: 500; max-width: 760px; }
+
+/* tutorial stepper */
+.tut-dot { width: 10px; height: 10px; border-radius: 5px; border: 1px solid var(--line-2); background: transparent; padding: 0; cursor: pointer; }
+.tut-dot.done { background: var(--line-2); } .tut-dot.on { background: var(--cat, var(--accent)); border-color: var(--cat, var(--accent)); }
+.tut-stage { min-height: 8px; }
+.tut-card { border: 1px dashed var(--line-2); border-radius: 12px; padding: 14px 18px 12px; }
+.tut-callout { position: relative; }
+.tut-callout::before { content: attr(data-n); position: absolute; top: -9px; left: -9px; width: 18px; height: 18px; border-radius: 9px; background: var(--cat, var(--accent)); color: #111; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; z-index: 1; }
+.tut-pulse { border-radius: 10px; animation: tutPulse 1.4s ease-in-out infinite; }
+@keyframes tutPulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--cat, var(--accent)) 0%, transparent); } 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--cat, var(--accent)) 55%, transparent); } }
+.tut-reveal { opacity: 0; animation: tutReveal .4s ease forwards; }
+@keyframes tutReveal { to { opacity: 1; } }
+.tut-flash { animation: tutFlash .9s ease both; }
+@keyframes tutFlash { 0% { opacity: 0; transform: scale(.9); } 20%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tut-pulse, .tut-reveal, .tut-flash { animation: none !important; opacity: 1 !important; } }
+:root[data-motion='reduce'] .tut-pulse, :root[data-motion='reduce'] .tut-reveal, :root[data-motion='reduce'] .tut-flash { animation: none !important; opacity: 1 !important; }

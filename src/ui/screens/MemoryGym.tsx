@@ -64,6 +64,7 @@ const GROUPS: { id: GameDef['group']; name: L }[] = [
 
 import { memAt, MEM20, orderedTarget, type SeqOrder } from '../../engines/memory/levels20';
 import { MEM_GUIDES, SCORING } from '../../engines/memory/guides';
+import { MemoryTutorial } from '../components/Tutorial';
 import { adaptiveStep, levelLabel, type Attempt } from '../../core/difficulty';
 
 type Stim =
@@ -828,8 +829,11 @@ function ResultView({ r, stim, onAgain }: { r: RoundResult; stim: Stim; onAgain:
 function MemGuide({ id }: { id: string }) {
   const t = useT();
   const g = MEM_GUIDES[id];
+  const [tut, setTut] = useState(false);
   if (!g) return null;
   return (
+    <>
+    {tut ? <div className="mt"><MemoryTutorial id={id} guide={g} scoring={SCORING} onClose={() => setTut(false)} /></div> : <button className="btn sm mt" onClick={() => setTut(true)}>{t(L('Interactive tutorial', 'Etkileşimli öğretici'))}</button>}
     <details className="mt">
       <summary className="small"><strong>{t(L('How to play', 'Nasıl oynanır'))}</strong></summary>
       <div className="small col gap-s mt">
@@ -840,5 +844,6 @@ function MemGuide({ id }: { id: string }) {
         <div><strong>{t(L('Common mistake', 'Yaygın hata'))}:</strong> {g.mistakes.map((m) => t(m)).join(' ')}</div>
       </div>
     </details>
+    </>
   );
 }
