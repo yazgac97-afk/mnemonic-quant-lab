@@ -32,13 +32,13 @@ export interface PlannerInput {
 
 export interface PlanBlock {
   key: ActivityKey;
-  route: 'srs' | 'mistakes' | 'memory' | 'math' | 'arena' | 'advmath';
+  route: 'srs' | 'mistakes' | 'memory' | 'math' | 'arena' | 'advmath' | 'games';
   sub?: string;
   minutes: number;
   reason: L;
 }
 
-const ROUTE: Record<ActivityKey, PlanBlock['route']> = { review: 'srs', mistakes: 'mistakes', memory: 'memory', math: 'math', weak: 'math', arena: 'arena', advmath: 'advmath' };
+const ROUTE: Record<ActivityKey, PlanBlock['route']> = { review: 'srs', mistakes: 'mistakes', memory: 'memory', math: 'games', weak: 'math', arena: 'arena', advmath: 'advmath' };
 const MODULE_OF: Partial<Record<ActivityKey, string>> = { memory: 'memory', math: 'math', arena: 'arena', advmath: 'advmath' };
 const DAY = 86_400_000;
 const MIN_BLOCK = 3;
@@ -103,7 +103,7 @@ export function planToday(inp: PlannerInput): PlanBlock[] {
     else reason = Lf('Part of the {0} profile.', '{0} profilinin parçası.', prof.name);
     const sub = a.k === 'weak' && weak && weak[0].startsWith('math:') ? weak[0].slice(5) : undefined;
     const route = a.k === 'weak' && weak && weak[0].startsWith('mem:') ? 'memory' : ROUTE[a.k];
-    blocks.push({ key: a.k, route, sub: a.k === 'weak' && weak?.[0].startsWith('mem:') ? weak[0].slice(4) : sub, minutes: a.m, reason });
+    blocks.push({ key: a.k, route, sub: a.k === 'math' ? 'g20:mm' : a.k === 'weak' && weak?.[0].startsWith('mem:') ? weak[0].slice(4) : sub, minutes: a.m, reason });
   }
   return blocks;
 }

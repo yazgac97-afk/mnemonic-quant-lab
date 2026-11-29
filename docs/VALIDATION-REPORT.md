@@ -62,3 +62,16 @@ is published with six assets — TR/EN APK (6 230 725 / 6 230 653 bytes), TR/EN 
 it is a Windows PE file with the Nullsoft (NSIS) installer signature and the product name
 "Mnemonic Quant Lab TR". Its Turkish installer texts sit inside the compressed NSIS data and were not inspected.
 **No APK was installed on a device and no EXE or Setup was launched on Windows.**
+
+## 4. Game engine update (2026-11-29)
+* `npx vitest run` → **428 tests passed** (adds games20 157, memory/MM 22, progress & multi-stage 10).
+* Every 20-level game: 20 levels × 60 seeds — truth accepted, a wrong value rejected, no NaN/undefined,
+  order books uncrossed, adjacent levels produce different content (< 50 % shape overlap); multiplication
+  products re-checked with BigInt; probability answers checked against closed forms (14/3, 17/4, 161/36, 102/11).
+* Browser (production build, CSP on): tutorial records nothing and stores completion; the first real
+  answer is on disk immediately; How to Play pauses and keeps the typed answer; resizing to the Fold cover
+  width and back keeps answer, score and level; reloading mid-session keeps the answers and marks the
+  session incomplete (initially failed — fixed and re-verified); two-venue order book renders without
+  overflow at 344 px; reverse span L15 shows group reversal and an 8-second interference task.
+* Sweep: 35 routes (incl. 7 game pages) × EN/TR × 1366/884/360 px — no page errors, CSP violations,
+  overflow or NaN/undefined text.

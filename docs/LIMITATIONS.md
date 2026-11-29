@@ -16,6 +16,20 @@ done. Everything not listed here and claimed in `FEATURE-INVENTORY.md` is implem
 - **Market-maker profiles** for the MM simulator.
 - **VWAP/POV schedules** in the Execution Lab (immediate, front-loaded, TWAP and Almgren–Chriss exist).
 
+## Game engine update — not done or partial
+- The 85 single-technique drills keep their original 1–10 levels; genuine 20-level progression is in the
+  7 twenty-level games, the 16 memory games and the market-making simulator.
+- Interactive tutorials are guided practice rounds plus worked examples; there is no step-by-step
+  spotlight overlay that highlights individual controls, and no animated demonstrations.
+- Order-book memory has no multiple instruments or sequential snapshots yet; the Bid/Ask game has two
+  venues and "book after your order".
+- Market making has no dynamic fair value, correlated instruments or volatility regimes (the simulator's
+  hidden value is fixed per game); difficulty comes from the parameters listed in GAME-ENGINE.md.
+- Interview Arena follow-up questions: only the multi-stage futures challenge chains dependent questions.
+- Memory games: no semantic-similarity word lists; word difficulty comes from count, order and delay.
+- Fold continuity and persistence were verified in a desktop browser (resize, reload, help overlay),
+  not on a physical Galaxy Z Fold, and not across Android/Windows restarts or app updates.
+
 ## By design
 - No live market data anywhere. Every simulation is labelled "SIMULATED DATA — NOT LIVE MARKET PRICES".
 - No exchange holiday calendars are shipped; business-day calculations use holidays the user enters.

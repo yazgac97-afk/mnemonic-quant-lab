@@ -1,0 +1,61 @@
+# Game engine update — what was built, mapped to the request
+
+Before/after measurements: see `GAME-AUDIT.md`. Tests: `tests/games20.test.ts`, `tests/memory20.test.ts`,
+`tests/progress.test.ts` (plus the existing suites) — 428 tests passing at the time of writing.
+
+## Part I–II — Registry and the 20-level engine
+* `src/core/difficulty.ts`: 20 named levels (EN/TR) in five bands; four modes — Manual, Adaptive,
+  Progressive (+1 after a block of 5 with ≥ 4 correct), Mixed (random level inside a chosen range);
+  optional per-question time pressure, independent of level.
+* Adaptive policy: rolling window of comparable attempts at the current level since the last level change
+  (up: 10 attempts ≥ 90 % and median ≤ 1.25 × target time; down: 8 attempts < 60 %). The reason shown
+  uses only recorded attempts, e.g. "Level 9 → 10: 90 % correct over your last 10 attempts…".
+  Memory games use 3 rounds (never one). Market making uses manual levels.
+* Registry: `src/engines/games20/*` (7 question games), `src/engines/memory/levels20.ts` (16 memory games),
+  `mmLevel()` in `src/engines/mm/simulator.ts`. Each game declares its difficulty dimensions, its 20
+  level descriptions (the same table generates the questions), guide, version and category colour.
+
+## Part III — Game-specific progressions (each level is a different structure, tested)
+| Game | What levels change |
+|---|---|
+| Mental Mathematics curriculum | follows the 20-step framework (single-digit sums → combined quantitative problems) |
+| Multiplication | always multiplication: tables → × 11 → distribution → × 25 → doubling/halving → squares → difference of squares → near-100 → × 99/999 → × 125 → 3-digit → factoring → near-round compensation → near-1000 → decimals → 4-digit → 3×3 → structured 4×4 |
+| Percentages | of → what % → change → discount → markup vs margin → reverse → points vs relative → bp → successive → compound → weighted → reconstruct → spot-the-error → net with cost → fees & tax → FX-adjusted → drift → leveraged ROE |
+| Estimation | tolerance ±10 % → ±0.5 %, from products to bond prices |
+| Probability | single event → complement → independence → combinations → inclusion–exclusion → EV → conditioning → 2×2 table → Bayes → binomial → sequential Bayes → hypergeometric → linearity → 3-hypothesis Bayes → pattern waiting → ruin → conditional expectation → correlated evidence → optimal stopping → costly multi-stage stopping |
+| Financial Mathematics | simple interest → … → hedged synthetic deposit; conventions stated in every prompt |
+| Bid / Ask | read best price → cross the spread → … → microprice → two venues → book after your order → inventory → implementation shortfall → execution + mark-to-market (order book exhibit with BID/ASK labels) |
+| 16 memory games | parameter tables (length, grouped flashes, exposure, interference delay, recall order variants, grid size + sequential cells, binary grouping removed, symbol similarity, book depth/tick/irregular sizes/calculated fields, Major digits, formula distractor similarity); digit span 3 … 52 |
+| Market making | value uncertainty, signal noise, informed share/precision, inventory limit, fees, spread band, noise-trader sensitivity move together; a decision advantage is proven at levels 1, 10, 20 |
+| Multi-stage futures challenge | 5 linked stages with carried-forward recognition; levels change number and cost structure |
+
+The 85 single-technique drills (Quick Math, Arena, Advanced Math) are kept as method drills with their
+original 1–10 adaptive levels; the 20-level games above are where genuine level progression lives.
+
+## Part IV — Generation
+Every question records generator id, version (game version), seed, level and question type (`variant`);
+answers are exact (`Fraction`/BigInt) or carry an explicit tolerance; malformed output fails the tests.
+
+## Part V — Teaching
+Game Center intro per game: overview, what it trains, objective, rules, steps, scoring, mistakes,
+techniques, difficulty dimensions, worked examples at L1/L10/L20 with "How to calculate mentally",
+guided practice (3 questions, never recorded; completion stored separately), "How to Play?" during play
+(pauses the clock, hides the question, keeps answer/score/round). Intro policy: always / first time /
+when mode or band changes. Memory games show the level's contents and a How to play section.
+
+## Part VI — Colours
+`src/ui/game.css`: market side (bid/ask) separate from P&L; three bid/ask palettes in Settings
+(green/red, blue/orange, high-contrast); memory phases, probability (prior/evidence/posterior), options
+(call/put), suits, category accents; light/high-contrast variants; labels always present.
+
+## Part VIII–IX — Permanent tracking
+* Answers are saved one by one (`beginSession/appendItem/endSession`, durable write); pending writes are
+  flushed on pagehide/visibility change; a session cut off by closing the app is kept and marked
+  `incomplete` at next start (verified in the browser after a bug was found and fixed).
+* Game Center "My progress": totals, recent accuracy, median/mean time, highest level, first/last
+  session, active days, charts per session (accuracy, time, level), time filters, comparable benchmark,
+  personal records with level and date, 20-level table and ladder with stated status rules.
+* Performance Center: categories with 30-day accuracy and trend (only with n ≥ 10 each side), weak points
+  (≥ 8 attempts, ≥ 3 wrong, < 70 %), recurring error types, speed vs accuracy per level with n,
+  daily/weekly/monthly reports for any past period, records set in the period.
+* After each session: an optional recommendation with its reason (up / down / repeat / untimed / mistakes).
