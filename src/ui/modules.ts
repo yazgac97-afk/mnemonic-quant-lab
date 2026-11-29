@@ -6,7 +6,7 @@ import { L } from '../i18n/core';
 
 export type ModuleId = 'dashboard' | 'academy' | 'memory' | 'math' | 'advmath' | 'vault' | 'arena' | 'lab' | 'coach' | 'srs' | 'analytics' | 'settings'
   | 'annual' | 'fxcarry' | 'futures' | 'indexlab' | 'options' | 'vol' | 'fixed' | 'risk'
-  | 'mistakes' | 'probgym' | 'methods' | 'calibration' | 'stoch' | 'execlab' | 'games';
+  | 'mistakes' | 'probgym' | 'methods' | 'calibration' | 'stoch' | 'execlab' | 'games' | 'performance';
 
 export interface ModuleIdentity {
   icon: LucideIcon;
@@ -41,6 +41,7 @@ export const MODULES: Record<ModuleId, ModuleIdentity> = {
   stoch: { icon: Waypoints, accent: '#c79bff', label: L('Stochastic Studio', 'Stokastik Stüdyo'), short: L('Stochastic', 'Stokastik'), tagline: L('Simulated paths, Itô checks and Monte Carlo error — labelled as simulation', 'Simüle yollar, Itô kontrolleri ve Monte Carlo hatası — simülasyon olarak etiketli') },
   execlab: { icon: ListOrdered, accent: '#6fd0c0', label: L('Order Book & Execution Lab', 'Emir Defteri ve İcra Laboratuvarı'), short: L('Execution', 'İcra'), tagline: L('Price-time matching, queue position, slippage and optimal liquidation — simulated', 'Fiyat-zaman eşleşmesi, kuyruk sırası, kayma ve optimal tasfiye — simüle') },
   games: { icon: Gamepad2, accent: '#e2b65e', label: L('Game Center', 'Oyun Merkezi'), short: L('Games', 'Oyunlar'), tagline: L('Twenty genuine difficulty levels per game, with introductions, worked examples and your progress', 'Oyun başına yirmi gerçek zorluk seviyesi; tanıtım, çözümlü örnek ve ilerlemenizle') },
+  performance: { icon: Activity, accent: '#6295f5', label: L('Performance Center', 'Performans Merkezi'), short: L('Performance', 'Performans'), tagline: L('Categories, weak points, speed vs accuracy and reports — from your own history', 'Kategoriler, zayıf noktalar, hız-doğruluk ve raporlar — kendi geçmişinizden') },
   mistakes: { icon: NotebookPen, accent: '#f2b36b', label: L('Mistake Notebook', 'Hata Defteri'), short: L('Mistakes', 'Hatalar'), tagline: L('Every miss, why it may have happened, and the exact question to retry', 'Her hata, olası nedeni ve tekrar denenecek aynı soru') },
   risk: { icon: ShieldAlert, accent: '#ef8a73', label: L('Portfolio & Risk', 'Portföy ve Risk'), short: L('Risk', 'Risk'), tagline: L('Covariance checks, VaR/ES, Kelly, performance and stress', 'Kovaryans kontrolleri, RMD/BK, Kelly, performans ve stres') },
   settings: { icon: Settings2, accent: '#9aa4b0', label: L('Settings', 'Ayarlar'), short: L('Settings', 'Ayarlar'), tagline: L('Language, appearance, data and integrations', 'Dil, görünüm, veri ve entegrasyonlar') },

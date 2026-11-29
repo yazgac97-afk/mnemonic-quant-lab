@@ -97,3 +97,59 @@ export function periodReport(all: SessionRecord[], from: number, to: number): Pe
   }
   return { from, to, sessions: ss.length, questions: items.length, durationMs: ss.reduce((a, s) => a + (s.durationMs || 0), 0), acc: items.length ? items.filter((i) => i.correct).length / items.length : NaN, games, activeDays: new Set(ss.map((s) => Math.floor(s.startedAt / DAY))).size };
 }
+
+// ------------------------------------------------------------------ categories & weak points
+export type PerfCat = 'memory' | 'mental' | 'prob' | 'adv' | 'fin' | 'trading' | 'mm' | 'interview' | 'formula';
+export const PERF_CATS: { id: PerfCat; name: L; route: string; sub?: string }[] = [
+  { id: 'memory', name: L('Memory', 'Hafıza'), route: 'memory' },
+  { id: 'mental', name: L('Mental mathematics', 'Zihinsel matematik'), route: 'games', sub: 'g20:mm' },
+  { id: 'prob', name: L('Probability', 'Olasılık'), route: 'games', sub: 'g20:prob' },
+  { id: 'adv', name: L('Advanced mathematics', 'İleri matematik'), route: 'advmath' },
+  { id: 'fin', name: L('Financial mathematics', 'Finansal matematik'), route: 'games', sub: 'g20:fin' },
+  { id: 'trading', name: L('Trading (bid/ask, execution)', 'Trading (alış/satış, icra)'), route: 'games', sub: 'g20:bidask' },
+  { id: 'mm', name: L('Market making', 'Piyasa yapıcılık'), route: 'arena' },
+  { id: 'interview', name: L('Interviews', 'Mülakatlar'), route: 'arena' },
+  { id: 'formula', name: L('Formula knowledge', 'Formül bilgisi'), route: 'vault' },
+];
+export function catOf(s: SessionRecord): PerfCat {
+  if (s.module === 'memory') return 'memory';
+  if (s.game === 'mm-sim') return 'mm';
+  if (s.game === 'g20:prob' || s.game === 'probgym' || /prob/.test(s.game)) return 'prob';
+  if (s.game === 'g20:fin') return 'fin';
+  if (s.game === 'g20:bidask') return 'trading';
+  if (s.module === 'advmath') return 'adv';
+  if (s.module === 'formula' || s.module === 'srs') return 'formula';
+  if (s.module === 'arena') return 'interview';
+  return 'mental';
+}
+
+export interface Weakness { key: string; label: string; acc: number; n: number; wrong: number; since: number; reason: L }
+/** A weakness needs repeated evidence: ≥ 8 attempts, ≥ 3 wrong and accuracy below 70 % in the window. */
+export function weakPoints(sessions: SessionRecord[], now = Date.now(), days = 90): Weakness[] {
+  const from = now - days * DAY;
+  const by = new Map<string, { n: number; ok: number; first: number; label: string }>();
+  for (const s of sessions) for (const [k, i] of s.items.entries()) {
+    const t = i.t ?? s.startedAt + k; if (t < from) continue;
+    const key = i.gen ? `gen:${i.gen}` : `game:${s.game}`;
+    const v = by.get(key) ?? { n: 0, ok: 0, first: t, label: i.gen ?? s.game };
+    v.n++; if (i.correct) v.ok++; v.first = Math.min(v.first, t); by.set(key, v);
+  }
+  const out: Weakness[] = [];
+  for (const [key, v] of by) {
+    const wrong = v.n - v.ok, acc = v.ok / v.n;
+    if (v.n >= 8 && wrong >= 3 && acc < 0.7) out.push({ key, label: v.label, acc, n: v.n, wrong, since: v.first, reason: Lf('{0}% correct over {1} attempts ({2} wrong) in the last {3} days.', 'Son {3} günde {1} denemede %{0} doğru ({2} yanlış).', Math.round(acc * 100), v.n, wrong, days) });
+  }
+  return out.sort((a, b) => a.acc - b.acc).slice(0, 12);
+}
+/** Error categories that recur: ≥ 5 occurrences and ≥ 25 % of all tagged errors in the window. */
+export function recurringErrors(sessions: SessionRecord[], now = Date.now(), days = 90): { tag: string; n: number; share: number }[] {
+  const from = now - days * DAY, c = new Map<string, number>(); let tot = 0;
+  for (const s of sessions) for (const i of s.items) if (!i.correct && i.errorTag && (i.t ?? s.startedAt) >= from) { c.set(i.errorTag, (c.get(i.errorTag) ?? 0) + 1); tot++; }
+  return [...c].map(([tag, n]) => ({ tag, n, share: n / Math.max(1, tot) })).filter((x) => x.n >= 5 && x.share >= 0.25).sort((a, b) => b.n - a.n);
+}
+/** Speed vs accuracy per level for one game, with sample sizes. */
+export function speedAccuracy(sessions: SessionRecord[]): { level: number; n: number; acc: number; medianMs: number }[] {
+  const m = new Map<number, { ok: number; ms: number[] }>();
+  for (const s of sessions) for (const i of s.items) { const v = m.get(i.difficulty) ?? { ok: 0, ms: [] }; if (i.correct) v.ok++; v.ms.push(i.ms); m.set(i.difficulty, v); }
+  return [...m].sort((a, b) => a[0] - b[0]).map(([level, v]) => ({ level, n: v.ms.length, acc: v.ok / v.ms.length, medianMs: median(v.ms) }));
+}

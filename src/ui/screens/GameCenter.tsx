@@ -14,6 +14,7 @@ import type { ScreenProps } from '../App';
 import { ModuleHeader } from '../components/visual';
 import { QuestionRunner } from '../components/QuestionRunner';
 import { Exhibit } from '../components/Exhibit';
+import { MultiStage } from './MultiStage';
 import { LineChart } from '../components/charts';
 import { fmtPct } from '../components/kit';
 import { Play, GraduationCap, ChevronRight, Shuffle, Zap } from 'lucide-react';
@@ -28,8 +29,11 @@ const RANGES: { id: string; name: L; days: number }[] = [
 export default function GameCenter({ sub, go }: ScreenProps) {
   const t = useT();
   const sessions = useAppState((s) => s.sessions);
+  const [stageLv, setStageLv] = useState(5);
+  const [stageOn, setStageOn] = useState(false);
   const g = sub ? GAME20_BY_ID[sub] : undefined;
   if (g) return <GameIntro key={g.id} g={g} />;
+  if (stageOn) return <MultiStage level={stageLv} onExit={() => setStageOn(false)} />;
   return (
     <div className="col fade-in">
       <ModuleHeader id="games" chips={[{ k: t(L('20-level games', '20 seviyeli oyunlar')), v: GAMES20.length }]} />
@@ -45,6 +49,13 @@ export default function GameCenter({ sub, go }: ScreenProps) {
             </button>
           );
         })}
+      </div>
+      <div className="panel cat-accent cat-fin">
+        <div className="row between wrap gap-s"><strong>{t(L('Multi-stage challenge — futures transaction', 'Çok aşamalı görev — vadeli işlem'))}</strong>
+          <span className="row gap-s"><select value={stageLv} onChange={(e) => setStageLv(+e.target.value)} aria-label="level">{Array.from({ length: 20 }, (_, i) => <option key={i} value={i + 1}>{t(levelLabel(i + 1))}</option>)}</select>
+            <button className="btn primary sm" onClick={() => setStageOn(true)}><Play size={14} /> {t(L('Start', 'Başlat'))}</button></span></div>
+        <div className="small muted mt">{t(L('Five connected stages: basis, holding-period return, annualised return, costs, net result. An earlier mistake carried into later stages is recognised, not penalised again.', 'Beş bağlantılı aşama: baz, elde tutma getirisi, yıllık getiri, maliyetler, net sonuç. Sonraki aşamalara taşınan önceki bir hata tanınır, yeniden cezalandırılmaz.'))}</div>
+        <div className="tiny faint">{t(L('Levels 1–5: whole numbers; 6–10: decimals; 11–20: exchange fees in bp and larger positions.', 'Seviye 1–5: tam sayılar; 6–10: ondalıklar; 11–20: bp borsa ücreti ve daha büyük pozisyonlar.'))}</div>
       </div>
       <div className="panel small muted">{t(L('Memory games and the market-making simulator have their own screens (Memory Gym, Trading Arena).', 'Hafıza oyunları ve piyasa yapıcılık simülatörünün kendi ekranları vardır (Hafıza Salonu, Trading Arenası).'))}</div>
     </div>
