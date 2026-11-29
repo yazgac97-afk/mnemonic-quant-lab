@@ -322,6 +322,11 @@ export function migrate(raw: unknown): AppState {
   merged.majorDict3 ??= {};
   merged.majorAlt ??= {};
   merged.gamePrefs ??= {};
+  // 2026-11-29: games progress automatically by default — earlier 'manual' 20-level prefs become adaptive once
+  if (!(merged.settings as Settings & { autoProgress1?: boolean }).autoProgress1) {
+    for (const [k, v] of Object.entries(merged.gamePrefs)) if (k.startsWith('g20:') && v?.mode === 'manual') merged.gamePrefs[k] = { ...v, mode: 'adaptive' };
+    (merged.settings as Settings & { autoProgress1?: boolean }).autoProgress1 = true;
+  }
   // A session still marked active was cut off by the app closing: keep its answers, mark it honestly.
   for (const x of merged.sessions ?? []) if (x.status === 'active') x.status = 'incomplete';
   // Export metadata is not state.

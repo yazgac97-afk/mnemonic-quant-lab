@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Rng } from '../../core/rng';
-import { recordSession, setState, useAppState, type ItemResult , getState , type SessionRecord } from '../../core/store';
+import { recordSession, setState, useAppState, type ItemResult } from '../../core/store';
 import { tier, updateLevel } from '../../core/adaptive';
 import { median } from '../../core/stats';
 import {
@@ -63,9 +63,10 @@ const GROUPS: { id: GameDef['group']; name: L }[] = [
 ];
 
 import { memAt, MEM20, orderedTarget, type SeqOrder } from '../../engines/memory/levels20';
-import { MEM_GUIDES, SCORING } from '../../engines/memory/guides';
+import { MEM_GUIDES, MEM_WHY, SCORING } from '../../engines/memory/guides';
+import { MEM_OPTIONS, effectiveParams, hasCustom, levelDiff, nextMemLevel, type MemCustom, type OptValue } from '../../engines/memory/options';
 import { MemoryTutorial } from '../components/Tutorial';
-import { adaptiveStep, levelLabel, type Attempt } from '../../core/difficulty';
+import { levelLabel } from '../../core/difficulty';
 
 type Stim =
   | { kind: 'seq'; items: string[]; display: 'flash' | 'all' | 'audio'; reverse?: boolean; groupSize?: number; order?: SeqOrder; chunk?: number; distractSec?: number }
@@ -78,8 +79,8 @@ type Stim =
   | { kind: 'book'; book: OrderBook; qs: BookQuestion[]; distractSec?: number; more?: OrderBook[]; snap?: OrderBook }
   | { kind: 'watch'; quotes: Quote[]; distractSec?: number };
 
-function makeStim(game: GameId, rng: Rng, level: number, lang: Lang, majorDict: Record<string, string>): Stim {
-  const p = memAt(game, level).p;
+function makeStim(game: GameId, rng: Rng, level: number, lang: Lang, majorDict: Record<string, string>, custom: MemCustom = {}): Stim {
+  const p = effectiveParams(game, level, custom);
   switch (game) {
     case 'digit-span':
       return { kind: 'seq', items: genDigits(rng, p.n).map(String), display: 'flash', chunk: p.chunk, distractSec: p.distractSec };
@@ -126,8 +127,8 @@ function makeStim(game: GameId, rng: Rng, level: number, lang: Lang, majorDict: 
       return { kind: 'formula', qs };
     }
     case 'orderbook': {
-      const book = genOrderBook(rng, p.depth ?? 3, { tick: p.tick, irregular: p.irregular });
-      const more = Array.from({ length: (p.instruments ?? 1) - 1 }, () => genOrderBook(rng, p.depth ?? 3, { tick: p.tick, irregular: p.irregular }));
+      const book = genOrderBook(rng, p.depth ?? 3, { tick: p.tick, irregular: p.irregular, qtyDigits: p.qtyDigits, priceDigits: p.priceDigits });
+      const more = Array.from({ length: (p.instruments ?? 1) - 1 }, () => genOrderBook(rng, p.depth ?? 3, { tick: p.tick, irregular: p.irregular, qtyDigits: p.qtyDigits, priceDigits: p.priceDigits }));
       const books = [book, ...more];
       const per = Math.max(2, Math.round((p.qn ?? 4) / books.length));
       let qs = books.flatMap((b) => bookQuestions(rng, b, per, { computed: level >= 9 }).map((q) => (books.length > 1 ? { ...q, sym: b.symbol } : q)));
@@ -136,7 +137,7 @@ function makeStim(game: GameId, rng: Rng, level: number, lang: Lang, majorDict: 
       return { kind: 'book', book, qs, distractSec: p.distractSec, more: more.length ? more : undefined, snap };
     }
     case 'watchlist':
-      return { kind: 'watch', quotes: genWatchlist(rng, p.n), distractSec: p.distractSec };
+      return { kind: 'watch', quotes: genWatchlist(rng, p.n, p.priceDigits), distractSec: p.distractSec };
   }
 }
 
@@ -226,17 +227,24 @@ function GameRunner({ def, onExit, initialLevel }: { def: GameDef; onExit: () =>
   const [level, setLevelRaw] = useState(initialLevel);
   const setLevel = (l: number) => { setLevelRaw(l); setState((s) => { const k = `mem:${def.id}`; s.gamePrefs[k] = { ...(s.gamePrefs[k] ?? { mode: 'adaptive', range: [1, 20], timed: false, feedback: 'immediate', intro: 'changes' }), level: l, levelSince: Date.now() } as never; }, { durable: true }); };
   const [levelNote, setLevelNote] = useState<L | null>(null);
-  const [exposure, setExposure] = useState(() => memAt(def.id, initialLevel).p.exposure);
+  const prefKey = `mem:${def.id}`;
+  const stored = useAppState((s) => s.gamePrefs[prefKey]);
+  const custom = (stored?.custom ?? {}) as MemCustom;
+  const autoNext = stored?.auto !== false;
+  const savePref = (patch: Record<string, unknown>) => setState((s) => { s.gamePrefs[prefKey] = { ...(s.gamePrefs[prefKey] ?? { mode: 'adaptive', range: [1, 20], timed: false, feedback: 'immediate', intro: 'changes', level }), ...patch } as never; }, { durable: true });
+  const runScores = useRef<{ level: number; score: number }[]>([]);
+  const [exposure, setExposure] = useState(() => effectiveParams(def.id, initialLevel, custom).exposure);
   const [timedRecall, setTimedRecall] = useState(false);
   const [phase, setPhase] = useState<Phase>('setup');
   const [round, setRound] = useState(0);
   const [seed, setSeed] = useState(() => Rng.freshSeed());
-  const stim = useMemo(() => makeStim(def.id, new Rng(seed), level, lang, majorDict), [def.id, seed, level, lang, majorDict]);
+  const stim = useMemo(() => makeStim(def.id, new Rng(seed), level, lang, majorDict, custom), [def.id, seed, level, lang, majorDict, JSON.stringify(custom)]);
   const recallStart = useRef(0);
   const roundStart = useRef(0);
   const [result, setResult] = useState<RoundResult | null>(null);
+  const [lastStim, setLastStim] = useState<Stim | null>(null);
 
-  useEffect(() => setExposure(memAt(def.id, level).p.exposure), [level, def]);
+  useEffect(() => setExposure(effectiveParams(def.id, level, custom).exposure), [level, def, JSON.stringify(custom)]);
 
   const begin = () => {
     setSeed(Rng.freshSeed());
@@ -257,6 +265,7 @@ function GameRunner({ def, onExit, initialLevel }: { def: GameDef; onExit: () =>
   const complete = (r: RoundResult) => {
     const ms = performance.now() - recallStart.current;
     const full = { ...r, ms };
+    setLastStim(stim);
     setResult(full);
     setPhase('result');
     setRound((x) => x + 1);
@@ -268,14 +277,27 @@ function GameRunner({ def, onExit, initialLevel }: { def: GameDef; onExit: () =>
       mode: timedRecall ? 'timed' : 'untimed',
       items: r.items,
       score: Math.round(r.score * 100),
-      extra: { level, exposure, accuracy: r.score },
+      extra: { level, exposure, accuracy: r.score, ...(hasCustom(custom) ? { custom: JSON.stringify(custom) } : {}) },
       levels: [level],
       status: 'completed',
     });
     setState((s) => {
       s.skills[`mem:${def.id}`] = updateLevel(s.skills[`mem:${def.id}`], r.score >= 0.85, ms, 60_000);
     });
+    // slow automatic progression decided right away (no question asked)
+    runScores.current.push({ level, score: r.score });
+    if (autoNext) {
+      const step = nextMemLevel(level, runScores.current.filter((x) => x.level === level).map((x) => x.score));
+      if (step.dir !== 'stay') {
+        const news = levelDiff(def.id, level, step.level);
+        setLevelNote(step.dir === 'up'
+          ? Lf('Level {0} → {1} (2 rounds in a row ≥ 85%). New: {2}', 'Seviye {0} → {1} (art arda 2 tur ≥ %85). Yeni: {2}', level, step.level, news.map((x) => t(x)).join(' · ') || t(L('slightly harder settings', 'biraz daha zor ayarlar')))
+          : Lf('Level {0} → {1} (2 rounds in a row below 50%) — one step back to consolidate.', 'Seviye {0} → {1} (art arda 2 tur %50 altı) — pekiştirmek için bir adım geri.', level, step.level));
+        setLevel(step.level);
+      } else setLevelNote(null);
+    }
   };
+  const nextRound = () => begin();
 
   const recallLimit = timedRecall ? Math.max(20_000, (stim.kind === 'seq' ? stim.items.length : 10) * 3000) : null;
 
@@ -297,13 +319,10 @@ function GameRunner({ def, onExit, initialLevel }: { def: GameDef; onExit: () =>
         </div>
       </div>
 
-      {levelNote && <div className="level-note small" role="status">{t(levelNote)}</div>}
+      {levelNote && phase !== 'result' && <div className="level-note small" role="status">{t(levelNote)}</div>}
       {phase === 'setup' && (
         <div className="panel">
-          <p className="muted">{t(def.desc)}</p>
-          <div className="small mt"><strong>{t(levelLabel(level))}</strong>: {memAt(def.id, level).changes.map((c) => t(c)).join(' · ')}</div>
-          <div className="tiny faint">{t(L('What changes with the level', 'Seviyeyle ne değişir'))}: {(MEM20[def.id]?.dims ?? []).map((d) => t(d)).join(' · ')}</div>
-          <MemGuide id={def.id} />
+          <MemGuide id={def.id} level={level} />
           <div className="row mt" style={{ gap: 22 }}>
             <label className="field">
               {t(UI.difficulty)} ({t(UI.level)} 1–20)
@@ -325,6 +344,8 @@ function GameRunner({ def, onExit, initialLevel }: { def: GameDef; onExit: () =>
               </div>
             </label>
           </div>
+          <label className="row small mt" style={{ gap: 8 }}><input type="checkbox" checked={autoNext} onChange={(e) => savePref({ auto: e.target.checked })} />{t(L('Automatic progression: the next round starts by itself and the level rises slowly (+1 after 2 rounds ≥ 85%)', 'Otomatik ilerleme: sonraki tur kendiliğinden başlar ve seviye yavaşça artar (art arda 2 tur ≥ %85 → +1)'))}</label>
+          <MemOptions game={def.id} level={level} custom={custom} onChange={(c) => savePref({ custom: c })} />
           {def.id === 'audio-digits' && !speechSupported() && <p className="amber small">{t(L('Speech synthesis is not available on this device; digits will be shown instead.', 'Bu cihazda konuşma sentezi yok; rakamlar gösterilecek.'))}</p>}
           <button className="btn primary mt" onClick={begin}>
             {t(UI.start)}
@@ -335,23 +356,15 @@ function GameRunner({ def, onExit, initialLevel }: { def: GameDef; onExit: () =>
       {phase === 'memorise' && <Memorise stim={stim} exposureS={def.perItem && stim.kind === 'seq' ? exposure * stim.items.length : exposure} lang={lang} onDone={toRecall} />}
       {phase === 'distract' && <Distractor seconds={distractSec || 30} onDone={() => { setPhase('recall'); recallStart.current = performance.now(); }} />}
       {phase === 'recall' && <Recall stim={stim} lang={lang} limitMs={recallLimit} onDone={complete} />}
-      {phase === 'result' && result && (
+      {phase === 'result' && result && lastStim && (
         <ResultView
           r={result}
-          stim={stim}
-          onAgain={() => {
-            // Adaptive over rounds, never one round: up after 3 consecutive rounds ≥ 85% at this level,
-            // down after 3 rounds averaging below 50% (a round counts as correct when ≥ 85%).
-            const since = getState().gamePrefs[`mem:${def.id}`]?.levelSince ?? 0;
-            const rounds: Attempt[] = getState().sessions.filter((x: SessionRecord) => x.module === 'memory' && x.game === def.id && x.startedAt >= since && (x.levels?.[0] ?? -1) === level).map((x: SessionRecord) => ({ correct: x.score >= 85, ms: x.durationMs, level }));
-            const lowAvg = rounds.slice(-3).reduce((a, x) => a + (x.correct ? 1 : 0), 0);
-            const step = adaptiveStep(rounds, level, { window: 3, upAcc: 1, downMin: 3, downAcc: 0.34, speed: Infinity });
-            const tooLow = rounds.length >= 3 && lowAvg === 0 && getState().sessions.filter((x: SessionRecord) => x.game === def.id && (x.levels?.[0] ?? -1) === level).slice(-3).every((x: SessionRecord) => x.score < 50);
-            const next = step.next > level ? step.next : tooLow ? Math.max(1, level - 1) : level;
-            if (next !== level) { setLevel(next); setLevelNote(next > level ? step.reason : Lf('Level {0} → {1}: your last 3 rounds at this level were all below 50%.', 'Seviye {0} → {1}: bu seviyedeki son 3 turunuz %50’nin altındaydı.', level, next)); }
-            setSeed(Rng.freshSeed());
-            setPhase('setup');
-          }}
+          stim={lastStim}
+          auto={autoNext}
+          note={levelNote}
+          nextLevel={level}
+          onNext={nextRound}
+          onSettings={() => { setSeed(Rng.freshSeed()); setPhase('setup'); }}
         />
       )}
     </div>
@@ -788,15 +801,30 @@ function QARecall({ labels, answers, submitRef, onDone }: { labels: string[]; an
 }
 
 // ---------------------------------------------------------------- results
-function ResultView({ r, stim, onAgain }: { r: RoundResult; stim: Stim; onAgain: () => void }) {
+function ResultView({ r, stim, auto, note, nextLevel, onNext, onSettings }: { r: RoundResult; stim: Stim; auto: boolean; note: L | null; nextLevel: number; onNext: () => void; onSettings: () => void }) {
   const t = useT();
   const records = useAppState((s) => s.records);
+  // automatic continuation: longer pause when the level changed, so the note can be read
+  const waitMs = note ? 9000 : 5000;
+  const [held, setHeld] = useState(!auto);
+  const [left, setLeft] = useState(waitMs);
+  useEffect(() => {
+    if (held) return;
+    const t0 = Date.now();
+    const id = setInterval(() => { const l = waitMs - (Date.now() - t0); setLeft(l); if (l <= 0) { clearInterval(id); onNext(); } }, 200);
+    return () => clearInterval(id);
+  }, [held]);
   return (
     <div className="panel fade-in">
-      <div className="row between mb">
+      <div className="row between mb wrap">
         <h2>{t(UI.results)}</h2>
-        <button className="btn primary" onClick={onAgain} autoFocus>{t(L('Next round', 'Sonraki tur'))} →</button>
+        <div className="row gap-s wrap">
+          <button className="btn primary" onClick={onNext} autoFocus>{held ? t(Lf('Next round (level {0})', 'Sonraki tur (seviye {0})', nextLevel)) : t(Lf('Next round in {0} s — start now', 'Sonraki tur {0} sn içinde — şimdi başlat', Math.max(0, Math.ceil(left / 1000))))} →</button>
+          {!held && <button className="btn" onClick={() => setHeld(true)}>{t(L('Pause here', 'Burada dur'))}</button>}
+          <button className="btn ghost" onClick={onSettings}>{t(L('Settings', 'Ayarlar'))}</button>
+        </div>
       </div>
+      {note && <div className="level-note small mb" role="status">{t(note)}</div>}
       <div className="grid g4">
         <Stat k={t(UI.accuracy)} v={fmtPct(r.score)} tone={r.score >= 0.85 ? 'green' : r.score >= 0.5 ? 'amber' : 'red'} />
         <Stat k={t(L('Recall time', 'Hatırlama süresi'))} v={`${fmtMs(r.ms ?? 0)}${t(UI.seconds)}`} />
@@ -807,7 +835,7 @@ function ResultView({ r, stim, onAgain }: { r: RoundResult; stim: Stim; onAgain:
         {r.items.some((i) => i.ms > 0) && <Stat k={t(UI.median)} v={`${fmtMs(median(r.items.map((i) => i.ms)))}${t(UI.seconds)}`} />}
       </div>
       <div className="small muted mt">
-        {r.score >= 0.85 ? t(L('≥ 85% — next round goes one level up.', '≥ %85 — sonraki tur bir seviye yukarı.')) : r.score < 0.5 ? t(L('< 50% — next round goes one level down.', '< %50 — sonraki tur bir seviye aşağı.')) : t(L('Level held — aim for 85%.', 'Seviye korundu — %85 hedefleyin.'))}
+        {r.score >= 0.85 ? t(L('≥ 85% — two such rounds in a row move you up one level.', '≥ %85 — art arda iki böyle tur bir seviye yükseltir.')) : r.score < 0.5 ? t(L('< 50% — two such rounds in a row move you down one level.', '< %50 — art arda iki böyle tur bir seviye düşürür.')) : t(L('Level held — aim for 85%.', 'Seviye korundu — %85 hedefleyin.'))}
         {Object.keys(records).length > 0 && ''}
       </div>
       {r.seq && (
@@ -842,24 +870,66 @@ function ResultView({ r, stim, onAgain }: { r: RoundResult; stim: Stim; onAgain:
   );
 }
 
-function MemGuide({ id }: { id: string }) {
+function MemGuide({ id, level }: { id: string; level: number }) {
   const t = useT();
   const g = MEM_GUIDES[id];
   const [tut, setTut] = useState(false);
   if (!g) return null;
   return (
-    <>
-    {tut ? <div className="mt"><MemoryTutorial id={id} guide={g} scoring={SCORING} onClose={() => setTut(false)} /></div> : <button className="btn sm mt" onClick={() => setTut(true)}>{t(L('Interactive tutorial', 'Etkileşimli öğretici'))}</button>}
-    <details className="mt">
-      <summary className="small"><strong>{t(L('How to play', 'Nasıl oynanır'))}</strong></summary>
-      <div className="small col gap-s mt">
-        <div><strong>{t(L('Objective', 'Amaç'))}:</strong> {t(g.objective)}</div>
-        <ol style={{ margin: 0, paddingLeft: 18 }}>{g.steps.map((x, i) => <li key={i}>{t(x)}</li>)}</ol>
-        <div><strong>{t(L('Scoring', 'Puanlama'))}:</strong> {t(SCORING)}</div>
-        <div><strong>{t(L('Technique', 'Teknik'))}:</strong> {t(g.technique)}</div>
-        <div><strong>{t(L('Common mistake', 'Yaygın hata'))}:</strong> {g.mistakes.map((m) => t(m)).join(' ')}</div>
+    <div className="game-explainer">
+      <h3>{t(L('What is this game?', 'Bu oyun nedir?'))}</h3>
+      {MEM_WHY[id] && <p>{t(MEM_WHY[id])}</p>}
+      <div className="grid g2 mt">
+        <div>
+          <h4>{t(L('Goal', 'Amaç'))}</h4>
+          <p className="small">{t(g.objective)}</p>
+          <h4>{t(L('How a round works', 'Bir tur nasıl geçer'))}</h4>
+          <ol className="small" style={{ margin: 0, paddingLeft: 18 }}>{g.steps.map((x, i) => <li key={i}>{t(x)}</li>)}</ol>
+        </div>
+        <div>
+          <h4>{t(levelLabel(level))}</h4>
+          <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>{memAt(id, level).changes.map((c, i) => <li key={i}>{t(c)}</li>)}</ul>
+          <p className="small faint">{t(L('What the levels change', 'Seviyeler neyi değiştirir'))}: {(MEM20[id]?.dims ?? []).map((d) => t(d)).join(' · ')}</p>
+          <h4>{t(L('Scoring and progression', 'Puan ve ilerleme'))}</h4>
+          <p className="small">{t(SCORING)}</p>
+        </div>
       </div>
+      <h4>{t(L('Technique', 'Teknik'))}</h4>
+      <p className="small">{t(g.technique)}</p>
+      <h4>{t(L('Common mistake', 'Yaygın hata'))}</h4>
+      <p className="small">{g.mistakes.map((m) => t(m)).join(' ')}</p>
+      {tut ? <div className="mt"><MemoryTutorial id={id} guide={g} scoring={SCORING} onClose={() => setTut(false)} /></div> : <button className="btn sm mt" onClick={() => setTut(true)}>{t(L('Interactive tutorial', 'Etkileşimli öğretici'))}</button>}
+    </div>
+  );
+}
+
+function MemOptions({ game, level, custom, onChange }: { game: string; level: number; custom: MemCustom; onChange: (c: MemCustom) => void }) {
+  const t = useT();
+  const opts = MEM_OPTIONS[game] ?? [];
+  if (!opts.length) return null;
+  const auto = memAt(game, level).p as unknown as Record<string, OptValue | undefined>;
+  const show = (v: OptValue | undefined) => (v === undefined ? '—' : typeof v === 'boolean' ? (v ? '✓' : '✗') : String(v));
+  return (
+    <details className="mt game-options" open={hasCustom(custom)}>
+      <summary><strong>{t(L('Game settings (optional)', 'Oyun ayarları (isteğe bağlı)'))}</strong> <span className="small faint">{hasCustom(custom) ? t(L('some values are fixed', 'bazı değerler sabitlendi')) : t(L('all automatic — follow the level', 'hepsi otomatik — seviyeyi izler'))}</span></summary>
+      <p className="small faint">{t(L('“Auto” follows the level table. A fixed value stays the same while the level changes the other settings.', '“Otomatik” seviye tablosunu izler. Sabitlediğiniz değer, seviye diğer ayarları değiştirirken aynı kalır.'))}</p>
+      <div className="opt-grid">
+        {opts.map((o) => {
+          const cur = custom[o.key];
+          const idx = cur === undefined ? -1 : o.choices.findIndex((c) => c.v === cur);
+          return (
+            <label key={String(o.key)} className="field">
+              <span>{t(o.label)}</span>
+              <select value={idx} onChange={(e) => { const i = +e.target.value; const next = { ...custom }; if (i < 0) delete next[o.key]; else next[o.key] = o.choices[i].v; onChange(next); }}>
+                <option value={-1}>{t(Lf('Auto (level {0}: {1})', 'Otomatik (seviye {0}: {1})', level, show(auto[o.key as string])))}</option>
+                {o.choices.map((c, i) => <option key={i} value={i}>{t(c.label)}</option>)}
+              </select>
+              {o.hint && <span className="tiny faint">{t(o.hint)}</span>}
+            </label>
+          );
+        })}
+      </div>
+      {hasCustom(custom) && <button className="btn sm mt" onClick={() => onChange({})}>{t(L('Reset all to automatic', 'Hepsini otomatiğe al'))}</button>}
     </details>
-    </>
   );
 }

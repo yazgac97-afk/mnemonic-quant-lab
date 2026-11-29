@@ -6,6 +6,8 @@ import { coachMulti, createMulti, exposure, markMulti, mmMultiLevel, posteriorMu
 import { L, Lf, UI, useT } from '../../i18n';
 import { SimBanner, Stat } from '../components/kit';
 import { LineChart } from '../components/charts';
+import { AutoNext, GameExplainer } from '../components/GameExplainer';
+import { INFO_MM_MULTI } from '../gameInfos';
 
 const GAME = 'mm-multi';
 const COLORS = ['var(--accent)', 'var(--amber)', 'var(--cyan)'];
@@ -14,21 +16,26 @@ export function MultiMaker({ onExit }: { onExit: () => void }) {
   const t = useT();
   const pref = useAppState((st) => st.gamePrefs[GAME]);
   const [lv, setLv] = useState<number>(pref?.level ?? 1);
-  const [s, setS] = useState<MultiState>(() => createMulti(mmMultiLevel(lv).config));
+  const [roundsFix, setRoundsFix] = useState<number>((pref?.custom?.rounds as number | undefined) ?? 0);
+  const cfgOf = (level: number, rf = roundsFix) => ({ ...mmMultiLevel(level).config, ...(rf ? { rounds: rf } : {}) });
+  const [s, setS] = useState<MultiState>(() => createMulti(cfgOf(lv)));
+  const [autoNote, setAutoNote] = useState<{ next: number; text: L } | null>(null);
   const fresh = (st: MultiState) => posteriorMulti(st.config, []).mean.map((m) => ({ bid: (m - st.config.maxSpread / 3).toFixed(2), ask: (m + st.config.maxSpread / 3).toFixed(2) }));
   const [q, setQ] = useState<{ bid: string; ask: string }[]>(() => fresh(s));
   const [showBayes, setShowBayes] = useState(false);
   const saved = useRef(false);
-  const restart = (level: number) => {
-    const ns = createMulti(mmMultiLevel(level).config);
+  const restart = (level: number, rf = roundsFix) => {
+    const ns = createMulti(cfgOf(level, rf));
+    setAutoNote(null);
     saved.current = false;
     setS(ns);
     setQ(fresh(ns));
   };
-  const pickLevel = (level: number) => {
+  const pickLevel = (level: number, rf = roundsFix) => {
     setLv(level);
-    restart(level);
-    setState((st) => { st.gamePrefs[GAME] = { mode: 'manual', level, range: [1, 20], timed: false, feedback: 'immediate', intro: 'changes', levelSince: Date.now() }; }, { durable: true });
+    setRoundsFix(rf);
+    restart(level, rf);
+    setState((st) => { st.gamePrefs[GAME] = { mode: 'adaptive', level, range: [1, 20], timed: false, feedback: 'immediate', intro: 'changes', levelSince: Date.now(), custom: rf ? { rounds: rf } : undefined }; }, { durable: true });
   };
   const c = s.config;
   const post = posteriorMulti(c, s.signals);
@@ -44,6 +51,9 @@ export function MultiMaker({ onExit }: { onExit: () => void }) {
     if (ns.done && !saved.current) {
       saved.current = true;
       const r = settleMulti(ns);
+      const err = r.per.reduce((a, p) => a + p.meanAbsBayesErr, 0) / r.per.length, sig = c.instruments.reduce((a, x) => a + x.signalSd, 0) / c.instruments.length;
+      const next = r.pnl > 0 && err <= sig * 0.5 ? Math.min(20, lv + 1) : r.pnl < 0 && err > sig * 0.5 ? Math.max(1, lv - 1) : lv;
+      setAutoNote({ next, text: next > lv ? Lf('Next game: level {0} → {1} (positive P&L, quotes close to the joint fair values).', 'Sonraki oyun: seviye {0} → {1} (pozitif K/Z, kotalar ortak adil değerlere yakın).', lv, next) : next < lv ? Lf('Next game: level {0} → {1} (loss and quotes far from fair value) — one step back.', 'Sonraki oyun: seviye {0} → {1} (zarar ve kotalar adil değerden uzak) — bir adım geri.', lv, next) : Lf('Next game stays at level {0}.', 'Sonraki oyun seviye {0}’da kalıyor.', lv) });
       recordSession({
         module: 'arena', game: GAME, mode: `L${lv}`, levels: [lv], status: 'completed', startedAt: Date.now(), durationMs: 0,
         items: ns.logs.flatMap((l) => l.quotes.map((qq, i) => ({ prompt: `R${l.round + 1} ${c.instruments[i].sym}`, answer: l.V[i].toFixed(2), given: `${qq.bid}/${qq.ask}`, correct: Math.abs((qq.bid + qq.ask) / 2 - l.V[i]) <= (qq.ask - qq.bid) / 2, ms: 0, category: 'mm', difficulty: lv }))),
@@ -60,8 +70,10 @@ export function MultiMaker({ onExit }: { onExit: () => void }) {
         <div className="panel">
           <div className="row between mb">
             <h2>{t(L('Settlement — correlated instruments', 'Uzlaşma — korelasyonlu enstrümanlar'))}</h2>
-            <div className="row"><SimBanner /><button className="btn" onClick={onExit}>{t(UI.back)}</button><button className="btn primary" onClick={() => restart(lv)}>{t(UI.playAgain)}</button></div>
+            <div className="row"><SimBanner /><button className="btn" onClick={onExit}>{t(UI.back)}</button>{!autoNote && <button className="btn primary" onClick={() => restart(lv)}>{t(UI.playAgain)}</button>}</div>
           </div>
+          {autoNote && <div className="level-note small mb" role="status">{t(autoNote.text)}</div>}
+          {autoNote && <div className="mb"><AutoNext seconds={30} label={Lf('Next game (level {0})', 'Sonraki oyun (seviye {0})', autoNote.next)} onGo={() => pickLevel(autoNote.next)} /></div>}
           <div className="grid g4">
             <Stat k={t(L('Final P&L', 'Nihai K/Z'))} v={r.pnl.toFixed(2)} tone={r.pnl >= 0 ? 'green' : 'red'} />
             <Stat k={t(L('Edge at fill', 'Dolumdaki avantaj'))} v={r.edge.toFixed(2)} />
@@ -106,7 +118,13 @@ export function MultiMaker({ onExit }: { onExit: () => void }) {
           <select value={lv} onChange={(e) => pickLevel(+e.target.value)} aria-label="multi mm level">
             {Array.from({ length: 20 }, (_, i) => <option key={i} value={i + 1}>{t(levelLabel(i + 1))}</option>)}
           </select>
+          <span>{t(L('Rounds', 'Tur sayısı'))}:</span>
+          <select value={roundsFix} onChange={(e) => pickLevel(lv, +e.target.value)} aria-label="multi mm rounds">
+            <option value={0}>{t(Lf('Auto ({0})', 'Otomatik ({0})', mmMultiLevel(lv).config.rounds))}</option>
+            {[5, 8, 10, 12, 15, 20].map((n) => <option key={n} value={n}>{n}</option>)}
+          </select>
         </div>
+        <GameExplainer info={INFO_MM_MULTI} open={s.logs.length === 0} />
         <ul className="small muted">{mmMultiLevel(lv).changes.map((x, i) => <li key={i}>{t(x)}</li>)}</ul>
         <p className="small muted mt">{t(L('All instruments load on one hidden factor F. A signal on one instrument is information about the others: move a quote by β × the factor surprise even when its own signal is missing. Inventory in correlated instruments offsets: the factor exposure is Σ β·inventory.', 'Tüm enstrümanlar tek bir gizli F faktörüne bağlı. Bir enstrümandaki sinyal diğerleri hakkında da bilgidir: kendi sinyali yokken bile kotayı β × faktör sürprizi kadar kaydırın. Korelasyonlu enstrümanlardaki envanter birbirini dengeler: faktör pozisyonu Σ β·envanter.'))}</p>
       </div>

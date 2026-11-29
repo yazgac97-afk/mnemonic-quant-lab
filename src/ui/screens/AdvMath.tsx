@@ -134,6 +134,7 @@ export default function AdvMath({ sub, go }: ScreenProps) {
 function TopicView({ tp, onBack, go }: { tp: Topic; onBack: () => void; go: ScreenProps['go'] }) {
   const t = useT();
   const [practice, setPractice] = useState<number | null>(null);
+  if (practice === 0) return <QuestionRunner module="advmath" game={`adv:${tp.id}`} mode="progressive" gens={tp.gens} onExit={() => setPractice(null)} title={tp.name} />;
   if (practice != null) return <QuestionRunner module="advmath" game={`adv:${tp.id}`} mode="fixed" questionCount={8} fixedLevel={practice} gens={tp.gens} onExit={() => setPractice(null)} title={tp.name} />;
   return (
     <div className="col fade-in">
@@ -153,7 +154,8 @@ function TopicView({ tp, onBack, go }: { tp: Topic; onBack: () => void; go: Scre
       </div>
       <div className="panel">
         <div className="panel-head"><h3>{t(L('Practice (progressively harder)', 'Pratik (giderek zorlaşan)'))}</h3><div className="row">{tp.formulas.map((f) => <button key={f} className="btn sm" onClick={() => go('vault', f)}>∑ {f}</button>)}</div></div>
-        <div className="row">{[2, 4, 6, 8, 10, 12, 14, 16, 18, 20].map((lv) => <button key={lv} className="btn" onClick={() => setPractice(lv)}>{t(UI.level)} {lv}</button>)}</div>
+        <button className="btn primary mb" onClick={() => setPractice(0)}>{t(L('Automatic: start at level 1, +1 level every 5 correct answers', 'Otomatik: seviye 1’den başla, her 5 doğruda +1 seviye'))}</button>
+        <div className="row wrap">{[2, 4, 6, 8, 10, 12, 14, 16, 18, 20].map((lv) => <button key={lv} className="btn" onClick={() => setPractice(lv)}>{t(UI.level)} {lv}</button>)}</div>
       </div>
     </div>
   );

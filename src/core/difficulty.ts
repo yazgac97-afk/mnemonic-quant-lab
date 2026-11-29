@@ -45,8 +45,12 @@ export interface GamePrefs {
   /** when the level last changed (manual or automatic) — adaptive windows only use attempts after it */
   levelSince?: number;
   lastIntroKey?: string;
+  /** memory games: fixed per-game options (keys of MemParams); absent = automatic by level */
+  custom?: Record<string, number | string | boolean>;
+  /** automatic continuation and slow level progression between rounds (default on) */
+  auto?: boolean;
 }
-export const defaultPrefs = (level = 1): GamePrefs => ({ mode: 'manual', level: clampLevel(level), range: [Math.max(1, level - 3), Math.min(20, level + 3)], timed: false, feedback: 'immediate', intro: 'changes' });
+export const defaultPrefs = (level = 1): GamePrefs => ({ mode: 'adaptive', level: clampLevel(level), range: [Math.max(1, level - 3), Math.min(20, level + 3)], timed: false, feedback: 'immediate', intro: 'changes' });
 
 export interface AdaptivePolicy {
   /** comparable attempts needed at the current level before moving up */

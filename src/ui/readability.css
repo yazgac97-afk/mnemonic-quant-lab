@@ -59,3 +59,14 @@ table.t td { padding: 8px 10px; }
 /* 20-level ladder: 5 roomy cells per row everywhere */
 .ladder20 { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 6px; }
 .ladder20 button { font-size: 0.95em; min-height: 48px; }
+
+/* game explainer + options */
+.game-explainer { border: 1px solid var(--line-2); border-radius: 12px; padding: 14px 16px; margin-top: 12px; background: color-mix(in srgb, var(--text) 3%, transparent); }
+.game-explainer h3 { margin: 0 0 6px; }
+.game-explainer h4 { margin: 12px 0 4px; font-size: 0.95em; }
+.game-explainer p { margin: 0 0 6px; line-height: 1.6; }
+.game-options { border: 1px solid var(--line-2); border-radius: 12px; padding: 12px 14px; }
+.game-options summary { cursor: pointer; }
+.opt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin-top: 10px; }
+.opt-grid .field { display: flex; flex-direction: column; gap: 4px; }
+.opt-grid select { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--panel); color: var(--text); font: inherit; }

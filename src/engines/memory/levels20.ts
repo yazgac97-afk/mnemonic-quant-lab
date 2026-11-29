@@ -19,6 +19,8 @@ export interface MemParams {
   depth?: number; tick?: number; irregular?: boolean; qn?: number; instruments?: number; snapshots?: boolean; // order book
   digitsPer?: number;     // Major
   similar?: boolean;      // formula distractors from the same family
+  qtyDigits?: number;     // order book: digits of every size (user option)
+  priceDigits?: number;   // order book / watchlist: integer digits of prices (user option)
 }
 const T = <K>(arr: K[], lv: number) => arr[Math.max(1, Math.min(20, lv)) - 1];
 const D = (s: number | undefined): L[] => (s ? [Lf('{0}-second interference task before recall', 'Hatırlamadan önce {0} saniyelik çeldirici görev', s)] : []);

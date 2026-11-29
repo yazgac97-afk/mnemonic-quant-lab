@@ -6,6 +6,8 @@ import { ARENA_GENERATORS } from '../../engines/arena/generators';
 import { PROB_GENERATORS } from '../../engines/arena/probability2';
 import { L, Lf, UI, useT } from '../../i18n';
 import { Games20Strip } from '../components/Games20Strip';
+import { GameExplainer } from '../components/GameExplainer';
+import { INFO_PROB } from '../gameInfos';
 import type { ScreenProps } from '../App';
 import { ModuleHeader } from '../components/visual';
 import { MODE_INFO, QuestionRunner, type RunMode } from '../components/QuestionRunner';
@@ -32,6 +34,7 @@ export default function ProbabilityGym({ sub, go }: ScreenProps) {
         { k: t(L('Accuracy', 'Doğruluk')), v: fmtPct(items.length ? items.filter((i) => i.correct).length / items.length : NaN) },
         { k: t(L('Families', 'Aileler')), v: GENS.length },
       ]} />
+      <GameExplainer info={INFO_PROB} />
       <Games20Strip go={go as never} ids={['g20:prob', 'g20:bidask']} />
       <div className="panel">
         <div className="panel-head"><h2>{t(L('Mode', 'Mod'))}</h2><span className="small faint">{t(L('Answers are exact fractions; a decimal within ±0.0005 is also accepted.', 'Cevaplar kesin kesirlerdir; ±0,0005 içindeki ondalık da kabul edilir.'))}</span></div>

@@ -83,3 +83,16 @@ when mode or band changes. Memory games show the level's contents and a How to p
   from L9; factor drift from L15. Tests (`tests/mmmulti.test.ts`): single-instrument Kalman equals the
   closed-form posterior, β-scaled inference for a missing signal, P&L = edge + carry − fees for 20 levels ×
   15 seeds, limits never breached, posterior quoting beats a stale prior over 60 seeds.
+
+## Game settings, explanations and automatic progression (2026-11-29)
+* Memory games: optional per-game settings (`src/engines/memory/options.ts`), each defaulting to "Auto (by
+  level)"; a fixed value overrides that parameter of the level table and stays fixed while the level moves
+  (e.g. order book quantity digits 1–4, price size, levels per side, tick, instruments, snapshots, question
+  count, interference). Sessions record the fixed settings in `extra.custom`.
+* Automatic progression without questions: memory rounds continue by themselves (5 s, 9 s after a level
+  change) — +1 level after 2 rounds in a row ≥ 85 %, −1 after 2 rounds in a row < 50 %, with a note listing
+  what is new at the level. Market making (single and correlated) moves one level per game on P&L and
+  distance to the Bayesian fair value; multi-stage challenges on exact / wrong stages; 20-level games default
+  to adaptive (earlier 'manual' prefs migrated once); Advanced Math has an automatic progressive mode.
+* Every game opens with "What is this game and how is it played?" (`GameExplainer`, `gameInfos.ts`,
+  `MEM_WHY`): what it is and trains, goal, steps, scoring, levels/progression, tips.

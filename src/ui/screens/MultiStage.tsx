@@ -7,10 +7,14 @@ import { parseNum } from '../components/fin';
 import { Exhibit } from '../components/Exhibit';
 import { L, Lf, useLang, useT } from '../../i18n';
 import { levelLabel } from '../../core/difficulty';
+import { AutoNext, GameExplainer } from '../components/GameExplainer';
+import { INFO_STAGES, INFO_STAGES_AUTO } from '../gameInfos';
 
 const TITLES: Record<ChallengeKind, L> = { futures: L('Multi-stage challenge — futures transaction', 'Çok aşamalı görev — vadeli işlem'), dice: L('Interview with follow-ups — dice game', 'Takip sorulu mülakat — zar oyunu'), fx: L('Interview with follow-ups — FX forward', 'Takip sorulu mülakat — döviz vadeli') };
-export function MultiStage({ level, onExit, kind = 'futures' }: { level: number; onExit: () => void; kind?: ChallengeKind }) {
+export function MultiStage({ level: startLevel, onExit, kind = 'futures' }: { level: number; onExit: () => void; kind?: ChallengeKind }) {
   const t = useT();
+  const [level, setLevel] = useState(startLevel);
+  const [note, setNote] = useState<L | null>(null);
   const lang = useLang();
   const [seed, setSeed] = useState(() => Rng.freshSeed());
   const ch = useMemo(() => CHALLENGES[kind](new Rng(seed), level), [seed, level, kind]);
@@ -33,11 +37,22 @@ export function MultiStage({ level, onExit, kind = 'futures' }: { level: number;
     if (next.length === ch.stages.length) endSession(sid.current, { score: part.verdicts.filter((x) => x !== 'wrong').length, extra: { exact: part.verdicts.filter((x) => x === 'correct').length, carried: part.verdicts.filter((x) => x === 'carried').length } });
     setAnswers(next); setInput(''); shown.current = Date.now();
   };
-  const again = () => { sid.current = null; setAnswers([]); setSeed(Rng.freshSeed()); };
+  const again = () => {
+    // slow automatic progression between challenges
+    if (g) {
+      const exact = g.verdicts.filter((x) => x === 'correct').length, wrong = g.verdicts.filter((x) => x === 'wrong').length;
+      const nl = exact === g.verdicts.length ? Math.min(20, level + 1) : wrong * 2 >= g.verdicts.length ? Math.max(1, level - 1) : level;
+      setNote(nl > level ? Lf('Level {0} → {1}: every stage was exact.', 'Seviye {0} → {1}: tüm aşamalar tam doğruydu.', level, nl) : nl < level ? Lf('Level {0} → {1}: half or more stages were wrong — one step back.', 'Seviye {0} → {1}: aşamaların yarısı veya fazlası yanlıştı — bir adım geri.', level, nl) : null);
+      setLevel(nl);
+    }
+    sid.current = null; setAnswers([]); setSeed(Rng.freshSeed());
+  };
 
   return (
     <div className="panel fade-in cat-fin cat-accent">
       <div className="row between wrap gap-s"><strong>{t(TITLES[kind])}</strong><span className="tag">{t(levelLabel(level))}</span><button className="btn sm ghost" onClick={onExit}>{t(L('Back', 'Geri'))}</button></div>
+      <GameExplainer info={{ ...INFO_STAGES, levels: [INFO_STAGES_AUTO] }} open={i === 0 && !note} />
+      {note && <div className="level-note small mt" role="status">{t(note)}</div>}
       <p className="small mt">{t(ch.scenario)}</p>
       <Exhibit ex={ch.exhibit} />
       <ol className="col gap-s mt" style={{ paddingLeft: 18 }}>
@@ -57,7 +72,7 @@ export function MultiStage({ level, onExit, kind = 'futures' }: { level: number;
       {done && g && (
         <div className="mt small">
           {t(Lf('{0} of {1} stages exactly right; {2} more used the right method on your earlier numbers.', '{1} aşamanın {0}’i tam doğru; {2} aşama daha önceki sayılarınızla doğru yöntemi kullandı.', g.verdicts.filter((x) => x === 'correct').length, ch.stages.length, g.verdicts.filter((x) => x === 'carried').length))}
-          <div className="row gap-s mt"><button className="btn primary" onClick={again}>{t(L('New challenge', 'Yeni görev'))}</button></div>
+          <div className="row gap-s mt"><AutoNext key={seed} seconds={15} label={L('Next challenge', 'Sonraki görev')} onGo={again} /></div>
         </div>
       )}
     </div>

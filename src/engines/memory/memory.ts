@@ -88,10 +88,25 @@ export interface OrderBook {
   tick: number;
 }
 /** Synthetic L2 snapshot (always labelled SIMULATED in the UI). */
-export function genOrderBook(rng: Rng, levels = 5, opts: { tick?: number; irregular?: boolean } = {}): OrderBook {
+/**
+ * opts.qtyDigits (2–4) fixes the number of digits of every size (e.g. 3 → 100–999; round sizes use steps of
+ * 5 / 25 / 250); opts.priceDigits (2–4) fixes the integer digits of the price (2 → 10–99 …). Both
+ * undefined = the original ranges, so level tables and seeds keep producing the same books.
+ */
+export function genOrderBook(rng: Rng, levels = 5, opts: { tick?: number; irregular?: boolean; qtyDigits?: number; priceDigits?: number } = {}): OrderBook {
   const tick = opts.tick ?? rng.pick([0.01, 0.05, 0.1, 0.25]);
-  const size = () => (opts.irregular ? rng.int(3, 997) : rng.int(1, 40) * 25);
-  const mid = Math.round(rng.int(20, 500) / tick) * tick;
+  const qd = opts.qtyDigits;
+  const size = () => {
+    if (qd && qd >= 1) {
+      const lo = 10 ** (qd - 1), hi = 10 ** qd - 1;
+      if (opts.irregular) return rng.int(lo, hi);
+      const step = qd <= 1 ? 1 : qd === 2 ? 5 : qd === 3 ? 25 : 250;
+      return rng.int(Math.ceil(lo / step), Math.floor(hi / step)) * step;
+    }
+    return opts.irregular ? rng.int(3, 997) : rng.int(1, 40) * 25;
+  };
+  const pd = opts.priceDigits;
+  const mid = Math.round((pd ? rng.int(10 ** (pd - 1) + 5, 10 ** pd - 5) : rng.int(20, 500)) / tick) * tick;
   const dec = (x: number) => +x.toFixed(2);
   const bids = Array.from({ length: levels }, (_, i) => ({ price: dec(mid - tick * (i + 1)), size: size() }));
   const asks = Array.from({ length: levels }, (_, i) => ({ price: dec(mid + tick * i), size: size() }));
@@ -129,14 +144,14 @@ export interface Quote {
   changePct: number;
 }
 /** Synthetic watch-list for Financial Data Recall (fictional tickers, labelled simulated). */
-export function genWatchlist(rng: Rng, n: number): Quote[] {
+export function genWatchlist(rng: Rng, n: number, priceDigits?: number): Quote[] {
   const used = new Set<string>();
   const out: Quote[] = [];
   while (out.length < n) {
     const sym = Array.from({ length: 4 }, () => String.fromCharCode(65 + rng.int(0, 25))).join('');
     if (used.has(sym)) continue;
     used.add(sym);
-    out.push({ symbol: sym, last: +(rng.int(500, 50000) / 100).toFixed(2), changePct: +(rng.normal(0, 2)).toFixed(2) });
+    out.push({ symbol: sym, last: +((priceDigits ? rng.int(10 ** (priceDigits - 1) * 100, 10 ** priceDigits * 100 - 1) : rng.int(500, 50000)) / 100).toFixed(2), changePct: +(rng.normal(0, 2)).toFixed(2) });
   }
   return out;
 }

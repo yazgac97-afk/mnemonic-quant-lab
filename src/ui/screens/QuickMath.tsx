@@ -7,6 +7,8 @@ import { Rng } from '../../core/rng';
 import { L, UI, useT } from '../../i18n';
 import { MODE_INFO, QuestionRunner, type RunMode } from '../components/QuestionRunner';
 import { Games20Strip } from '../components/Games20Strip';
+import { GameExplainer } from '../components/GameExplainer';
+import { INFO_QUICKMATH } from '../gameInfos';
 import type { ScreenProps } from '../App';
 import { ModuleHeader } from '../components/visual';
 import { fmtPct } from '../components/kit';
@@ -58,6 +60,7 @@ export default function QuickMath({ sub, go }: ScreenProps) {
         { k: t(L('Accuracy', 'Doğruluk')), v: fmtPct(mathItems.length ? mathItems.filter((i) => i.correct).length / mathItems.length : NaN) },
         { k: t(L('Sprint best', 'Sprint rekoru')), v: sprintBest || '—' },
       ]} />
+      <GameExplainer info={INFO_QUICKMATH} />
       <Games20Strip go={go as never} ids={['g20:mm', 'g20:mul', 'g20:pct', 'g20:est', 'g20:fin']} />
       <div className="panel">
         <div className="panel-head">

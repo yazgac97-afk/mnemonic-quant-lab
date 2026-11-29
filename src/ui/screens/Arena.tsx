@@ -13,6 +13,8 @@ import type { ScreenProps } from '../App';
 import { ModuleHeader, Ring } from '../components/visual';
 import { useAppState } from '../../core/store';
 import { MultiMaker } from './MultiMaker';
+import { AutoNext, GameExplainer } from '../components/GameExplainer';
+import { INFO_CI, INFO_MM, INFO_MOCK } from '../gameInfos';
 import { CandlestickChart, Timer, Dices, Target, GraduationCap, LineChart as LineIco, Globe2, FlaskRound, type LucideIcon } from 'lucide-react';
 
 const TRACK_ICONS: Record<string, LucideIcon> = { junior: GraduationCap, quant: Dices, mm: CandlestickChart, deriv: LineIco, macro: Globe2, research: FlaskRound };
@@ -162,10 +164,12 @@ const NOTE_TEXT: Record<string, (v: Record<string, number>) => L> = {
 function MarketMaker({ preset, onExit }: { preset: keyof typeof MM_PRESETS; onExit: () => void }) {
   const t = useT();
   const mmPref = useAppState((st) => st.gamePrefs['mm-sim']);
-  const [lvSel, setLvSel] = useState<number | null>(mmPref?.level ?? null); // null = interview preset
-  const cfgFor = (lv: number | null) => (lv ? mmLevel(lv).config : MM_PRESETS[preset]);
+  const [lvSel, setLvSel] = useState<number | null>(mmPref?.level ?? 1); // null = interview preset
+  const roundsFix = (mmPref?.custom?.rounds as number | undefined) ?? 0;
+  const cfgFor = (lv: number | null, rf = roundsFix) => ({ ...(lv ? mmLevel(lv).config : MM_PRESETS[preset]), ...(rf ? { rounds: rf } : {}) });
+  const [autoNote, setAutoNote] = useState<{ next: number; text: L } | null>(null);
   const [s, setS] = useState<MMState>(() => createMM(cfgFor(lvSel)));
-  const pickLevel = (lv: number | null) => { setLvSel(lv); saved.current = false; setS(createMM(cfgFor(lv))); setState((st) => { if (lv) st.gamePrefs['mm-sim'] = { mode: 'manual', level: lv, range: [1, 20], timed: false, feedback: 'immediate', intro: 'changes', levelSince: Date.now() }; else delete st.gamePrefs['mm-sim']; }, { durable: true }); };
+  const pickLevel = (lv: number | null, rf = roundsFix) => { setLvSel(lv); setAutoNote(null); saved.current = false; setS(createMM(cfgFor(lv, rf))); setState((st) => { const custom = rf ? { rounds: rf } : undefined; if (lv) st.gamePrefs['mm-sim'] = { mode: 'adaptive', level: lv, range: [1, 20], timed: false, feedback: 'immediate', intro: 'changes', levelSince: Date.now(), custom }; else delete st.gamePrefs['mm-sim']; }, { durable: true }); };
   const post = posterior(s.config, s.signals);
   const [bid, setBid] = useState(() => (post.mean - s.config.maxSpread / 3).toFixed(2));
   const [ask, setAsk] = useState(() => (post.mean + s.config.maxSpread / 3).toFixed(2));
@@ -182,6 +186,11 @@ function MarketMaker({ preset, onExit }: { preset: keyof typeof MM_PRESETS; onEx
     if (ns.done && !saved.current) {
       saved.current = true;
       const r = settle(ns);
+      if (lvSel) {
+        const good = r.pnl > 0 && r.meanAbsBayesErr <= ns.config.signalSd * 0.5, bad = r.pnl < 0 && r.meanAbsBayesErr > ns.config.signalSd * 0.5;
+        const next = good ? Math.min(20, lvSel + 1) : bad ? Math.max(1, lvSel - 1) : lvSel;
+        setAutoNote({ next, text: next > lvSel ? Lf('Next game: level {0} → {1} (positive P&L, quotes close to fair value).', 'Sonraki oyun: seviye {0} → {1} (pozitif K/Z, kotalar adil değere yakın).', lvSel, next) : next < lvSel ? Lf('Next game: level {0} → {1} (loss and quotes far from fair value) — one step back.', 'Sonraki oyun: seviye {0} → {1} (zarar ve kotalar adil değerden uzak) — bir adım geri.', lvSel, next) : Lf('Next game stays at level {0}.', 'Sonraki oyun seviye {0}’da kalıyor.', lvSel) });
+      }
       recordSession({ module: 'arena', game: 'mm-sim', mode: lvSel ? `L${lvSel}` : preset, levels: lvSel ? [lvSel] : undefined, status: 'completed', startedAt: Date.now(), durationMs: 0, items: ns.logs.map((l) => ({ prompt: `R${l.round + 1}`, answer: ns.V.toFixed(2), given: `${l.bid}/${l.ask}`, correct: Math.abs((l.bid + l.ask) / 2 - ns.V) <= (l.ask - l.bid) / 2, ms: 0, category: 'mm', difficulty: 1 })), score: Math.round(r.pnl * 100) / 100, extra: { pnl: r.pnl, informedEdge: r.informedEdge, noiseEdge: r.noiseEdge } });
     }
   };
@@ -195,8 +204,10 @@ function MarketMaker({ preset, onExit }: { preset: keyof typeof MM_PRESETS; onEx
         <div className="panel">
           <div className="row between mb">
             <h2>{t(L('Settlement', 'Uzlaşma'))}</h2>
-            <div className="row"><SimBanner /><button className="btn" onClick={onExit}>{t(UI.back)}</button><button className="btn primary" onClick={() => { saved.current = false; setS(createMM(cfgFor(lvSel))); }}>{t(UI.playAgain)}</button></div>
+            <div className="row"><SimBanner /><button className="btn" onClick={onExit}>{t(UI.back)}</button>{!autoNote && <button className="btn primary" onClick={() => { saved.current = false; setS(createMM(cfgFor(lvSel))); }}>{t(UI.playAgain)}</button>}</div>
           </div>
+          {autoNote && <div className="level-note small mb" role="status">{t(autoNote.text)}</div>}
+          {autoNote && <div className="mb"><AutoNext seconds={30} label={Lf('Next game (level {0})', 'Sonraki oyun (seviye {0})', autoNote.next)} onGo={() => pickLevel(autoNote.next)} /></div>}
           <div className="grid g4">
             <Stat k={t(L('True value V', 'Gerçek değer V'))} v={r.V.toFixed(2)} tone="amber" />
             <Stat k={t(L('Final P&L', 'Nihai K/Z'))} v={r.pnl.toFixed(2)} tone={r.pnl >= 0 ? 'green' : 'red'} />
@@ -243,8 +254,14 @@ function MarketMaker({ preset, onExit }: { preset: keyof typeof MM_PRESETS; onEx
               <option value={0}>{t(L('Interview preset', 'Mülakat ön ayarı'))} ({preset})</option>
               {Array.from({ length: 20 }, (_, i) => <option key={i} value={i + 1}>{t(levelLabel(i + 1))}</option>)}
             </select>
+            <span>{t(L('Rounds', 'Tur sayısı'))}:</span>
+            <select value={roundsFix} onChange={(e) => pickLevel(lvSel, +e.target.value)} aria-label="mm rounds">
+              <option value={0}>{t(Lf('Auto ({0})', 'Otomatik ({0})', (lvSel ? mmLevel(lvSel).config : MM_PRESETS[preset]).rounds))}</option>
+              {[5, 8, 10, 12, 15, 20, 25].map((n) => <option key={n} value={n}>{n}</option>)}
+            </select>
             {lvSel && <span className="faint">{mmLevel(lvSel).changes.map((c) => t(c)).join(' · ')}</span>}
           </div>
+        <GameExplainer info={INFO_MM} open={s.logs.length === 0} />
         <p className="small muted mt">
           {t(Lf('A hidden value V was drawn from N({0}, {1}²). Each round you see a new signal = V + noise (σ = {2}). Quote a market; informed traders (≈{3}% of arrivals) know V closely. Inventory limit ±{4}, fee {5}/lot, spread {6}–{7}.', 'Gizli değer V, N({0}, {1}²)’den çekildi. Her tur yeni bir sinyal = V + gürültü (σ = {2}) görürsünüz. Piyasa kote edin; bilgili traderlar (gelişlerin ≈%{3}’i) V’yi yakından bilir. Envanter limiti ±{4}, lot başı komisyon {5}, spread {6}–{7}.', s.config.priorMean, s.config.priorSd, s.config.signalSd, Math.round(s.config.informedProb * 100), s.config.invLimit, s.config.feePerLot, s.config.minSpread, s.config.maxSpread))}
         </p>
@@ -342,6 +359,7 @@ function CiGame({ onExit }: { onExit: () => void }) {
   return (
     <div className="panel fade-in">
       <div className="row between"><div className="row"><button className="btn sm ghost" onClick={onExit}>← {t(UI.back)}</button><h2>{t(L('Make me a market', 'Bana piyasa yap'))}</h2></div><span className="small faint">{t(L('Target: ~90% of markets contain the truth', 'Hedef: piyasaların ~%90’ı gerçeği içersin'))}</span></div>
+      <GameExplainer info={INFO_CI} open={hist.length === 0} />
       <div className="stage">
         <div className="hud"><Stat k={t(L('Markets', 'Piyasalar'))} v={hist.length} /><Stat k={t(L('Hit rate', 'İsabet oranı'))} v={Number.isFinite(hitRate) ? `${Math.round(hitRate * 100)}%` : '—'} tone={hitRate >= 0.8 ? 'green' : 'amber'} /><Stat k={t(UI.score)} v={hist.reduce((s, h) => s + h.score, 0)} /></div>
         <div className="prompt">{t(item.prompt)}</div>
@@ -369,6 +387,7 @@ function MockInterview({ mode, onExit }: { mode: (typeof INTERVIEW_MODES)[number
     return (
       <div className="panel fade-in">
         <div className="row"><button className="btn sm ghost" onClick={onExit}>← {t(UI.back)}</button><h2>{t(L('Mock interview', 'Deneme mülakatı'))} · {t(mode.name)}</h2></div>
+        <GameExplainer info={INFO_MOCK} />
         <p className="muted mt">{t(L('Ten questions at interview level, 10-minute clock. Think aloud on paper; type only the final answer. At the end you get a deterministic evaluation, and — if the AI backend is configured — a written debrief from the AI interviewer.', 'Mülakat seviyesinde on soru, 10 dakikalık saat. Kâğıt üzerinde sesli düşünün; yalnızca son cevabı yazın. Sonunda deterministik bir değerlendirme ve — YZ arka ucu yapılandırılmışsa — YZ mülakatçıdan yazılı bir değerlendirme alırsınız.'))}</p>
         <button className="btn primary mt" onClick={() => setStarted(true)}>{t(UI.start)}</button>
       </div>

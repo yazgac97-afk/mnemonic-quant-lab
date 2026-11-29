@@ -117,10 +117,23 @@ function GameIntro({ g }: { g: Game20 }) {
         <p className="mt">{t(g.guide.overview)}</p>
       </div>
 
+      <details open className="panel">
+        <summary><strong>{t(L('What is this game and how is it played?', 'Bu oyun nedir, nasıl oynanır?'))}</strong></summary>
+        <div className="grid g2 mt">
+          <Block title={L('What does it train?', 'Neyi çalıştırır?')} items={g.guide.trains} />
+          <Block title={L('Rules', 'Kurallar')} items={g.guide.rules} />
+          <Block title={L('Step by step', 'Adım adım')} items={g.guide.steps} ordered />
+          <Block title={L('Scoring', 'Puanlama')} items={[...g.guide.scoring, L('Answers are saved one by one as you go; closing the app never loses them.', 'Cevaplar siz ilerledikçe tek tek kaydedilir; uygulamayı kapatmak onları kaybettirmez.')]} />
+          <Block title={L('Common mistakes', 'Yaygın hatalar')} items={g.guide.mistakes} />
+          <Block title={L('Recommended techniques', 'Önerilen teknikler')} items={g.guide.techniques} />
+          <Block title={L('What changes with the level', 'Seviyeyle ne değişir')} items={g.dimensions} />
+        </div>
+      </details>
+
       {tutOpen ? <GameTutorial g={g} onPractice={() => setRun('tutorial')} onStart={() => { setTutOpen(false); setRun('real'); }} onClose={() => setTutOpen(false)} />
         : <button className="btn sm" style={{ alignSelf: 'flex-start' }} onClick={() => setTutOpen(true)}><GraduationCap size={14} /> {t(L('Interactive tutorial', 'Etkileşimli öğretici'))}</button>}
 
-      {advice && (
+      {advice && prefs.mode === 'manual' && (
         <div className="panel tight level-note"><span>{t(L('After your last session', 'Son oturumunuzdan sonra'))}: {t(advice.text)}</span>
           {advice.id === 'up' && <button className="btn sm" onClick={() => { setPrefs({ level: clampLevel(prefs.level + 1) }); setView(clampLevel(prefs.level + 1)); }}>{t(L('Go up', 'Yükselt'))}</button>}
           {advice.id === 'down' && <button className="btn sm" onClick={() => { setPrefs({ level: clampLevel(prefs.level - 1) }); setView(clampLevel(prefs.level - 1)); }}>{t(L('Go down', 'İndir'))}</button>}
@@ -145,18 +158,6 @@ function GameIntro({ g }: { g: Game20 }) {
         <StartPanel g={g} prefs={prefs} setPrefs={setPrefs} count={count} setCount={setCount} onStart={() => setRun('real')} onTutorial={() => setRun('tutorial')} />
       </div>
 
-      <details open={!compact} className="panel">
-        <summary><strong>{t(L('How to play', 'Nasıl oynanır'))}</strong></summary>
-        <div className="grid g2 mt">
-          <Block title={L('What does it train?', 'Neyi çalıştırır?')} items={g.guide.trains} />
-          <Block title={L('Rules', 'Kurallar')} items={g.guide.rules} />
-          <Block title={L('Step by step', 'Adım adım')} items={g.guide.steps} ordered />
-          <Block title={L('Scoring', 'Puanlama')} items={[...g.guide.scoring, L('Answers are saved one by one as you go; closing the app never loses them.', 'Cevaplar siz ilerledikçe tek tek kaydedilir; uygulamayı kapatmak onları kaybettirmez.')]} />
-          <Block title={L('Common mistakes', 'Yaygın hatalar')} items={g.guide.mistakes} />
-          <Block title={L('Recommended techniques', 'Önerilen teknikler')} items={g.guide.techniques} />
-          <Block title={L('What changes with the level', 'Seviyeyle ne değişir')} items={g.dimensions} />
-        </div>
-      </details>
 
       <details className="panel" open={!compact}>
         <summary><strong>{t(L('Worked examples', 'Çözümlü örnekler'))}</strong> <span className="small faint">{t(L('beginner · intermediate · advanced', 'başlangıç · orta · ileri'))}</span></summary>
