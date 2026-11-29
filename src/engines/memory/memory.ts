@@ -88,32 +88,37 @@ export interface OrderBook {
   tick: number;
 }
 /** Synthetic L2 snapshot (always labelled SIMULATED in the UI). */
-export function genOrderBook(rng: Rng, levels = 5): OrderBook {
-  const tick = rng.pick([0.01, 0.05, 0.1, 0.25]);
+export function genOrderBook(rng: Rng, levels = 5, opts: { tick?: number; irregular?: boolean } = {}): OrderBook {
+  const tick = opts.tick ?? rng.pick([0.01, 0.05, 0.1, 0.25]);
+  const size = () => (opts.irregular ? rng.int(3, 997) : rng.int(1, 40) * 25);
   const mid = Math.round(rng.int(20, 500) / tick) * tick;
   const dec = (x: number) => +x.toFixed(2);
-  const bids = Array.from({ length: levels }, (_, i) => ({ price: dec(mid - tick * (i + 1)), size: rng.int(1, 40) * 25 }));
-  const asks = Array.from({ length: levels }, (_, i) => ({ price: dec(mid + tick * i), size: rng.int(1, 40) * 25 }));
+  const bids = Array.from({ length: levels }, (_, i) => ({ price: dec(mid - tick * (i + 1)), size: size() }));
+  const asks = Array.from({ length: levels }, (_, i) => ({ price: dec(mid + tick * i), size: size() }));
   const sym = 'SIM' + String.fromCharCode(65 + rng.int(0, 25)) + String.fromCharCode(65 + rng.int(0, 25));
   return { symbol: sym, bids, asks, tick };
 }
 export interface BookQuestion {
-  key: 'bestBid' | 'bestAsk' | 'bidSize' | 'askSize' | 'spread' | 'topBidDepth';
+  key: 'bestBid' | 'bestAsk' | 'bidSize' | 'askSize' | 'spread' | 'topBidDepth' | 'topAskDepth' | 'mid' | 'bidPrice' | 'askPrice';
   level?: number;
   answer: number;
 }
-export function bookQuestions(rng: Rng, b: OrderBook, n = 4): BookQuestion[] {
+export function bookQuestions(rng: Rng, b: OrderBook, n = 4, opts: { computed?: boolean } = {}): BookQuestion[] {
   const all: BookQuestion[] = [
     { key: 'bestBid', answer: b.bids[0].price },
     { key: 'bestAsk', answer: b.asks[0].price },
-    { key: 'spread', answer: +(b.asks[0].price - b.bids[0].price).toFixed(4) },
-    { key: 'topBidDepth', answer: b.bids.slice(0, 3).reduce((s, l) => s + l.size, 0) },
   ];
+  if (b.bids.length > 1) all.push({ key: 'spread', answer: +(b.asks[0].price - b.bids[0].price).toFixed(4) });
+  if (opts.computed) {
+    all.push({ key: 'mid', answer: +((b.asks[0].price + b.bids[0].price) / 2).toFixed(5) });
+    if (b.bids.length >= 3) { all.push({ key: 'topBidDepth', answer: b.bids.slice(0, 3).reduce((s, l) => s + l.size, 0) }); all.push({ key: 'topAskDepth', answer: b.asks.slice(0, 3).reduce((s, l) => s + l.size, 0) }); }
+  }
+  for (let i = 1; i < b.bids.length; i++) { all.push({ key: 'bidPrice', level: i + 1, answer: b.bids[i].price }); all.push({ key: 'askPrice', level: i + 1, answer: b.asks[i].price }); }
   for (let i = 0; i < b.bids.length; i++) {
     all.push({ key: 'bidSize', level: i + 1, answer: b.bids[i].size });
     all.push({ key: 'askSize', level: i + 1, answer: b.asks[i].size });
   }
-  return rng.sample(all, n);
+  return rng.sample(all, Math.min(n, all.length));
 }
 
 export interface Quote {

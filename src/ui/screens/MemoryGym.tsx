@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Rng } from '../../core/rng';
-import { recordSession, setState, useAppState, type ItemResult } from '../../core/store';
+import { recordSession, setState, useAppState, type ItemResult , getState , type SessionRecord } from '../../core/store';
 import { tier, updateLevel } from '../../core/adaptive';
 import { median } from '../../core/stats';
 import {
@@ -62,69 +62,74 @@ const GROUPS: { id: GameDef['group']; name: L }[] = [
   { id: 'trading', name: L('Trading data', 'İşlem verisi') },
 ];
 
+import { memAt, MEM20, orderedTarget, type SeqOrder } from '../../engines/memory/levels20';
+import { MEM_GUIDES, SCORING } from '../../engines/memory/guides';
+import { adaptiveStep, levelLabel, type Attempt } from '../../core/difficulty';
+
 type Stim =
-  | { kind: 'seq'; items: string[]; display: 'flash' | 'all' | 'audio'; reverse?: boolean; groupSize?: number }
-  | { kind: 'words'; items: string[]; ordered: boolean; delayed?: boolean }
+  | { kind: 'seq'; items: string[]; display: 'flash' | 'all' | 'audio'; reverse?: boolean; groupSize?: number; order?: SeqOrder; chunk?: number; distractSec?: number }
+  | { kind: 'words'; items: string[]; ordered: boolean; delayed?: boolean; distractSec?: number }
   | { kind: 'people'; people: Person[] }
-  | { kind: 'grid'; size: number; lit: number[] }
-  | { kind: 'cards'; cards: string[] }
+  | { kind: 'grid'; size: number; lit: number[]; sequential?: boolean; distractSec?: number }
+  | { kind: 'cards'; cards: string[]; distractSec?: number }
   | { kind: 'major'; pairs: { prompt: string; answer: string }[]; encode: boolean }
   | { kind: 'formula'; qs: { f: FormulaEntry; options: string[] }[] }
-  | { kind: 'book'; book: OrderBook; qs: BookQuestion[] }
-  | { kind: 'watch'; quotes: Quote[] };
+  | { kind: 'book'; book: OrderBook; qs: BookQuestion[]; distractSec?: number }
+  | { kind: 'watch'; quotes: Quote[]; distractSec?: number };
 
 function makeStim(game: GameId, rng: Rng, level: number, lang: Lang, majorDict: Record<string, string>): Stim {
+  const p = memAt(game, level).p;
   switch (game) {
     case 'digit-span':
-      return { kind: 'seq', items: genDigits(rng, 3 + level).map(String), display: 'flash' };
+      return { kind: 'seq', items: genDigits(rng, p.n).map(String), display: 'flash', chunk: p.chunk, distractSec: p.distractSec };
     case 'reverse-span':
-      return { kind: 'seq', items: genDigits(rng, 2 + level).map(String), display: 'flash', reverse: true };
+      return { kind: 'seq', items: genDigits(rng, p.n).map(String), display: 'flash', reverse: p.order === 'reverse', order: p.order, distractSec: p.distractSec };
     case 'audio-digits':
-      return { kind: 'seq', items: genDigits(rng, 3 + level).map(String), display: 'audio' };
+      return { kind: 'seq', items: genDigits(rng, p.n).map(String), display: 'audio', distractSec: p.distractSec };
     case 'binary':
-      return { kind: 'seq', items: genBinary(rng, 6 + 4 * level).map(String), display: 'all', groupSize: 6 };
+      return { kind: 'seq', items: genBinary(rng, p.n).map(String), display: 'all', groupSize: p.groupSize, distractSec: p.distractSec };
     case 'symbols':
-      return { kind: 'seq', items: genSymbols(rng, 3 + level, Math.min(SYMBOLS.length, 6 + level)), display: 'all' };
+      return { kind: 'seq', items: genSymbols(rng, p.n, Math.min(SYMBOLS.length, p.pool ?? 8)), display: 'all' };
     case 'words-free':
-      return { kind: 'words', items: genWords(rng, lang, 4 + 2 * level), ordered: false };
+      return { kind: 'words', items: genWords(rng, lang, p.n), ordered: false, distractSec: p.distractSec };
     case 'words-ordered':
-      return { kind: 'words', items: genWords(rng, lang, 3 + 2 * level), ordered: true };
+      return { kind: 'words', items: genWords(rng, lang, p.n), ordered: true, distractSec: p.distractSec };
     case 'delayed-words':
-      return { kind: 'words', items: genWords(rng, lang, 4 + level), ordered: false, delayed: true };
+      return { kind: 'words', items: genWords(rng, lang, p.n), ordered: false, delayed: true, distractSec: p.distractSec };
     case 'names-faces':
-      return { kind: 'people', people: genPeople(rng, lang, 2 + level, PORTRAITS) };
-    case 'grid': {
-      const size = level <= 3 ? 4 : level <= 6 ? 5 : level <= 8 ? 6 : 7;
-      return { kind: 'grid', size, lit: genGrid(rng, size, 3 + level) };
-    }
+      return { kind: 'people', people: genPeople(rng, lang, p.n, PORTRAITS) };
+    case 'grid':
+      return { kind: 'grid', size: p.gridSize ?? 4, lit: genGrid(rng, p.gridSize ?? 4, p.n), sequential: p.sequential, distractSec: p.distractSec };
     case 'cards':
-      return { kind: 'cards', cards: genCards(rng, 2 + 2 * level) };
+      return { kind: 'cards', cards: genCards(rng, p.n), distractSec: p.distractSec };
     case 'major-decode':
     case 'major-encode': {
       const dict = { ...DEFAULT_MAJOR[lang], ...majorDict };
       const keys = Object.keys(dict);
-      const pairs = Array.from({ length: 8 }, () => {
-        const k = level >= 6 ? [rng.pick(keys), rng.pick(keys)] : [rng.pick(keys)];
+      const per = Math.max(1, Math.round((p.digitsPer ?? 2) / 2));
+      const pairs = Array.from({ length: p.n }, () => {
+        const k = Array.from({ length: per }, () => rng.pick(keys));
         return game === 'major-decode' ? { prompt: k.map((x) => dict[x]).join(' · '), answer: k.join('') } : { prompt: k.join(''), answer: k.join('') };
       });
       return { kind: 'major', pairs, encode: game === 'major-encode' };
     }
     case 'formula-recall': {
-      const pool = rng.sample(FORMULAS, Math.min(FORMULAS.length, 4 + level));
-      const qs = pool.slice(0, 8).map((f) => {
+      const pool = rng.sample(FORMULAS, Math.min(FORMULAS.length, p.n));
+      const qs = pool.map((f) => {
         const same = FORMULAS.filter((g) => g.id !== f.id && g.group === f.group);
         const other = FORMULAS.filter((g) => g.id !== f.id && g.group !== f.group);
-        const distract = rng.sample(same.length >= 3 ? same : [...same, ...other], 3).map((g) => g.latex);
+        const src = p.similar ? (same.length >= 3 ? same : [...same, ...other]) : (other.length >= 3 ? other : [...other, ...same]);
+        const distract = rng.sample(src, 3).map((g) => g.latex);
         return { f, options: rng.shuffle([f.latex, ...distract]) };
       });
       return { kind: 'formula', qs };
     }
     case 'orderbook': {
-      const book = genOrderBook(rng, Math.min(8, 3 + Math.floor(level / 2)));
-      return { kind: 'book', book, qs: bookQuestions(rng, book, 4 + Math.floor(level / 3)) };
+      const book = genOrderBook(rng, p.depth ?? 3, { tick: p.tick, irregular: p.irregular });
+      return { kind: 'book', book, qs: bookQuestions(rng, book, p.qn ?? 4, { computed: level >= 9 }), distractSec: p.distractSec };
     }
     case 'watchlist':
-      return { kind: 'watch', quotes: genWatchlist(rng, 3 + Math.ceil(level / 2)) };
+      return { kind: 'watch', quotes: genWatchlist(rng, p.n), distractSec: p.distractSec };
   }
 }
 
@@ -135,7 +140,8 @@ export default function MemoryGym({ sub, go }: ScreenProps) {
   const [game, setGame] = useState<GameId | null>((sub as GameId) ?? null);
   const def = GAMES.find((g) => g.id === game);
 
-  if (def) return <GameRunner key={def.id} def={def} onExit={() => { setGame(null); go('memory'); }} initialLevel={tier(skills[`mem:${def.id}`]?.level ?? 2)} />;
+  const gamePrefs = useAppState((s) => s.gamePrefs);
+  if (def) return <GameRunner key={def.id} def={def} onExit={() => { setGame(null); go('memory'); }} initialLevel={gamePrefs[`mem:${def.id}`]?.level ?? Math.max(1, 2 * tier(skills[`mem:${def.id}`]?.level ?? 2) - 1)} />;
 
   return <MemoryHome onPlay={setGame} />;
 }
@@ -210,8 +216,10 @@ function GameRunner({ def, onExit, initialLevel }: { def: GameDef; onExit: () =>
   const t = useT();
   const lang = useLang();
   const majorDict = useAppState((s) => s.majorDict);
-  const [level, setLevel] = useState(initialLevel);
-  const [exposure, setExposure] = useState(() => def.defaultExposure(initialLevel));
+  const [level, setLevelRaw] = useState(initialLevel);
+  const setLevel = (l: number) => { setLevelRaw(l); setState((s) => { const k = `mem:${def.id}`; s.gamePrefs[k] = { ...(s.gamePrefs[k] ?? { mode: 'adaptive', range: [1, 20], timed: false, feedback: 'immediate', intro: 'changes' }), level: l, levelSince: Date.now() } as never; }, { durable: true }); };
+  const [levelNote, setLevelNote] = useState<L | null>(null);
+  const [exposure, setExposure] = useState(() => memAt(def.id, initialLevel).p.exposure);
   const [timedRecall, setTimedRecall] = useState(false);
   const [phase, setPhase] = useState<Phase>('setup');
   const [round, setRound] = useState(0);
@@ -221,7 +229,7 @@ function GameRunner({ def, onExit, initialLevel }: { def: GameDef; onExit: () =>
   const roundStart = useRef(0);
   const [result, setResult] = useState<RoundResult | null>(null);
 
-  useEffect(() => setExposure(def.defaultExposure(level)), [level, def]);
+  useEffect(() => setExposure(memAt(def.id, level).p.exposure), [level, def]);
 
   const begin = () => {
     setSeed(Rng.freshSeed());
@@ -231,8 +239,9 @@ function GameRunner({ def, onExit, initialLevel }: { def: GameDef; onExit: () =>
     recallStart.current = performance.now();
     roundStart.current = performance.now();
   };
+  const distractSec = 'distractSec' in stim ? stim.distractSec ?? 0 : 0;
   const toRecall = () => {
-    if (stim.kind === 'words' && stim.delayed) setPhase('distract');
+    if (distractSec > 0) setPhase('distract');
     else {
       setPhase('recall');
       recallStart.current = performance.now();
@@ -253,6 +262,8 @@ function GameRunner({ def, onExit, initialLevel }: { def: GameDef; onExit: () =>
       items: r.items,
       score: Math.round(r.score * 100),
       extra: { level, exposure, accuracy: r.score },
+      levels: [level],
+      status: 'completed',
     });
     setState((s) => {
       s.skills[`mem:${def.id}`] = updateLevel(s.skills[`mem:${def.id}`], r.score >= 0.85, ms, 60_000);
@@ -271,7 +282,7 @@ function GameRunner({ def, onExit, initialLevel }: { def: GameDef; onExit: () =>
             </button>
             <h2>{t(def.name)}</h2>
             <span className="tag cyan">
-              {t(UI.level)} {level}
+              {t(levelLabel(level))}
             </span>
             {round > 0 && <span className="tag">#{round}</span>}
           </div>
@@ -279,19 +290,23 @@ function GameRunner({ def, onExit, initialLevel }: { def: GameDef; onExit: () =>
         </div>
       </div>
 
+      {levelNote && <div className="level-note small" role="status">{t(levelNote)}</div>}
       {phase === 'setup' && (
         <div className="panel">
           <p className="muted">{t(def.desc)}</p>
+          <div className="small mt"><strong>{t(levelLabel(level))}</strong>: {memAt(def.id, level).changes.map((c) => t(c)).join(' · ')}</div>
+          <div className="tiny faint">{t(L('What changes with the level', 'Seviyeyle ne değişir'))}: {(MEM20[def.id]?.dims ?? []).map((d) => t(d)).join(' · ')}</div>
+          <MemGuide id={def.id} />
           <div className="row mt" style={{ gap: 22 }}>
             <label className="field">
-              {t(UI.difficulty)} ({t(UI.level)} 1–10)
-              <input type="range" min={1} max={10} value={level} onChange={(e) => setLevel(+e.target.value)} />
+              {t(UI.difficulty)} ({t(UI.level)} 1–20)
+              <input type="range" min={1} max={20} value={level} onChange={(e) => setLevel(+e.target.value)} />
               <span className="mono">{level}</span>
             </label>
-            {def.defaultExposure(level) > 0 && def.id !== 'audio-digits' && (
+            {memAt(def.id, level).p.exposure > 0 && def.id !== 'audio-digits' && (
               <label className="field">
                 {t(UI.exposure)} ({def.perItem ? t(L('s per item', 'sn / öğe')) : t(L('s total', 'sn toplam'))})
-                <input type="range" min={def.perItem ? 0.3 : 1} max={def.perItem ? 3 : Math.max(4, def.defaultExposure(10) * 1.5)} step={0.1} value={exposure} onChange={(e) => setExposure(+e.target.value)} />
+                <input type="range" min={def.perItem ? 0.3 : 1} max={def.perItem ? 3 : Math.max(4, memAt(def.id, level).p.exposure * 2)} step={0.1} value={exposure} onChange={(e) => setExposure(+e.target.value)} />
                 <span className="mono">{exposure.toFixed(1)}s</span>
               </label>
             )}
@@ -311,16 +326,22 @@ function GameRunner({ def, onExit, initialLevel }: { def: GameDef; onExit: () =>
       )}
 
       {phase === 'memorise' && <Memorise stim={stim} exposureS={def.perItem && stim.kind === 'seq' ? exposure * stim.items.length : exposure} lang={lang} onDone={toRecall} />}
-      {phase === 'distract' && <Distractor onDone={() => { setPhase('recall'); recallStart.current = performance.now(); }} />}
+      {phase === 'distract' && <Distractor seconds={distractSec || 30} onDone={() => { setPhase('recall'); recallStart.current = performance.now(); }} />}
       {phase === 'recall' && <Recall stim={stim} lang={lang} limitMs={recallLimit} onDone={complete} />}
       {phase === 'result' && result && (
         <ResultView
           r={result}
           stim={stim}
           onAgain={() => {
-            // adaptive suggestion: ≥85% → up, <50% → down
-            const next = result.score >= 0.85 ? Math.min(10, level + 1) : result.score < 0.5 ? Math.max(1, level - 1) : level;
-            setLevel(next);
+            // Adaptive over rounds, never one round: up after 3 consecutive rounds ≥ 85% at this level,
+            // down after 3 rounds averaging below 50% (a round counts as correct when ≥ 85%).
+            const since = getState().gamePrefs[`mem:${def.id}`]?.levelSince ?? 0;
+            const rounds: Attempt[] = getState().sessions.filter((x: SessionRecord) => x.module === 'memory' && x.game === def.id && x.startedAt >= since && (x.levels?.[0] ?? -1) === level).map((x: SessionRecord) => ({ correct: x.score >= 85, ms: x.durationMs, level }));
+            const lowAvg = rounds.slice(-3).reduce((a, x) => a + (x.correct ? 1 : 0), 0);
+            const step = adaptiveStep(rounds, level, { window: 3, upAcc: 1, downMin: 3, downAcc: 0.34, speed: Infinity });
+            const tooLow = rounds.length >= 3 && lowAvg === 0 && getState().sessions.filter((x: SessionRecord) => x.game === def.id && (x.levels?.[0] ?? -1) === level).slice(-3).every((x: SessionRecord) => x.score < 50);
+            const next = step.next > level ? step.next : tooLow ? Math.max(1, level - 1) : level;
+            if (next !== level) { setLevel(next); setLevelNote(next > level ? step.reason : Lf('Level {0} → {1}: your last 3 rounds at this level were all below 50%.', 'Seviye {0} → {1}: bu seviyedeki son 3 turunuz %50’nin altındaydı.', level, next)); }
             setSeed(Rng.freshSeed());
             setPhase('setup');
           }}
@@ -336,17 +357,20 @@ function Memorise({ stim, exposureS, lang, onDone }: { stim: Stim; exposureS: nu
   const [idx, setIdx] = useState(0);
   const isFlash = stim.kind === 'seq' && stim.display === 'flash';
   const isAudio = stim.kind === 'seq' && stim.display === 'audio';
-  const n = stim.kind === 'seq' ? stim.items.length : 1;
+  const chunkN = stim.kind === 'seq' && stim.chunk && stim.chunk > 1 ? stim.chunk : 1;
+  const flashes = stim.kind === 'seq' ? Math.ceil(stim.items.length / chunkN) : stim.kind === 'grid' && stim.sequential ? stim.lit.length : 1;
+  const n = flashes;
   const perItem = (exposureS * 1000) / n;
   const total = isAudio ? n * 1000 + 600 : exposureS * 1000;
   const left = useCountdown(total, onDone, stim);
 
   useEffect(() => {
-    if (!isFlash) return;
+    if (!isFlash && !(stim.kind === 'grid' && stim.sequential)) return;
     setIdx(0);
     const id = setInterval(() => setIdx((i) => i + 1), perItem);
     return () => clearInterval(id);
   }, [isFlash, perItem, stim]);
+  const flashText = stim.kind === 'seq' ? stim.items.slice(Math.min(idx, n - 1) * chunkN, Math.min(idx, n - 1) * chunkN + chunkN).join('') : '';
   useEffect(() => {
     if (!isAudio || stim.kind !== 'seq') return;
     if (!speechSupported()) return;
@@ -363,8 +387,8 @@ function Memorise({ stim, exposureS, lang, onDone }: { stim: Stim; exposureS: nu
       <div className="stage">
         {stim.kind === 'seq' && isFlash && (
           <div className="stage-screen">
-            <div className="stimulus fade-in" key={idx} style={{ fontSize: 'clamp(3em, 12vw, 6em)' }}>{stim.items[Math.min(idx, n - 1)]}</div>
-            <div className="row" style={{ justifyContent: 'center', gap: 6, marginTop: 14 }}>{Array.from({ length: n }, (_, i) => <span key={i} style={{ width: 8, height: 8, borderRadius: 4, background: i <= idx ? 'var(--accent)' : 'var(--line-2)' }} />)}</div>
+            <div className="stimulus fade-in" key={idx} style={{ fontSize: chunkN > 2 ? 'clamp(2.4em, 10vw, 4.6em)' : 'clamp(3em, 12vw, 6em)' }}>{flashText}</div>
+            <div className="row wrap" style={{ justifyContent: 'center', gap: 6, marginTop: 14 }}>{Array.from({ length: n }, (_, i) => <span key={i} style={{ width: 8, height: 8, borderRadius: 4, background: i <= idx ? 'var(--mem-study)' : 'var(--line-2)' }} />)}</div>
           </div>
         )}
         {stim.kind === 'seq' && isAudio && <div className="stage-screen">{speechSupported() ? <div className="stimulus"><Volume2 size={48} /> <div className="mono">{Math.min(idx + 1, n)}/{n}</div></div> : <div className="stimulus">{stim.items.join('')}</div>}</div>}
@@ -398,7 +422,7 @@ function Memorise({ stim, exposureS, lang, onDone }: { stim: Stim; exposureS: nu
             ))}
           </div>
         )}
-        {stim.kind === 'grid' && <GridBoard size={stim.size} lit={new Set(stim.lit)} />}
+        {stim.kind === 'grid' && <GridBoard size={stim.size} lit={new Set(stim.sequential ? [stim.lit[Math.min(idx, stim.lit.length - 1)]] : stim.lit)} />}
         {stim.kind === 'cards' && (
           <div className="card-row" style={{ maxWidth: 820 }}>
             {stim.cards.map((c, i) => <PlayingCard key={i} card={c} w={68} />)}
@@ -441,13 +465,13 @@ function BookView({ book }: { book: OrderBook }) {
   return <DepthBook book={book} />;
 }
 
-function Distractor({ onDone }: { onDone: () => void }) {
+function Distractor({ onDone, seconds = 30 }: { onDone: () => void; seconds?: number }) {
   const t = useT();
   const rng = useMemo(() => new Rng(), []);
   const [q, setQ] = useState(() => [rng.int(12, 99), rng.int(12, 99)]);
   const [v, setV] = useState('');
   const [n, setN] = useState(0);
-  const left = useCountdown(30_000, onDone, 'd');
+  const left = useCountdown(seconds * 1000, onDone, 'd');
   return (
     <div className="panel">
       <div className="timerbar"><div style={{ width: `${(left / 30000) * 100}%`, background: 'var(--amber)' }} /></div>
@@ -501,6 +525,10 @@ function bookLabel(q: BookQuestion, t: (l: L) => string): string {
     case 'bestAsk': return t(L('Best ask price?', 'En iyi satış fiyatı?'));
     case 'spread': return t(L('Bid–ask spread?', 'Alış–satış farkı?'));
     case 'topBidDepth': return t(L('Total bid size across the top 3 levels?', 'İlk 3 seviyedeki toplam alış miktarı?'));
+    case 'topAskDepth': return t(L('Total ask size across the top 3 levels?', 'İlk 3 seviyedeki toplam satış miktarı?'));
+    case 'mid': return t(L('Mid-price?', 'Orta fiyat?'));
+    case 'bidPrice': return t(Lf('Bid price at level {0}?', '{0}. seviyedeki alış fiyatı?', q.level!));
+    case 'askPrice': return t(Lf('Ask price at level {0}?', '{0}. seviyedeki satış fiyatı?', q.level!));
     case 'bidSize': return t(Lf('Bid size at level {0}?', '{0}. seviyedeki alış miktarı?', q.level!));
     case 'askSize': return t(Lf('Ask size at level {0}?', '{0}. seviyedeki satış miktarı?', q.level!));
   }
@@ -513,7 +541,7 @@ function SeqRecall({ stim, submitRef, onDone }: { stim: Extract<Stim, { kind: 's
   const [v, setV] = useState('');
   const isSym = stim.items.some((x) => SYMBOLS.includes(x));
   const [syms, setSyms] = useState<string[]>([]);
-  const target = stim.reverse ? [...stim.items].reverse() : stim.items;
+  const target = orderedTarget(stim.items, stim.order ?? (stim.reverse ? 'reverse' : 'forward'));
   const submit = () => {
     const given = isSym ? syms : v.replace(/[^0-9]/g, '').split('');
     const a = analyzeSequence(target, given);
@@ -522,7 +550,7 @@ function SeqRecall({ stim, submitRef, onDone }: { stim: Extract<Stim, { kind: 's
   submitRef.current = submit;
   return (
     <div className="col" style={{ alignItems: 'center' }}>
-      <div className="muted">{stim.reverse ? t(L('Type the digits in REVERSE order', 'Rakamları TERS sırayla yazın')) : isSym ? t(L('Tap the symbols in order', 'Sembollere sırayla dokunun')) : t(L('Type the sequence', 'Diziyi yazın'))}</div>
+      <div className="muted">{stim.order === 'group-reverse' ? t(L('Type the groups of 3 in REVERSE group order (digits inside each group forward)', '3’lü grupları TERS grup sırasıyla yazın (grup içindeki rakamlar düz)')) : stim.order === 'alternate' ? t(L('Groups of 3: first forward, second reversed, third forward…', '3’lü gruplar: ilki düz, ikincisi ters, üçüncüsü düz…')) : stim.reverse ? t(L('Type the digits in REVERSE order', 'Rakamları TERS sırayla yazın')) : isSym ? t(L('Tap the symbols in order', 'Sembollere sırayla dokunun')) : t(L('Type the sequence', 'Diziyi yazın'))}</div>
       {isSym ? (
         <>
           <div className="stimulus" style={{ minHeight: 50 }}>{syms.join(' ') || '·'}</div>
@@ -794,5 +822,23 @@ function ResultView({ r, stim, onAgain }: { r: RoundResult; stim: Stim; onAgain:
       {stim.kind === 'grid' && <div className="mt"><GridBoard size={stim.size} lit={new Set(stim.lit)} /></div>}
       {stim.kind === 'book' && <div className="mt"><BookView book={stim.book} /></div>}
     </div>
+  );
+}
+
+function MemGuide({ id }: { id: string }) {
+  const t = useT();
+  const g = MEM_GUIDES[id];
+  if (!g) return null;
+  return (
+    <details className="mt">
+      <summary className="small"><strong>{t(L('How to play', 'Nasıl oynanır'))}</strong></summary>
+      <div className="small col gap-s mt">
+        <div><strong>{t(L('Objective', 'Amaç'))}:</strong> {t(g.objective)}</div>
+        <ol style={{ margin: 0, paddingLeft: 18 }}>{g.steps.map((x, i) => <li key={i}>{t(x)}</li>)}</ol>
+        <div><strong>{t(L('Scoring', 'Puanlama'))}:</strong> {t(SCORING)}</div>
+        <div><strong>{t(L('Technique', 'Teknik'))}:</strong> {t(g.technique)}</div>
+        <div><strong>{t(L('Common mistake', 'Yaygın hata'))}:</strong> {g.mistakes.map((m) => t(m)).join(' ')}</div>
+      </div>
+    </details>
   );
 }
