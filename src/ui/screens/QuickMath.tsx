@@ -6,6 +6,7 @@ import { tier } from '../../core/adaptive';
 import { Rng } from '../../core/rng';
 import { L, UI, useT } from '../../i18n';
 import { MODE_INFO, QuestionRunner, type RunMode } from '../components/QuestionRunner';
+import { Games20Strip } from '../components/Games20Strip';
 import type { ScreenProps } from '../App';
 import { ModuleHeader } from '../components/visual';
 import { fmtPct } from '../components/kit';
@@ -19,7 +20,7 @@ const FIN_GENS = GENERATORS.filter((g) => g.category === 'financial' || g.catego
 const APPROX_GENS = GENERATORS.filter((g) => [3, 6, 9].some((lv) => g.make(new Rng(lv * 977), Math.max(lv, g.minLevel)).nature === 'approximation')).map((g) => g.id);
 const GLOBAL_MODES: RunMode[] = ['mixed', 'desk', 'marathon', 'estimate'];
 
-export default function QuickMath({ sub }: ScreenProps) {
+export default function QuickMath({ sub, go }: ScreenProps) {
   const t = useT();
   const skills = useAppState((s) => s.skills);
   const records = useAppState((s) => s.records);
@@ -56,6 +57,7 @@ export default function QuickMath({ sub }: ScreenProps) {
         { k: t(L('Accuracy', 'Doğruluk')), v: fmtPct(mathItems.length ? mathItems.filter((i) => i.correct).length / mathItems.length : NaN) },
         { k: t(L('Sprint best', 'Sprint rekoru')), v: sprintBest || '—' },
       ]} />
+      <Games20Strip go={go as never} ids={['g20:mm', 'g20:mul', 'g20:pct', 'g20:est', 'g20:fin']} />
       <div className="panel">
         <div className="panel-head">
           <h2>{t(L('1 · Choose a game mode', '1 · Oyun modu seçin'))}</h2>

@@ -59,3 +59,13 @@ when mode or band changes. Memory games show the level's contents and a How to p
   (≥ 8 attempts, ≥ 3 wrong, < 70 %), recurring error types, speed vs accuracy per level with n,
   daily/weekly/monthly reports for any past period, records set in the period.
 * After each session: an optional recommendation with its reason (up / down / repeat / untimed / mistakes).
+
+## Completion pass (2026-11-29)
+* Tutorials: `src/ui/components/Tutorial.tsx` — 9-step stepper for every 20-level game (numbered callouts,
+  pulsing controls, animated typing + submit, correct answer with the method revealed step by step,
+  common wrong answer, guided practice, scoring, start; previous/next/restart/skip/pause/replay); 6-step
+  animated tutorial for memory games (digits, grid, cards, a market order consuming the book).
+* Order-book memory: 2 instruments from L13, 3 from L19, sequential snapshots from L17.
+* Market making: random-walk hidden value from L13, volatility regime change from L17, Kalman estimate.
+* Interview chains: dice (EV → variance → optimal re-roll → break-even fee) and FX (forward → points →
+  implied rate), plus the futures chain — all with carried-forward grading.
