@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
 import { Rng } from '../../core/rng';
-import { recordSession } from '../../core/store';
-import { coachNotes, createMM, markToMarket, MM_PRESETS, posterior, quoteRound, settle, validateQuote, type MMState } from '../../engines/mm/simulator';
+import { recordSession, setState } from '../../core/store';
+import { coachNotes, createMM, markToMarket, mmLevel, MM_PRESETS, posterior, quoteRound, settle, validateQuote, type MMState } from '../../engines/mm/simulator';
+import { levelLabel } from '../../core/difficulty';
 import { makeCiItem, scoreCi, type CiItem } from '../../engines/arena/generators';
 import { L, Lf, UI, useT } from '../../i18n';
 import { fmtMs, SimBanner, Stat, useCountdown } from '../components/kit';
@@ -153,7 +154,11 @@ const NOTE_TEXT: Record<string, (v: Record<string, number>) => L> = {
 
 function MarketMaker({ preset, onExit }: { preset: keyof typeof MM_PRESETS; onExit: () => void }) {
   const t = useT();
-  const [s, setS] = useState<MMState>(() => createMM(MM_PRESETS[preset]));
+  const mmPref = useAppState((st) => st.gamePrefs['mm-sim']);
+  const [lvSel, setLvSel] = useState<number | null>(mmPref?.level ?? null); // null = interview preset
+  const cfgFor = (lv: number | null) => (lv ? mmLevel(lv).config : MM_PRESETS[preset]);
+  const [s, setS] = useState<MMState>(() => createMM(cfgFor(lvSel)));
+  const pickLevel = (lv: number | null) => { setLvSel(lv); saved.current = false; setS(createMM(cfgFor(lv))); setState((st) => { if (lv) st.gamePrefs['mm-sim'] = { mode: 'manual', level: lv, range: [1, 20], timed: false, feedback: 'immediate', intro: 'changes', levelSince: Date.now() }; else delete st.gamePrefs['mm-sim']; }, { durable: true }); };
   const post = posterior(s.config, s.signals);
   const [bid, setBid] = useState(() => (post.mean - s.config.maxSpread / 3).toFixed(2));
   const [ask, setAsk] = useState(() => (post.mean + s.config.maxSpread / 3).toFixed(2));
@@ -170,7 +175,7 @@ function MarketMaker({ preset, onExit }: { preset: keyof typeof MM_PRESETS; onEx
     if (ns.done && !saved.current) {
       saved.current = true;
       const r = settle(ns);
-      recordSession({ module: 'arena', game: 'mm-sim', mode: preset, startedAt: Date.now(), durationMs: 0, items: ns.logs.map((l) => ({ prompt: `R${l.round + 1}`, answer: ns.V.toFixed(2), given: `${l.bid}/${l.ask}`, correct: Math.abs((l.bid + l.ask) / 2 - ns.V) <= (l.ask - l.bid) / 2, ms: 0, category: 'mm', difficulty: 1 })), score: Math.round(r.pnl * 100) / 100, extra: { pnl: r.pnl, informedEdge: r.informedEdge, noiseEdge: r.noiseEdge } });
+      recordSession({ module: 'arena', game: 'mm-sim', mode: lvSel ? `L${lvSel}` : preset, levels: lvSel ? [lvSel] : undefined, status: 'completed', startedAt: Date.now(), durationMs: 0, items: ns.logs.map((l) => ({ prompt: `R${l.round + 1}`, answer: ns.V.toFixed(2), given: `${l.bid}/${l.ask}`, correct: Math.abs((l.bid + l.ask) / 2 - ns.V) <= (l.ask - l.bid) / 2, ms: 0, category: 'mm', difficulty: 1 })), score: Math.round(r.pnl * 100) / 100, extra: { pnl: r.pnl, informedEdge: r.informedEdge, noiseEdge: r.noiseEdge } });
     }
   };
   const errText: Record<string, L> = { crossed: L('Bid must be below ask', 'Alış satıştan düşük olmalı'), tooWide: Lf('Max spread {0}', 'Maks. spread {0}', s.config.maxSpread), tooNarrow: Lf('Min spread {0}', 'Min. spread {0}', s.config.minSpread), nan: L('Enter numbers', 'Sayı girin') };
@@ -183,7 +188,7 @@ function MarketMaker({ preset, onExit }: { preset: keyof typeof MM_PRESETS; onEx
         <div className="panel">
           <div className="row between mb">
             <h2>{t(L('Settlement', 'Uzlaşma'))}</h2>
-            <div className="row"><SimBanner /><button className="btn" onClick={onExit}>{t(UI.back)}</button><button className="btn primary" onClick={() => { saved.current = false; setS(createMM(MM_PRESETS[preset])); }}>{t(UI.playAgain)}</button></div>
+            <div className="row"><SimBanner /><button className="btn" onClick={onExit}>{t(UI.back)}</button><button className="btn primary" onClick={() => { saved.current = false; setS(createMM(cfgFor(lvSel))); }}>{t(UI.playAgain)}</button></div>
           </div>
           <div className="grid g4">
             <Stat k={t(L('True value V', 'Gerçek değer V'))} v={r.V.toFixed(2)} tone="amber" />
@@ -225,6 +230,14 @@ function MarketMaker({ preset, onExit }: { preset: keyof typeof MM_PRESETS; onEx
           <div className="row"><button className="btn sm ghost" onClick={onExit}>← {t(UI.back)}</button><h2>{t(L('Market-making simulator', 'Piyasa yapıcılık simülatörü'))}</h2></div>
           <SimBanner />
         </div>
+        <div className="row gap-s wrap small mb">
+            <span>{t(L('Difficulty', 'Zorluk'))}:</span>
+            <select value={lvSel ?? 0} onChange={(e) => pickLevel(+e.target.value || null)} aria-label="mm level">
+              <option value={0}>{t(L('Interview preset', 'Mülakat ön ayarı'))} ({preset})</option>
+              {Array.from({ length: 20 }, (_, i) => <option key={i} value={i + 1}>{t(levelLabel(i + 1))}</option>)}
+            </select>
+            {lvSel && <span className="faint">{mmLevel(lvSel).changes.map((c) => t(c)).join(' · ')}</span>}
+          </div>
         <p className="small muted mt">
           {t(Lf('A hidden value V was drawn from N({0}, {1}²). Each round you see a new signal = V + noise (σ = {2}). Quote a market; informed traders (≈{3}% of arrivals) know V closely. Inventory limit ±{4}, fee {5}/lot, spread {6}–{7}.', 'Gizli değer V, N({0}, {1}²)’den çekildi. Her tur yeni bir sinyal = V + gürültü (σ = {2}) görürsünüz. Piyasa kote edin; bilgili traderlar (gelişlerin ≈%{3}’i) V’yi yakından bilir. Envanter limiti ±{4}, lot başı komisyon {5}, spread {6}–{7}.', s.config.priorMean, s.config.priorSd, s.config.signalSd, Math.round(s.config.informedProb * 100), s.config.invLimit, s.config.feePerLot, s.config.minSpread, s.config.maxSpread))}
         </p>

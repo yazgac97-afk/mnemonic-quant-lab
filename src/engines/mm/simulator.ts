@@ -17,6 +17,7 @@
  * and explains adverse selection, skew and spread decisions.
  */
 import { Rng } from '../../core/rng';
+import { L, Lf } from '../../i18n/core';
 
 export interface MMConfig {
   rounds: number;
@@ -214,4 +215,27 @@ export function coachNotes(s: MMState): CoachNote[] {
   if (skewN >= 3) notes.push({ kind: skewOk / skewN >= 0.6 ? 'good' : 'warn', key: 'skew', values: { pct: Math.round((100 * skewOk) / skewN) } });
   if (r.fees > Math.abs(r.pnl) * 0.5 && r.fees > 0) notes.push({ kind: 'warn', key: 'fees', values: { fees: r.fees } });
   return notes;
+}
+
+// ------------------------------------------------------------------ 20 levels
+/**
+ * Market-making difficulty 1–20. Every parameter that makes quoting harder moves together:
+ * fair-value uncertainty, signal noise, share and precision of informed flow (adverse selection),
+ * inventory limit, fees, allowed spread and the price sensitivity of noise traders.
+ */
+export function mmLevel(level: number): { config: MMConfig; changes: L[] } {
+  const k = Math.max(1, Math.min(20, Math.round(level))) - 1;
+  const c: MMConfig = {
+    rounds: 6 + Math.round(k * 0.55), arrivalsPerRound: 2 + Math.floor((k + 1) / 3),
+    informedProb: +(0.05 + 0.025 * k).toFixed(3), informedNoise: +(2 - 0.07 * k).toFixed(2),
+    priorMean: 100, priorSd: +(4 + 0.6 * k).toFixed(1), signalSd: +(2 + 0.25 * k).toFixed(2),
+    invLimit: 14 - Math.floor((k + 1) / 2), feePerLot: +(0.004 * k).toFixed(3),
+    maxSpread: +(8 - 0.25 * k).toFixed(2), minSpread: +(0.6 - 0.02 * k).toFixed(2), noiseDecay: +(3 - 0.08 * k).toFixed(2), lotSize: 1,
+  };
+  return { config: c, changes: [
+    Lf('Hidden value uncertainty σ = {0}; signal noise σ = {1}', 'Gizli değer belirsizliği σ = {0}; sinyal gürültüsü σ = {1}', c.priorSd, c.signalSd),
+    Lf('{0}% informed traders (their estimate noise σ = {1})', '%{0} bilgili trader (tahmin gürültüsü σ = {1})', Math.round(c.informedProb * 100), c.informedNoise),
+    Lf('{0} rounds × {1} arrivals; inventory limit ±{2}; fee {3}/lot', '{0} tur × {1} geliş; envanter limiti ±{2}; lot başı ücret {3}', c.rounds, c.arrivalsPerRound, c.invLimit, c.feePerLot),
+    Lf('Spread allowed {0}–{1}; noise traders’ spread sensitivity λ = {2}', 'İzin verilen spread {0}–{1}; gürültü traderlarının spread duyarlılığı λ = {2}', c.minSpread, c.maxSpread, c.noiseDecay),
+  ] };
 }

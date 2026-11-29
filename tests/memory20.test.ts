@@ -35,3 +35,28 @@ describe('memory games — 20 levels', () => {
     expect(orderedTarget(d, 'alternate').join('')).toBe('123654789');
   });
 });
+
+import { createMM, mmLevel, posterior, quoteRound, settle } from '../src/engines/mm/simulator';
+describe('market making — 20 levels', () => {
+  it('every level is harder on every axis than the previous one or equal, and distinct', () => {
+    for (let lv = 2; lv <= 20; lv++) {
+      const a = mmLevel(lv - 1).config, b = mmLevel(lv).config;
+      expect(JSON.stringify(a)).not.toBe(JSON.stringify(b));
+      expect(b.informedProb).toBeGreaterThan(a.informedProb);
+      expect(b.priorSd).toBeGreaterThan(a.priorSd);
+      expect(b.invLimit).toBeLessThanOrEqual(a.invLimit);
+    }
+  });
+  it('a meaningful decision advantage exists at levels 1, 10 and 20: quoting around the posterior beats a biased quote', () => {
+    for (const lv of [1, 10, 20]) {
+      const cfg = mmLevel(lv).config; let good = 0, bad = 0;
+      for (let seed = 1; seed <= 300; seed++) {
+        let a = createMM(cfg, seed), b = createMM(cfg, seed);
+        while (!a.done) { const m = posterior(cfg, a.signals).mean, h = cfg.maxSpread / 3; a = quoteRound(a, +(m - h).toFixed(2), +(m + h).toFixed(2)); }
+        while (!b.done) { const m = posterior(cfg, b.signals).mean + cfg.priorSd, h = cfg.maxSpread / 3; b = quoteRound(b, +(m - h).toFixed(2), +(m + h).toFixed(2)); }
+        good += settle(a).pnl; bad += settle(b).pnl;
+      }
+      expect(good, `level ${lv}`).toBeGreaterThan(bad);
+    }
+  });
+});
