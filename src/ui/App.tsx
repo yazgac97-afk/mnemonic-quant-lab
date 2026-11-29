@@ -64,6 +64,7 @@ export default function App() {
     const root = document.documentElement;
     const theme = settings.theme === 'system' ? (prefersDark ? 'obsidian' : 'light') : settings.theme;
     root.dataset.theme = theme;
+    root.dataset.bidask = settings.bidAskPalette ?? 'green-red';
     root.dataset.motion = settings.reduceMotion ? 'reduce' : 'full';
     root.dataset.uiFont = settings.uiFont;
     root.dataset.numFont = settings.numFont;

@@ -5,7 +5,9 @@
  */
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Rng } from '../../core/rng';
-import { getState, recordSession, setState, useAppState, type ItemResult, type Module } from '../../core/store';
+import { appendItem, beginSession, endSession, getState, setState, useAppState, type ItemResult, type Module } from '../../core/store';
+import { adaptiveStep, DEFAULT_POLICY, levelLabel, progressiveStep, type AdaptivePolicy, type Attempt, type GamePrefs } from '../../core/difficulty';
+import { Exhibit } from './Exhibit';
 import { updateLevel, tier } from '../../core/adaptive';
 import { median } from '../../core/stats';
 import { buildQuestion } from '../../engines/registry';
@@ -14,7 +16,7 @@ import type { MathQuestion } from '../../engines/math/types';
 import { L, Lf, UI, useLang, useT } from '../../i18n';
 import { fmtMs, fmtPct, isTouch, NumPad, Stat, useCountdown, useHotkeys } from './kit';
 import { Ring } from './visual';
-import { Flame, Heart, Pause, Play, BookmarkPlus } from 'lucide-react';
+import { Flame, Heart, Pause, Play, BookmarkPlus, HelpCircle, X as XIcon } from 'lucide-react';
 import { activeNow, pauseClock, resumeClock } from '../../core/clock';
 import { addCard } from '../../core/cards';
 import { useSettings } from './useSettings';
@@ -56,6 +58,12 @@ export interface RunnerProps {
   replay?: { gen: string; seed: number; level: number }[];
   onExit: () => void;
   title?: L;
+  /** 20-level game: the level comes from the game's difficulty mode instead of per-drill skill levels. */
+  game20?: { id: string; prefs: GamePrefs; version: string; policy?: AdaptivePolicy };
+  /** "How to play" content shown over a paused game without losing its state. */
+  help?: React.ReactNode;
+  /** Guided practice: nothing is recorded (no session, records, levels, mistakes or cards). */
+  tutorial?: boolean;
 }
 
 interface Live {
@@ -63,7 +71,7 @@ interface Live {
   shownAt: number;
 }
 
-export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionCount, timeLimitMs, replay, onExit, title }: RunnerProps) {
+export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionCount, timeLimitMs, replay, onExit, title, game20, help, tutorial }: RunnerProps) {
   const settings = useSettings();
   const [paused, setPaused] = useState(false);
   useEffect(() => () => { if (paused) resumeClock(); }, [paused]);
@@ -89,7 +97,22 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
   const countLimit = replay?.length ? replay.length : mode === 'accuracy' || mode === 'speed' || mode === 'balance' ? 20 : mode === 'estimate' ? 15 : mode === 'custom' ? questionCount ?? null : mode === 'fixed' ? questionCount ?? 10 : null;
   const timed = timeLimit != null;
 
+  // ---- 20-level games: level controller
+  const g20Ref = useRef(game20?.prefs.level ?? 1);
+  const [g20Level, setG20Level] = useState(g20Ref.current);
+  const levelHist = useRef<number[]>(game20 ? [g20Ref.current] : []);
+  const [levelNote, setLevelNote] = useState<L | null>(null);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const sid = useRef<string | null>(null);
+  const doneRef = useRef(false);
+  const fbMode = game20?.prefs.feedback ?? 'immediate';
+  const perQTimed = !!game20?.prefs.timed;
+
   const levelFor = (gen: string) => {
+    if (game20) {
+      const [lo, hi] = game20.prefs.range;
+      return game20.prefs.mode === 'mixed' ? sessionRng.int(Math.min(lo, hi), Math.max(lo, hi)) : g20Ref.current;
+    }
     if (mode === 'progressive' || mode === 'ladder' || mode === 'survival') return modeLevel;
     if (fixedLevel != null) return fixedLevel;
     return tier(skills[`math:${gen}`]?.level ?? 2);
@@ -108,6 +131,7 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
 
   const finish = () => {
     if (done) return;
+    doneRef.current = true;
     setDone(true);
   };
   const left = useCountdown(timeLimit, finish, 'run');
@@ -116,25 +140,21 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
     if (!feedback) inputRef.current?.focus();
   }, [live, feedback]);
 
-  // Persist session when finished
+  // Close the session record when finished (answers were already saved one by one).
   useEffect(() => {
-    if (!done || items.length === 0) return;
+    if (!done || items.length === 0 || tutorial || !sid.current) return;
     const correct = items.filter((i) => i.correct).length;
     const totalMs = items.reduce((s, i) => s + i.ms, 0) + penaltyMs;
     const score =
       mode === 'speed' ? Math.round(1_000_000 / Math.max(1, totalMs)) : mode === 'ladder' ? modeLevel : mode === 'desk' ? Math.round(deskPnl) : mode === 'balance' ? Math.round(items.reduce((a, i) => a + (i.correct ? 100 * Math.min(1, i.q.targetMs / Math.max(300, i.ms)) : 0), 0)) : mode === 'accuracy5' ? Math.round((100 * correct) / items.length) : correct;
-    recordSession({
-      module,
-      game,
-      mode,
-      startedAt: startedAt.current,
-      durationMs: Date.now() - startedAt.current,
-      items: items.map(({ q: _q, res: _r, ...rest }) => rest),
-      score,
-      extra: { accuracy: correct / items.length, medianMs: median(items.map((i) => i.ms)) },
-    });
+    endSession(sid.current, { score, levels: game20 ? levelHist.current : undefined, extra: { accuracy: correct / items.length, medianMs: median(items.map((i) => i.ms)) } });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [done]);
+  // Leaving mid-session keeps every saved answer; a limited session left early is marked incomplete.
+  useEffect(() => () => {
+    if (sid.current && !doneRef.current) endSession(sid.current, { status: countLimit != null || timeLimit != null ? 'incomplete' : 'completed', levels: game20 ? levelHist.current : undefined });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const advance = () => {
     setFeedback(null);
@@ -144,12 +164,12 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
     setLive(nextQuestion());
   };
 
-  const submit = () => {
-    if (done || feedback || !input.trim()) return;
-    if (paused) return;
+  const submit = (timedOut = false) => {
+    if (done || feedback || paused || helpOpen) return;
+    if (!timedOut && !input.trim()) return;
     const ms = activeNow() - live.shownAt;
-    const res = checkAnswer(live.q, input);
     const q = live.q;
+    const res: CheckResult = timedOut && !input.trim() ? { ...checkAnswer(q, '0'), ok: false, errorTag: 'timeout' } : checkAnswer(q, input);
     const rec = {
       prompt: q.prompt[lang],
       answer: q.answerText[lang],
@@ -166,9 +186,33 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
     };
     const nextItems = [...items, rec];
     setItems(nextItems);
-    // adaptive skill update (all modes feed the per-generator level) + error notebook
+    if (tutorial) { setFeedback({ q, res, ms }); return; }
+    // Save this answer now — an interrupted session keeps everything answered so far.
+    const { q: _q, res: _r, ...plain } = rec;
+    if (!sid.current) sid.current = beginSession({ module, game, mode: game20 ? `${mode}:${game20.prefs.mode}` : mode, startedAt: startedAt.current, gameVersion: game20?.version, levels: game20 ? [...levelHist.current] : undefined });
+    appendItem(sid.current, { ...plain, t: Date.now() }, items.length, { score: nextItems.filter((i) => i.correct).length, levels: game20 ? [...levelHist.current] : undefined });
+    // 20-level games: adaptive / progressive level decisions from comparable attempts
+    if (game20 && (game20.prefs.mode === 'adaptive' || game20.prefs.mode === 'progressive')) {
+      const lvl = g20Ref.current;
+      const cur: Attempt[] = nextItems.map((i) => ({ correct: i.correct, ms: i.ms, level: i.difficulty, targetMs: i.q.targetMs }));
+      let step;
+      if (game20.prefs.mode === 'adaptive') {
+        const since = getState().gamePrefs[game20.id]?.levelSince ?? 0;
+        const past: Attempt[] = getState().sessions.filter((x) => x.game === game && x.id !== sid.current).flatMap((x) => x.items.filter((i) => (i.t ?? x.startedAt) >= since).map((i) => ({ correct: i.correct, ms: i.ms, level: i.difficulty })));
+        step = adaptiveStep([...past, ...cur], lvl, game20.policy ?? DEFAULT_POLICY);
+      } else step = progressiveStep(cur, lvl);
+      if (step.next !== lvl) {
+        g20Ref.current = step.next;
+        setG20Level(step.next);
+        levelHist.current.push(step.next);
+        setLevelNote(step.reason);
+        const id = game20.id, nl = step.next;
+        setState((s) => { s.gamePrefs[id] = { ...(s.gamePrefs[id] ?? game20.prefs), level: game20.prefs.mode === 'adaptive' ? nl : (s.gamePrefs[id]?.level ?? game20.prefs.level), levelSince: Date.now() }; }, { durable: true });
+      }
+    }
+    // adaptive skill update (per-drill levels) + error notebook
     setState((s) => {
-      s.skills[`math:${q.gen}`] = updateLevel(s.skills[`math:${q.gen}`], res.ok, ms, q.targetMs);
+      if (!game20) s.skills[`math:${q.gen}`] = updateLevel(s.skills[`math:${q.gen}`], res.ok, ms, q.targetMs);
       const prior = s.mistakes.find((m) => !m.resolved && m.gen === q.gen && m.seed === q.seed && m.difficulty === q.level);
       if (prior) {
         prior.attempts.push({ t: Date.now(), correct: res.ok, ms });
@@ -202,6 +246,11 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
       if (mode === 'speed') setPenaltyMs((p) => p + 5000);
       if (mode === 'desk') setDeskPnl((p) => p - 25);
     }
+    if (fbMode === 'after' || fbMode === 'brief') {
+      setFeedback({ q, res, ms });
+      setTimeout(() => { setFeedback(null); setInput(''); if (countLimit != null && nextItems.length >= countLimit) finish(); else setLive(nextQuestion()); }, fbMode === 'after' ? 120 : res.ok ? 700 : 1600);
+      return;
+    }
     if (timed && mode !== 'ladder') {
       // keep momentum in timed modes: brief feedback, full review at the end
       setFeedback({ q, res, ms });
@@ -216,6 +265,19 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
     if (res.ok && !settings.showMethodAfterCorrect && mode !== 'learn') setTimeout(() => advanceRef.current(), 450);
     if (mode === 'survival' && !res.ok && lives - 1 <= 0) setTimeout(finish, 1500);
   };
+
+  // Optional per-question time pressure (20-level games): twice the question's target time.
+  const qLimit = perQTimed ? Math.max(4000, live.q.targetMs * 2) : null;
+  const submitRef = useRef(submit);
+  submitRef.current = submit;
+  useEffect(() => {
+    if (!qLimit || feedback || paused || helpOpen) return;
+    const el = live.shownAt + qLimit - activeNow();
+    const h = setTimeout(() => submitRef.current(true), Math.max(0, el));
+    return () => clearTimeout(h);
+  }, [live, qLimit, feedback, paused, helpOpen]);
+  const openHelp = () => { if (!paused) pauseClock(); setHelpOpen(true); };
+  const closeHelp = () => { if (!paused) resumeClock(); setHelpOpen(false); };
 
   const advanceRef = useRef(advance);
   advanceRef.current = advance;
@@ -234,16 +296,26 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
           {mode !== 'fixed' && <span className="tag cyan">{t(MODE_INFO[mode].name)}</span>}
           <span className={`tag ${q.nature === 'exact' ? 'green' : 'amber'}`}>{q.nature === 'exact' ? t(L('EXACT', 'TAM')) : t(L('APPROXIMATION', 'YAKLAŞIK'))}</span>
           <span className="tag">
-            {t(UI.level)} {q.level}
+            {game20 ? t(levelLabel(q.level)) : `${t(UI.level)} ${q.level}`}
           </span>
+          {tutorial && <span className="tag amber">{t(L('PRACTICE — not recorded', 'ALIŞTIRMA — kaydedilmez'))}</span>}
         </div>
         <span className="row gap-s">
+          {help && <button className="btn sm ghost" onClick={openHelp}><HelpCircle size={14} /> {t(L('How to Play?', 'Nasıl Oynanır?'))}</button>}
           <button className="btn sm ghost" onClick={togglePause} aria-pressed={paused}>{paused ? <Play size={14} /> : <Pause size={14} />} {t(paused ? L('Resume', 'Devam') : L('Pause', 'Duraklat'))}</button>
           <button className="btn sm ghost" onClick={() => { if (paused) resumeClock(); finish(); }}>
             {t(L('End session', 'Oturumu bitir'))} <span className="kbd">Esc</span>
           </button>
         </span>
       </div>
+      {levelNote && <div className="level-note small" role="status">{t(levelNote)} <button className="btn sm ghost" onClick={() => setLevelNote(null)} aria-label="close"><XIcon size={12} /></button></div>}
+      {helpOpen && (
+        <div className="help-overlay" role="dialog" aria-label={t(L('How to Play?', 'Nasıl Oynanır?'))}>
+          <div className="row between"><strong>{t(L('How to Play?', 'Nasıl Oynanır?'))}</strong><button className="btn sm primary" onClick={closeHelp}>{t(L('Back to the game', 'Oyuna dön'))}</button></div>
+          <div className="small faint">{t(L('The clock is paused and the question is hidden while this is open; your answer, score and round are kept.', 'Bu açıkken saat durur ve soru gizlenir; cevabınız, skorunuz ve turunuz korunur.'))}</div>
+          <div className="mt">{help}</div>
+        </div>
+      )}
       <div className="stage">
         <div className="hud-bar">
           {timeLimit && (
@@ -266,11 +338,14 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
               <span className="tiny faint">{t(L('Rung', 'Basamak'))} {modeLevel} · {streak}/3</span>
             </div>
           )}
-          {(mode === 'progressive' || mode === 'survival') && <Stat k={t(UI.level)} v={modeLevel} />}
+          {(mode === 'progressive' || mode === 'survival') && !game20 && <Stat k={t(UI.level)} v={modeLevel} />}
+          {game20 && game20.prefs.mode !== 'mixed' && <Stat k={t(UI.level)} v={`${g20Level}/20`} />}
         </div>
         <div className="stage-screen">
           {mode === 'desk' && <div className="tiny amber" style={{ marginBottom: 8 }}>{t(L('Client request', 'Müşteri talebi'))}</div>}
-          {paused ? <div className="prompt text faint" style={{ margin: '0 auto' }}>{t(L('Paused — the clock is stopped and the question is hidden.', 'Duraklatıldı — saat durdu ve soru gizlendi.'))}</div> : <div className={`prompt ${q.prompt.en.length > 40 ? 'text' : ''}`} style={{ margin: '0 auto' }}>{t(q.prompt)}</div>}
+          {qLimit && !feedback && !paused && !helpOpen && <div className="qtimer" key={live.shownAt}><span style={{ animationDuration: `${qLimit}ms` }} /></div>}
+          {paused || helpOpen ? <div className="prompt text faint" style={{ margin: '0 auto' }}>{t(L('Paused — the clock is stopped and the question is hidden.', 'Duraklatıldı — saat durdu ve soru gizlendi.'))}</div> : <div className={`prompt ${q.prompt.en.length > 40 ? 'text' : ''}`} style={{ margin: '0 auto' }}>{t(q.prompt)}</div>}
+          {q.exhibit && !paused && !helpOpen && <Exhibit ex={q.exhibit} />}
           {q.inputHint && <div className="small faint" style={{ marginTop: 8 }}>{t(q.inputHint)}</div>}
           {q.unit !== 'plain' && <div className="unit-req" style={{ marginTop: 6 }}>{t(q.unit === 'pct' ? L('Answer unit: percent — type 7.5 for 7.5%', 'Cevap birimi: yüzde — %7,5 için 7,5 yazın') : L('Answer unit: basis points — type 25 for 25 bp', 'Cevap birimi: baz puan — 25 bp için 25 yazın'))}</div>}
         </div>
@@ -294,13 +369,14 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
             />
           </form>
         ) : null}
-        {(settings.keypad === 'always' || (settings.keypad === 'auto' && touch)) && !feedback && !paused && <NumPad value={input} onChange={setInput} onEnter={submit} extra={keypadKeys(q, lang)} />}
+        {(settings.keypad === 'always' || (settings.keypad === 'auto' && touch)) && !feedback && !paused && <NumPad value={input} onChange={setInput} onEnter={() => submit()} extra={keypadKeys(q, lang)} />}
         {feedback && timed && (
           <div className={feedback.res.ok ? 'green' : 'red'}>
             {feedback.res.ok ? '✓' : `✗ ${t(feedback.q.answerText)}`}
           </div>
         )}
-        {feedback && !timed && <FeedbackPanel q={feedback.q} res={feedback.res} ms={feedback.ms} onNext={advance} />}
+        {feedback && fbMode === 'brief' && <div className={feedback.res.ok ? 'green' : 'red'}>{feedback.res.ok ? '✓' : `✗ ${t(feedback.q.answerText)}`}</div>}
+        {feedback && !timed && fbMode !== 'brief' && fbMode !== 'after' && <FeedbackPanel q={feedback.q} res={feedback.res} ms={feedback.ms} onNext={advance} given={input} openMethod={fbMode === 'full' || mode === 'learn'} />}
       </div>
     </div>
   );
@@ -314,7 +390,8 @@ export function keypadKeys(q: MathQuestion, lang: 'en' | 'tr'): string[] {
   return [dec, neg ? '-' : '', frac ? '/' : ''];
 }
 
-export function FeedbackPanel({ q, res, ms, onNext }: { q: MathQuestion; res: CheckResult; ms?: number; onNext?: () => void }) {
+export function FeedbackPanel({ q, res, ms, onNext, given, openMethod }: { q: MathQuestion; res: CheckResult; ms?: number; onNext?: () => void; given?: string; openMethod?: boolean }) {
+  void openMethod;
   const t = useT();
   const best = useAppState((s) => {
     const all = s.sessions.flatMap((x) => x.items).filter((i) => i.gen === q.gen && i.correct);
@@ -335,12 +412,13 @@ export function FeedbackPanel({ q, res, ms, onNext }: { q: MathQuestion; res: Ch
         </span>
       </div>
       <div className="mt small">
+        {res.parsed == null && !res.ok && given != null && <>{t(L('You', 'Siz'))}: <span className="mono">{given || '∅'}</span> · </>}
         {res.parsed != null && !res.ok && <>{t(L('You', 'Siz'))}: <span className="mono">{res.parsed}</span> · {t(L('difference', 'fark'))} <span className="mono">{+(res.parsed - q.value).toPrecision(6)}</span> · </>}
         {t(UI.answer)}: <span className="mono cyan">{t(q.answerText)}</span>
         {q.tolerance.kind !== 'exact' && <span className="faint"> ({t(q.tolerance.kind === 'abs' ? Lf('±{0}', '±{0}', q.tolerance.value) : Lf('±{0}%', '±%{0}', q.tolerance.value * 100))})</span>}
       </div>
       <div className="method">
-        <div className="tiny cyan">{t(UI.fastest)}</div>
+        <div className="tiny cyan">{t(L('How to calculate mentally', 'Zihinden nasıl hesaplanır'))} · {t(UI.fastest)}</div>
         <strong className="small">{t(q.fastest.title)}</strong>
         <ol>
           {q.fastest.steps.map((s, i) => (

@@ -23,6 +23,8 @@ export interface ItemResult {
   seed?: number;
   errorTag?: string; // e.g. 'sign', 'magnitude', 'transposition', 'omission'
   gen?: string; // generator id — with seed + difficulty the item can be regenerated exactly
+  /** answer time (epoch ms) */
+  t?: number;
 }
 
 export interface SessionRecord {
@@ -35,6 +37,12 @@ export interface SessionRecord {
   items: ItemResult[];
   score: number;
   extra?: Record<string, number | string>;
+  /** 'active' while running (saved after every answer); 'incomplete' if the app closed mid-session. Absent = completed (pre-2.0 records). */
+  status?: 'active' | 'completed' | 'incomplete';
+  /** level at start and every level the session moved to (20-level games) */
+  levels?: number[];
+  gameVersion?: string;
+  hints?: number;
 }
 
 export interface SrsCard {
@@ -106,6 +114,8 @@ export interface Settings {
   sessionMinutes: number;
   /** Command Center widgets the user has hidden. */
   dashHidden: string[];
+  /** market-side colours: green bid / red ask, blue bid / orange ask, or high-contrast */
+  bidAskPalette: 'green-red' | 'blue-orange' | 'contrast';
   /** Mental math */
   keypad: 'auto' | 'always' | 'never';
   showMethodAfterCorrect: boolean;
@@ -179,6 +189,8 @@ export interface AppState {
   lessonsDone: string[];
   mistakes: MistakeRecord[];
   forecasts: ForecastRecord[];
+  /** per-game difficulty mode, level, range, timer and tutorial state (20-level games) */
+  gamePrefs: Record<string, import('./difficulty').GamePrefs>;
   notes: { id: string; t: number; title: string; body: string; tags: string[] }[];
   /** Optional 000–999 Major dictionary and multiple candidates per number. */
   majorDict3: Record<string, string>;
@@ -247,6 +259,7 @@ export function defaultState(): AppState {
       trainingProfile: 'balanced',
       sessionMinutes: 30,
       dashHidden: [],
+      bidAskPalette: 'green-red',
       keypad: 'auto',
       showMethodAfterCorrect: true,
     },
@@ -260,6 +273,7 @@ export function defaultState(): AppState {
     bookmarks: [],
     lessonsDone: [],
     mistakes: [],
+    gamePrefs: {},
     forecasts: [],
     notes: [],
     majorDict3: {},
@@ -292,6 +306,9 @@ export function migrate(raw: unknown): AppState {
   merged.notes ??= [];
   merged.majorDict3 ??= {};
   merged.majorAlt ??= {};
+  merged.gamePrefs ??= {};
+  // A session still marked active was cut off by the app closing: keep its answers, mark it honestly.
+  for (const x of merged.sessions ?? []) if (x.status === 'active') x.status = 'incomplete';
   // Export metadata is not state.
   delete (merged as unknown as { _meta?: unknown })._meta;
   return merged;
@@ -319,28 +336,72 @@ function load(): AppState {
 }
 
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
+/** Write the whole document now. localStorage.setItem replaces the key in one step, so a write is all-or-nothing. */
+export function flushNow(): boolean {
+  if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+  if (typeof localStorage === 'undefined') return false;
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state));
+    return true;
+  } catch (e) {
+    console.error('Persist failed (storage full?)', e);
+    return false;
+  }
+}
 function persist() {
   if (typeof localStorage === 'undefined') return;
   if (saveTimer) clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(state));
-    } catch (e) {
-      console.error('Persist failed (storage full?)', e);
-    }
-  }, 150);
+  saveTimer = setTimeout(flushNow, 150);
+}
+// Never lose a pending write when the app is backgrounded, closed, folded away or the WebView is killed.
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', () => { if (saveTimer) flushNow(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && saveTimer) flushNow(); });
 }
 
 export function getState(): AppState {
   return state;
 }
 
-export function setState(fn: (s: AppState) => AppState | void): void {
+export function setState(fn: (s: AppState) => AppState | void, opts?: { durable?: boolean }): void {
   const draft = structuredClone(state);
   const res = fn(draft);
   state = res ?? draft;
-  persist();
+  if (opts?.durable) flushNow(); else persist();
   listeners.forEach((l) => l());
+}
+
+// ------------------------------------------------------------------ incremental sessions
+/** Start a session record that is saved immediately and updated after every answer. */
+export function beginSession(rec: Omit<SessionRecord, 'id' | 'items' | 'score' | 'durationMs' | 'status'> & { id?: string }): string {
+  const id = rec.id ?? uid();
+  setState((s) => { if (!s.sessions.some((x) => x.id === id)) s.sessions.push({ ...rec, id, items: [], score: 0, durationMs: 0, status: 'active' }); }, { durable: true });
+  return id;
+}
+/** Append one answered item (idempotent per item index) and update running totals. */
+export function appendItem(id: string, item: ItemResult, index: number, patch?: Partial<Pick<SessionRecord, 'score' | 'levels' | 'extra' | 'hints'>>): void {
+  setState((s) => {
+    const x = s.sessions.find((y) => y.id === id);
+    if (!x || x.items.length !== index) return; // duplicate or out-of-order call: ignore
+    x.items.push(item);
+    x.durationMs = Date.now() - x.startedAt;
+    Object.assign(x, patch);
+  }, { durable: true });
+}
+/** Close a session; records are updated once, from the final score. */
+export function endSession(id: string, patch: Partial<Pick<SessionRecord, 'score' | 'levels' | 'extra' | 'hints'>> & { status?: 'completed' | 'incomplete' }): void {
+  setState((s) => {
+    const x = s.sessions.find((y) => y.id === id);
+    if (!x || x.status === 'completed') return;
+    Object.assign(x, patch);
+    x.status = patch.status ?? 'completed';
+    x.durationMs = Date.now() - x.startedAt;
+    if (!x.items.length) { s.sessions = s.sessions.filter((y) => y.id !== id); return; }
+    if (x.status === 'completed') {
+      const key = `${x.module}:${x.game}${x.mode ? ':' + x.mode : ''}`;
+      if (!(key in s.records) || x.score > s.records[key]) s.records[key] = x.score;
+    }
+  }, { durable: true });
 }
 
 export function subscribe(l: Listener): () => void {

@@ -35,6 +35,10 @@ export interface MathQuestion {
   fastest: Method;
   alternatives: Method[];
   targetMs: number;
+  /** optional exhibit shown with the prompt (order books, small tables) */
+  exhibit?: ExhibitData;
+  /** question type within a 20-level game (for variety tracking and analytics) */
+  variant?: string;
 }
 
 export type CategoryId = 'arithmetic' | 'shortcuts' | 'percent' | 'fractions' | 'advanced' | 'financial' | 'probability' | 'sequences';
@@ -46,3 +50,8 @@ export interface Generator {
   minLevel: number;
   make: (rng: import('../../core/rng').Rng, level: number) => Omit<MathQuestion, 'gen' | 'category' | 'seed' | 'level'>;
 }
+
+export type BookSide = [price: number, qty: number][];
+export type ExhibitData =
+  | { kind: 'books'; books: { name?: string; note?: L; decimals: number; bids: BookSide; asks: BookSide }[]; note?: L }
+  | { kind: 'table'; head: L[]; rows: (number | L)[][]; decimals?: number };

@@ -83,7 +83,7 @@ export interface MergeReport { sessionsAdded: number; cardsAdded: number; cardsU
 export function mergeStates(local: AppState, remote: AppState): { state: AppState; report: MergeReport } {
   const localSessions = new Set(local.sessions.map((s) => s.id));
   const localCards = new Map(local.cards.map((c) => [c.id, c]));
-  const sessions = byId<SessionRecord>(local.sessions, remote.sessions, (x) => x).sort((x, y) => x.startedAt - y.startedAt);
+  const sessions = byId<SessionRecord>(local.sessions, remote.sessions, (x, y) => (y.items.length > x.items.length ? y : x)) // a session saved mid-way on one device is completed on the other.sort((x, y) => x.startedAt - y.startedAt);
   const cards = byId<SrsCard>(local.cards, remote.cards, mergeCard);
   const records: Record<string, number> = { ...remote.records };
   for (const [k, v] of Object.entries(local.records)) records[k] = k in records ? Math.max(records[k], v) : v;
