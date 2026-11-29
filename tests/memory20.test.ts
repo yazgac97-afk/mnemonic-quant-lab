@@ -60,3 +60,21 @@ describe('market making — 20 levels', () => {
     }
   });
 });
+
+import { genOrderBook, snapshotPair } from '../src/engines/memory/memory';
+import { Rng as R2 } from '../src/core/rng';
+describe('order book memory — instruments and snapshots', () => {
+  it('levels 13+ use two instruments, 19+ three, 17+ snapshots', () => {
+    expect(memAt('orderbook', 12).p.instruments).toBe(1); expect(memAt('orderbook', 13).p.instruments).toBe(2); expect(memAt('orderbook', 19).p.instruments).toBe(3);
+    expect(memAt('orderbook', 16).p.snapshots).toBe(false); expect(memAt('orderbook', 17).p.snapshots).toBe(true);
+  });
+  it('snapshot pair changes exactly one bid level and reports it', () => {
+    for (let s = 1; s < 50; s++) {
+      const b = genOrderBook(new R2(s), 6, { tick: 0.01, irregular: true });
+      const { snap, qs } = snapshotPair(new R2(s + 1), b);
+      const changed = b.bids.map((x, i) => (x.size !== snap.bids[i].size ? i + 1 : 0)).filter(Boolean);
+      expect(changed).toEqual([qs[0].answer]);
+      expect(snap.bids[qs[0].answer - 1].size).toBe(qs[1].answer);
+    }
+  });
+});

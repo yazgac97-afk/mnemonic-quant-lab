@@ -99,8 +99,10 @@ export function genOrderBook(rng: Rng, levels = 5, opts: { tick?: number; irregu
   return { symbol: sym, bids, asks, tick };
 }
 export interface BookQuestion {
-  key: 'bestBid' | 'bestAsk' | 'bidSize' | 'askSize' | 'spread' | 'topBidDepth' | 'topAskDepth' | 'mid' | 'bidPrice' | 'askPrice';
+  key: 'bestBid' | 'bestAsk' | 'bidSize' | 'askSize' | 'spread' | 'topBidDepth' | 'topAskDepth' | 'mid' | 'bidPrice' | 'askPrice' | 'changedLevel' | 'changedSize';
   level?: number;
+  /** instrument symbol when several books are shown */
+  sym?: string;
   answer: number;
 }
 export function bookQuestions(rng: Rng, b: OrderBook, n = 4, opts: { computed?: boolean } = {}): BookQuestion[] {
@@ -244,3 +246,13 @@ export const DEFAULT_MAJOR: Record<Lang, Record<string, string>> = {
   en: { '00': 'sauce', '01': 'suit', '02': 'sun', '03': 'sumo', '04': 'sir', '05': 'sail', '06': 'sash', '07': 'sock', '08': 'sofa', '09': 'soap', '10': 'toes', '11': 'tot', '12': 'tuna', '13': 'dome', '14': 'tire', '15': 'tail', '16': 'dish', '17': 'duck', '18': 'dove', '19': 'tub', '20': 'nose', '21': 'net', '22': 'nun', '23': 'name', '24': 'Nero', '25': 'nail', '26': 'notch', '27': 'neck', '28': 'navy', '29': 'nap', '30': 'mouse', '31': 'mat', '32': 'moon', '33': 'mummy', '34': 'mower', '35': 'mule', '36': 'match', '37': 'mug', '38': 'movie', '39': 'map', '40': 'rose', '41': 'rat', '42': 'rain', '43': 'ram', '44': 'rower', '45': 'roll', '46': 'roach', '47': 'rock', '48': 'roof', '49': 'rope', '50': 'lace', '51': 'light', '52': 'lion', '53': 'lime', '54': 'lure', '55': 'lily', '56': 'leash', '57': 'log', '58': 'leaf', '59': 'lip', '60': 'cheese', '61': 'sheet', '62': 'chain', '63': 'jam', '64': 'cherry', '65': 'jail', '66': 'judge', '67': 'chick', '68': 'chef', '69': 'ship', '70': 'case', '71': 'cat', '72': 'coin', '73': 'gum', '74': 'car', '75': 'coal', '76': 'cash', '77': 'cake', '78': 'cave', '79': 'cap', '80': 'fez', '81': 'foot', '82': 'fan', '83': 'foam', '84': 'fire', '85': 'file', '86': 'fish', '87': 'fog', '88': 'fife', '89': 'fob', '90': 'bus', '91': 'bat', '92': 'bone', '93': 'beam', '94': 'bear', '95': 'bell', '96': 'beach', '97': 'book', '98': 'beef', '99': 'baby' },
   tr: { '00': 'sis', '01': 'set', '02': 'son', '03': 'sim', '04': 'sur', '05': 'sal', '06': 'saç', '07': 'saka', '08': 'sofa', '09': 'sap', '10': 'tas', '11': 'tat', '12': 'ton', '13': 'dam', '14': 'tura', '15': 'tel', '16': 'taç', '17': 'teke', '18': 'dev', '19': 'top', '20': 'naz', '21': 'not', '22': 'nine', '23': 'nem', '24': 'nar', '25': 'nal', '26': 'niş', '27': 'nuga', '28': 'nevi', '29': 'nebi', '30': 'masa', '31': 'mide', '32': 'mine', '33': 'mum', '34': 'mera', '35': 'mola', '36': 'maç', '37': 'mika', '38': 'mavi', '39': 'mop', '40': 'reis', '41': 'rota', '42': 'ren', '43': 'rom', '44': 'arar', '45': 'rol', '46': 'ruj', '47': 'rakı', '48': 'raf', '49': 'rap', '50': 'lise', '51': 'alet', '52': 'alın', '53': 'lama', '54': 'lira', '55': 'lale', '56': 'loca', '57': 'lake', '58': 'lav', '59': 'alp', '60': 'ceza', '61': 'çit', '62': 'çan', '63': 'çam', '64': 'çıra', '65': 'çöl', '66': 'cici', '67': 'çek', '68': 'cefa', '69': 'çip', '70': 'kaz', '71': 'kat', '72': 'kan', '73': 'kum', '74': 'kar', '75': 'kale', '76': 'koç', '77': 'kek', '78': 'kova', '79': 'kapı', '80': 'fes', '81': 'fide', '82': 'fon', '83': 'füme', '84': 'fare', '85': 'fil', '86': 'fiş', '87': 'fok', '88': 'fava', '89': 'fobi', '90': 'bez', '91': 'bot', '92': 'bina', '93': 'bamya', '94': 'bar', '95': 'bal', '96': 'baca', '97': 'pike', '98': 'büfe', '99': 'bebe' },
 };
+
+/** Second snapshot of a book: one bid level and one ask level change size. Questions ask which bid level changed and its new size. */
+export function snapshotPair(rng: Rng, b: OrderBook): { snap: OrderBook; qs: BookQuestion[] } {
+  const snap: OrderBook = { ...b, bids: b.bids.map((x) => ({ ...x })), asks: b.asks.map((x) => ({ ...x })) };
+  const bi = rng.int(0, b.bids.length - 1), ai = rng.int(0, b.asks.length - 1);
+  const bump = (v: number) => Math.max(1, v + (rng.bool() ? 1 : -1) * Math.max(1, Math.round(v * (0.2 + rng.next() * 0.5))));
+  snap.bids[bi].size = bump(snap.bids[bi].size);
+  snap.asks[ai].size = bump(snap.asks[ai].size);
+  return { snap, qs: [{ key: 'changedLevel', answer: bi + 1, sym: b.symbol }, { key: 'changedSize', level: bi + 1, answer: snap.bids[bi].size, sym: b.symbol }] };
+}

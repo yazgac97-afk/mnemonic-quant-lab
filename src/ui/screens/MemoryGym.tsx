@@ -4,7 +4,7 @@ import { recordSession, setState, useAppState, type ItemResult , getState , type
 import { tier, updateLevel } from '../../core/adaptive';
 import { median } from '../../core/stats';
 import {
-  analyzeFreeRecall, analyzeSequence, bookQuestions, decodeMajor, DECK, DEFAULT_MAJOR, genBinary, genCards, genDigits, genGrid, genOrderBook,
+  analyzeFreeRecall, analyzeSequence, bookQuestions, decodeMajor, DECK, DEFAULT_MAJOR, genBinary, genCards, genDigits, genGrid, genOrderBook, snapshotPair,
   genPeople, genSymbols, genWatchlist, genWords, SYMBOLS, type BookQuestion, type OrderBook, type Person, type Quote, type SeqAnalysis,
 } from '../../engines/memory/memory';
 import { FORMULAS, type FormulaEntry } from '../../data/formulas';
@@ -75,7 +75,7 @@ type Stim =
   | { kind: 'cards'; cards: string[]; distractSec?: number }
   | { kind: 'major'; pairs: { prompt: string; answer: string }[]; encode: boolean }
   | { kind: 'formula'; qs: { f: FormulaEntry; options: string[] }[] }
-  | { kind: 'book'; book: OrderBook; qs: BookQuestion[]; distractSec?: number }
+  | { kind: 'book'; book: OrderBook; qs: BookQuestion[]; distractSec?: number; more?: OrderBook[]; snap?: OrderBook }
   | { kind: 'watch'; quotes: Quote[]; distractSec?: number };
 
 function makeStim(game: GameId, rng: Rng, level: number, lang: Lang, majorDict: Record<string, string>): Stim {
@@ -127,7 +127,13 @@ function makeStim(game: GameId, rng: Rng, level: number, lang: Lang, majorDict: 
     }
     case 'orderbook': {
       const book = genOrderBook(rng, p.depth ?? 3, { tick: p.tick, irregular: p.irregular });
-      return { kind: 'book', book, qs: bookQuestions(rng, book, p.qn ?? 4, { computed: level >= 9 }), distractSec: p.distractSec };
+      const more = Array.from({ length: (p.instruments ?? 1) - 1 }, () => genOrderBook(rng, p.depth ?? 3, { tick: p.tick, irregular: p.irregular }));
+      const books = [book, ...more];
+      const per = Math.max(2, Math.round((p.qn ?? 4) / books.length));
+      let qs = books.flatMap((b) => bookQuestions(rng, b, per, { computed: level >= 9 }).map((q) => (books.length > 1 ? { ...q, sym: b.symbol } : q)));
+      let snap: OrderBook | undefined;
+      if (p.snapshots) { const sp = snapshotPair(rng, book); snap = sp.snap; qs = [...sp.qs, ...qs].slice(0, Math.max(p.qn ?? 4, 4)); }
+      return { kind: 'book', book, qs, distractSec: p.distractSec, more: more.length ? more : undefined, snap };
     }
     case 'watchlist':
       return { kind: 'watch', quotes: genWatchlist(rng, p.n), distractSec: p.distractSec };
@@ -429,7 +435,12 @@ function Memorise({ stim, exposureS, lang, onDone }: { stim: Stim; exposureS: nu
             {stim.cards.map((c, i) => <PlayingCard key={i} card={c} w={68} />)}
           </div>
         )}
-        {stim.kind === 'book' && <DepthBook book={stim.book} />}
+        {stim.kind === 'book' && (
+          <div className="row wrap gap-s" style={{ justifyContent: 'center', alignItems: 'flex-start' }}>
+            {stim.snap && left < total / 2 ? <DepthBook book={stim.snap} label={<span className="tag amber">{t(L('Snapshot 2', 'Görüntü 2'))}</span>} /> : <DepthBook book={stim.book} label={stim.snap ? <span className="tag">{t(L('Snapshot 1', 'Görüntü 1'))}</span> : undefined} />}
+            {stim.more?.map((b, i) => <DepthBook key={i} book={b} />)}
+          </div>
+        )}
         {stim.kind === 'watch' && (
           <table className="t" style={{ maxWidth: 420 }}>
             <thead><tr><th>{t(L('Symbol', 'Sembol'))}</th><th className="num">{t(L('Last', 'Son'))}</th><th className="num">%</th></tr></thead>
@@ -521,9 +532,14 @@ function Recall({ stim, lang, limitMs, onDone }: { stim: Stim; lang: Lang; limit
 }
 
 function bookLabel(q: BookQuestion, t: (l: L) => string): string {
+  return q.sym ? `${q.sym}: ${bookLabel1(q, t)}` : bookLabel1(q, t);
+}
+function bookLabel1(q: BookQuestion, t: (l: L) => string): string {
   switch (q.key) {
     case 'bestBid': return t(L('Best bid price?', 'En iyi alış fiyatı?'));
     case 'bestAsk': return t(L('Best ask price?', 'En iyi satış fiyatı?'));
+    case 'changedLevel': return t(L('Between snapshot 1 and 2, which BID level (1 = best) changed size?', '1. ve 2. görüntü arasında hangi ALIŞ kademesinin (1 = en iyi) miktarı değişti?'));
+    case 'changedSize': return t(L('What is that bid level’s size in snapshot 2?', 'O alış kademesinin 2. görüntüdeki miktarı nedir?'));
     case 'spread': return t(L('Bid–ask spread?', 'Alış–satış farkı?'));
     case 'topBidDepth': return t(L('Total bid size across the top 3 levels?', 'İlk 3 seviyedeki toplam alış miktarı?'));
     case 'topAskDepth': return t(L('Total ask size across the top 3 levels?', 'İlk 3 seviyedeki toplam satış miktarı?'));
@@ -821,7 +837,7 @@ function ResultView({ r, stim, onAgain }: { r: RoundResult; stim: Stim; onAgain:
         </table>
       )}
       {stim.kind === 'grid' && <div className="mt"><GridBoard size={stim.size} lit={new Set(stim.lit)} /></div>}
-      {stim.kind === 'book' && <div className="mt"><BookView book={stim.book} /></div>}
+      {stim.kind === 'book' && <div className="mt row wrap gap-s"><BookView book={stim.book} />{stim.snap && <BookView book={stim.snap} />}{stim.more?.map((b, i) => <BookView key={i} book={b} />)}</div>}
     </div>
   );
 }
