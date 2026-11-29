@@ -22,7 +22,7 @@ from the documentation). Status column: **kept** = unchanged behaviour, **kept+*
 | Shortcuts | Alt+1…0,−,=; Ctrl+L; Enter; Esc; Space; 1–4 | kept+ (Ctrl+K, Ctrl+\, Ctrl+.) |
 | Persistence | single versioned JSON document (schema v2) in localStorage | kept → schema v3 with automatic pre-migration backup (`mql.state.v1.backup.v2`) |
 | Sync | v1: `PUT/GET /api/sync/:token`, plaintext snapshot, last-write-wins | v1 endpoints kept for old clients; v2 added (E2E-encrypted, revisioned, merge on conflict) |
-| Packages | TR/EN APK (`com.kumcap.mnemonicquantlab`, `…​.en`), TR/EN Windows portable EXE, PWA | kept (same ids, same signing key) |
+| Packages | one bilingual APK (`com.kumcap.mnemonicquantlab`, former TR id; language chosen in the app), TR/EN Windows Setup + portable EXE, PWA | APK merged into one app (same id as TR, same signing key) |
 | Tests | 108 | kept, extended → 239 tests in 14 files (all passing at commit of this document) |
 
 ## 2.0 additions (phases 1–6)

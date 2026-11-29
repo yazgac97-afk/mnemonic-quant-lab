@@ -70,18 +70,19 @@ The Electron main process (`electron/main.cjs`) loads `dist/index.html` with `co
 
 ## 4. Turkish & English editions — download from GitHub
 
-Every push to `main` triggers `.github/workflows/build.yml`. It runs the tests once, then builds four packages in parallel and attaches them all to one **Releases** entry:
+Every push to `main` triggers `.github/workflows/build.yml`. It runs the tests once, then builds five packages in parallel and attaches them all to one **Releases** entry:
 
-| | Türkçe | English |
-|---|---|---|
-| Android | `MnemonicQuantLab-TR-0.2.N.apk` (launcher name "Quant Lab TR") | `MnemonicQuantLab-EN-0.2.N.apk` ("Quant Lab EN") |
-| Windows | `MnemonicQuantLab-TR-0.2.N-Windows.exe` | `MnemonicQuantLab-EN-0.2.N-Windows.exe` |
+| | Package |
+|---|---|
+| Android | `MnemonicQuantLab-2.0.N.apk` — one bilingual app (English/Türkçe): the first start asks for the language (device language preselected); switch any time in the menu or Settings |
+| Windows (Türkçe) | `MnemonicQuantLab-TR-2.0.N-Windows-Setup.exe`, `MnemonicQuantLab-TR-2.0.N-Windows.exe` (portable) |
+| Windows (English) | `MnemonicQuantLab-EN-2.0.N-Windows-Setup.exe`, `MnemonicQuantLab-EN-2.0.N-Windows.exe` (portable) |
 
-Each edition is the same app with a different starting language (`VITE_APP_LANG`, see `.env.tr` / `.env.en`); Settings can still switch language. TR and EN have separate app IDs (`com.kumcap.mnemonicquantlab` and `…​.en`), so both can be installed side by side, each with its own progress. The TR Android edition keeps the original app ID, so the earlier single APK updates into it.
+The Android app keeps the original app ID `com.kumcap.mnemonicquantlab`, so it installs over the former Turkish edition and keeps its progress. The former English edition (`…​.en`, "Quant Lab EN") is a separate app: export a backup there (Settings → Backup) and import it in the new app before uninstalling it.
 
-Android: open the repository → Releases → latest → download the APK → install (allow "install unknown apps" if asked). Newer builds install over older ones and keep progress (same signing key, higher version code). Windows: portable `.exe`, no installer; it is not code-signed, so SmartScreen may ask ("More info" → "Run anyway"). Start a build by hand with Actions → "Build TR + EN" → Run workflow.
+Android: open the repository → Releases → latest → download the APK → install (allow "install unknown apps" if asked). Newer builds install over older ones and keep progress (same signing key, higher version code). Windows: not code-signed, so SmartScreen may ask ("More info" → "Run anyway").
 
-Local builds: `npm run build:tr` / `build:en` (web), `npm run dist:win:tr` / `dist:win:en` (Windows, run on Windows), Gradle tasks `assembleTrRelease` / `assembleEnRelease` after `npx cap sync android`.
+Local builds: `npm run build:tr` / `build:en` (web), `npm run dist:win:tr` / `dist:win:en` (Windows, run on Windows), Android: `npm run build && npx cap sync android`, then Gradle `assembleRelease`.
 
 The signing key in `android/app/mql-sideload.keystore` exists only for sideloading from this private repository. For Google Play, create a separate upload key and supply it via the `MQL_KEYSTORE`, `MQL_STORE_PASSWORD`, `MQL_KEY_ALIAS` and `MQL_KEY_PASSWORD` environment variables (as repository secrets).
 

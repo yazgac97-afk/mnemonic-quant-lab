@@ -46,10 +46,8 @@ jobs:
           gh release view "v${VERSION}" -R "${{ github.repository }}" >/dev/null 2>&1 || \
           gh release create "v${VERSION}" -R "${{ github.repository }}" --draft --target "${{ github.sha }}" \
             --title "Mnemonic Quant Lab ${VERSION}" --notes-file - <<'NOTES'
-          Six packages: Turkish and English Android APKs, Turkish and English Windows installers (Setup), Turkish and English Windows portable EXEs.
-          Each edition opens in its own language; language can still be switched in Settings.
-          TR and EN have separate app IDs, so both can be installed side by side (each keeps its own progress).
-          Android: download the .apk on the phone, open it, allow "install unknown apps" if asked. Updates install over the previous version.
+          Five packages: one bilingual Android APK (English/Türkçe, chosen on first start and switchable any time in the menu or Settings), Turkish and English Windows installers (Setup), Turkish and English Windows portable EXEs.
+          Android: download the .apk on the phone, open it, allow "install unknown apps" if asked. It installs over the former Turkish edition (same app ID) and keeps its progress. The former "Quant Lab EN" app is a separate app: to move its progress, use Settings → Backup → export there and import in the new app, then uninstall it.
           Windows Setup: installs per user (no admin), adds Start-menu and desktop shortcuts, can be removed from Settings → Apps; uninstalling keeps your progress.
           Windows portable: single .exe, nothing installed. Both share the same progress on one PC.
           Windows builds are not code-signed, so SmartScreen may ask: "More info" → "Run anyway".
@@ -59,16 +57,6 @@ jobs:
     needs: prepare
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - lang: tr
-            label: TR
-            gradle: assembleTrRelease
-          - lang: en
-            label: EN
-            gradle: assembleEnRelease
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -78,8 +66,8 @@ jobs:
       - run: npm ci
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: 1
-      - name: Build web app (${{ matrix.label }} edition)
-        run: npm run build:${{ matrix.lang }}
+      - name: Build web app (bilingual — language chosen in the app)
+        run: npm run build
       - name: Copy web build into the Android project
         run: npx cap sync android
       - uses: actions/setup-java@v6
@@ -92,13 +80,13 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew ${{ matrix.gradle }} --no-daemon --stacktrace
+          ./gradlew assembleRelease --no-daemon --stacktrace
       - name: Name the APK
-        run: cp android/app/build/outputs/apk/${{ matrix.lang }}/release/app-${{ matrix.lang }}-release.apk "MnemonicQuantLab-${{ matrix.label }}-${VERSION}.apk"
+        run: cp android/app/build/outputs/apk/release/app-release.apk "MnemonicQuantLab-${VERSION}.apk"
       - name: Upload to the draft release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "v${VERSION}" MnemonicQuantLab-${{ matrix.label }}-*.apk --clobber -R "${{ github.repository }}"
+        run: gh release upload "v${VERSION}" MnemonicQuantLab-${VERSION}.apk --clobber -R "${{ github.repository }}"
 
   windows:
     needs: prepare
@@ -138,11 +126,11 @@ jobs:
     needs: [android, windows]
     runs-on: ubuntu-latest
     steps:
-      - name: Publish the release (only when all six packages built)
+      - name: Publish the release (only when all five packages built)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           n=$(gh release view "v${VERSION}" -R "${{ github.repository }}" --json assets --jq '.assets | length')
           echo "assets: $n"
-          test "$n" -ge 6
+          test "$n" -ge 5
           gh release edit "v${VERSION}" -R "${{ github.repository }}" --draft=false --latest

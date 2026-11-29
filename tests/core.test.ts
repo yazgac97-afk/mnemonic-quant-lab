@@ -118,3 +118,17 @@ describe('Language editions', async () => {
     expect(applyEdition(s, null)).toBe(s);
   });
 });
+
+describe('single bilingual build: first-run language', () => {
+  it('fresh state asks once; existing installs never see the picker', async () => {
+    const { defaultState, migrate } = await import('../src/core/store');
+    expect(defaultState().settings.langChosen).toBe(false);
+    const old = defaultState() as unknown as { settings: Record<string, unknown> };
+    delete old.settings.langChosen;
+    old.settings.lang = 'tr';
+    const m = migrate(old);
+    expect(m.settings.langChosen).toBe(true);
+    expect(m.settings.lang).toBe('tr');
+    expect(migrate({ ...defaultState(), settings: { ...defaultState().settings, langChosen: false } }).settings.langChosen).toBe(false);
+  });
+});

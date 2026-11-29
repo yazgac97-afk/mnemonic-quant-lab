@@ -29,19 +29,8 @@ android {
             keyPassword System.getenv("MQL_KEY_PASSWORD") ?: "mql-sideload"
         }
     }
-    // Two language editions. The web build (npm run build:tr / build:en) decides the
-    // starting language; the flavor decides app ID and launcher name so both can be installed.
-    flavorDimensions "lang"
-    productFlavors {
-        tr {
-            dimension "lang"
-            // Keeps the original ID, so the existing install updates in place.
-        }
-        en {
-            dimension "lang"
-            applicationIdSuffix ".en"
-        }
-    }
+    // One bilingual app (EN/TR switchable inside the app). Keeps the original application ID, so it
+    // installs over the former Turkish edition and keeps its progress.
     buildTypes {
         debug {
             signingConfig signingConfigs.sideload

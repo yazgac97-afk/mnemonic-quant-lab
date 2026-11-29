@@ -162,6 +162,8 @@ export default function App() {
   const f = filter.trim().toLocaleLowerCase(settings.lang);
   const matches = (n: NavEntry) => !f || `${n.label.en} ${n.label.tr} ${n.keywords ?? ''}`.toLocaleLowerCase(settings.lang).includes(f);
 
+  if (settings.langChosen === false) return <FirstRunLanguage current={settings.lang} />;
+
   return (
     <div className={`shell ${collapsed ? 'rail' : ''} ${focus ? 'focus-mode' : ''}`}>
       <aside className={`sidebar ${drawer ? 'open' : ''}`} aria-label="navigation">
@@ -296,5 +298,24 @@ export default function App() {
         </div>
       )}
     </div>
+  );
+}
+
+/** First launch of the bilingual build: pick the language once (changeable any time in the sidebar or Settings). */
+function FirstRunLanguage({ current }: { current: 'en' | 'tr' }) {
+  const pick = (l: 'en' | 'tr') => setState((s) => { s.settings.lang = l; s.settings.langChosen = true; }, { durable: true });
+  return (
+    <main className="first-run-lang" aria-labelledby="frl-h">
+      <div className="panel" style={{ maxWidth: 420, width: '100%', textAlign: 'center' }}>
+        <LogoSymbol size={44} />
+        <h1 id="frl-h" className="mt" style={{ fontSize: '1.35em' }}>Mnemonic Quant Lab</h1>
+        <p className="muted"><span lang="en">Choose your language</span> · <span lang="tr">Dilinizi seçin</span></p>
+        <div className="col gap-s mt">
+          <button className={`btn ${current === 'tr' ? 'primary' : ''}`} style={{ justifyContent: 'center', minHeight: 48 }} onClick={() => pick('tr')} autoFocus={current === 'tr'} lang="tr">Türkçe</button>
+          <button className={`btn ${current === 'en' ? 'primary' : ''}`} style={{ justifyContent: 'center', minHeight: 48 }} onClick={() => pick('en')} autoFocus={current === 'en'} lang="en">English</button>
+        </div>
+        <p className="small faint mt"><span lang="en">You can switch at any time in the menu or Settings.</span><br /><span lang="tr">Dili istediğiniz zaman menüden veya Ayarlar’dan değiştirebilirsiniz.</span></p>
+      </div>
+    </main>
   );
 }

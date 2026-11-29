@@ -61,7 +61,7 @@ export default function SettingsScreen({ sub }: ScreenProps) {
         <Row label={L('Explanation language', 'Açıklama dili')}>
           <select className="input" value={s.explainLang ?? ''} onChange={(e) => set('explainLang', (e.target.value || null) as S['explainLang'])}><option value="">{t(L('Same as interface', 'Arayüzle aynı'))}</option><option value="en">English</option><option value="tr">Türkçe</option></select>
         </Row>
-        <p className="small faint">{t(L('This build opened in its edition language once; switching here never requires reinstalling.', 'Bu sürüm bir kez kendi dilinde açıldı; burada değiştirmek yeniden kurulum gerektirmez.'))}</p>
+        <p className="small faint">{t(L('One app for both languages: switching here (or in the menu) applies instantly and keeps all progress.', 'İki dil için tek uygulama: burada (veya menüde) değiştirmek anında uygulanır ve tüm ilerleme korunur.'))}</p>
       </>
     ) },
     { id: 'appearance', label: L('Appearance', 'Görünüm'), keywords: 'theme tema dark light contrast amoled motion bid ask colour renk colorblind', render: () => (

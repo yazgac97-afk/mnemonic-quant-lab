@@ -87,6 +87,8 @@ export interface Settings {
   lang: Lang;
   /** Language edition whose default has already been applied (TR/EN builds). */
   editionApplied?: Lang;
+  /** false only on a fresh install of the bilingual build: the first screen asks for the language. */
+  langChosen?: boolean;
   /** v0.2 values 'dark'/'light' are migrated: 'dark' → 'obsidian'. */
   theme: ThemeId;
   fontScale: number;
@@ -209,6 +211,16 @@ export const EDITION_LANG: Lang | null = (() => {
   return v === 'tr' || v === 'en' ? v : null;
 })();
 
+/** Device language for a fresh install of the bilingual build: Turkish if the system is Turkish, else English. */
+export function deviceLang(): Lang {
+  try {
+    const ls = typeof navigator !== 'undefined' ? [...(navigator.languages ?? []), navigator.language] : [];
+    return ls.some((l) => /^tr\b/i.test(l ?? '')) ? 'tr' : 'en';
+  } catch {
+    return 'en';
+  }
+}
+
 export function applyEdition(s: AppState, edition: Lang | null = EDITION_LANG): AppState {
   if (!edition || s.settings.editionApplied === edition) return s;
   return { ...s, settings: { ...s.settings, lang: edition, editionApplied: edition } };
@@ -222,8 +234,9 @@ export function defaultState(): AppState {
     version: SCHEMA_VERSION,
     createdAt: Date.now(),
     settings: {
-      lang: EDITION_LANG ?? 'en',
+      lang: EDITION_LANG ?? deviceLang(),
       editionApplied: EDITION_LANG ?? undefined,
+      langChosen: EDITION_LANG != null,
       theme: 'obsidian',
       fontScale: 1,
       reduceMotion: false,
@@ -293,6 +306,8 @@ export function migrate(raw: unknown): AppState {
     settings: { ...base.settings, ...(s.settings ?? {}) },
     version: SCHEMA_VERSION,
   } as AppState;
+  // existing installs already have a language: never show the first-run language picker to them
+  if (s.settings && (s.settings as Partial<Settings>).langChosen === undefined) merged.settings.langChosen = true;
   // v1 → v2: introduced `records` and `aiLog`
   merged.records ??= {};
   merged.aiLog ??= [];
