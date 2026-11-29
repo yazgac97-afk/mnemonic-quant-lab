@@ -442,11 +442,11 @@ function Memorise({ stim, exposureS, lang, onDone }: { stim: Stim; exposureS: nu
           </div>
         )}
         {stim.kind === 'watch' && (
-          <table className="t" style={{ maxWidth: 420 }}>
+          <table className="t" style={{ width: '100%', maxWidth: 520 }}>
             <thead><tr><th>{t(L('Symbol', 'Sembol'))}</th><th className="num">{t(L('Last', 'Son'))}</th><th className="num">%</th></tr></thead>
             <tbody>
               {stim.quotes.map((q) => (
-                <tr key={q.symbol}><td className="mono">{q.symbol}</td><td className="num">{q.last.toFixed(2)}</td><td className={`num ${q.changePct >= 0 ? 'green' : 'red'}`}>{q.changePct >= 0 ? '+' : ''}{q.changePct.toFixed(2)}</td></tr>
+                <tr key={q.symbol}><td className="mono">{q.symbol}</td><td className="num">{q.last.toFixed(2)}</td><td className="num">{q.changePct >= 0 ? '+' : ''}{q.changePct.toFixed(2)}</td></tr>
               ))}
             </tbody>
           </table>

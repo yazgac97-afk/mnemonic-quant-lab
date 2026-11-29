@@ -118,12 +118,12 @@ export function MultiMaker({ onExit }: { onExit: () => void }) {
             <Stat k={t(L('Mark-to-market (last mids)', 'Piyasa değerli (son ortalar)'))} v={markMulti(s, lastMids).toFixed(2)} />
           </div>
           <div className="table-wrap mt">
-            <table className="t">
+            <table className="t" style={{ width: '100%' }}>
               <thead><tr><th>#</th>{c.instruments.map((ins) => <th key={ins.sym} className="num">{ins.sym}</th>)}</tr></thead>
               <tbody>
-                {s.signals.map((row, r) => <tr key={r} className={r === s.round ? 'cyan' : 'muted'}><td>{r + 1}</td>{row.map((x, i) => <td key={i} className="num">{x == null ? <span className="faint" title={t(L('signal missing', 'sinyal yok'))}>—</span> : x.toFixed(2)}</td>)}</tr>)}
+                {s.signals.map((row, r) => <tr key={r} className={r === s.round ? undefined : 'muted'} style={r === s.round ? { fontWeight: 600 } : undefined}><td>{r + 1}</td>{row.map((x, i) => <td key={i} className="num">{x == null ? <span className="faint" title={t(L('signal missing', 'sinyal yok'))}>—</span> : x.toFixed(2)}</td>)}</tr>)}
                 <tr><td className="tiny faint">{t(L('Inv', 'Env'))}</td>{s.inv.map((x, i) => <td key={i} className="num">{x > 0 ? '+' : ''}{x}</td>)}</tr>
-                {showBayes && <tr><td className="tiny faint">μ ± σ</td>{post.mean.map((m, i) => <td key={i} className="num cyan">{m.toFixed(2)} ± {Math.sqrt(post.cov[i][i]).toFixed(2)}</td>)}</tr>}
+                {showBayes && <tr><td className="tiny faint">μ ± σ</td>{post.mean.map((m, i) => <td key={i} className="num">{m.toFixed(2)} ± {Math.sqrt(post.cov[i][i]).toFixed(2)}</td>)}</tr>}
               </tbody>
             </table>
           </div>
@@ -134,9 +134,9 @@ export function MultiMaker({ onExit }: { onExit: () => void }) {
           <form className="col gap-s mt" onSubmit={(e) => { e.preventDefault(); submit(); }}>
             {c.instruments.map((ins, i) => (
               <div key={ins.sym} className="row gap-s wrap">
-                <strong className="mono" style={{ width: 22, color: COLORS[i] }}>{ins.sym}</strong>
-                <label className="field">{t(L('Bid', 'Alış'))}<input className="input mono bid" value={q[i].bid} onChange={(e) => setQ(q.map((x, j) => (j === i ? { ...x, bid: e.target.value } : x)))} inputMode="decimal" style={{ width: 100, color: 'var(--bid)' }} aria-label={`${ins.sym} bid`} /></label>
-                <label className="field">{t(L('Ask', 'Satış'))}<input className="input mono ask" value={q[i].ask} onChange={(e) => setQ(q.map((x, j) => (j === i ? { ...x, ask: e.target.value } : x)))} inputMode="decimal" style={{ width: 100, color: 'var(--ask)' }} aria-label={`${ins.sym} ask`} /></label>
+                <strong className="mono" style={{ width: 22 }}>{ins.sym}</strong>
+                <label className="field">{t(L('Bid', 'Alış'))}<input className="input mono bid" value={q[i].bid} onChange={(e) => setQ(q.map((x, j) => (j === i ? { ...x, bid: e.target.value } : x)))} inputMode="decimal" style={{ width: 100 }} aria-label={`${ins.sym} bid`} /></label>
+                <label className="field">{t(L('Ask', 'Satış'))}<input className="input mono ask" value={q[i].ask} onChange={(e) => setQ(q.map((x, j) => (j === i ? { ...x, ask: e.target.value } : x)))} inputMode="decimal" style={{ width: 100 }} aria-label={`${ins.sym} ask`} /></label>
                 <span className="row gap-s">{[-0.5, 0.5].map((d) => <button type="button" key={d} className="btn sm" onClick={() => setQ(q.map((x, j) => (j === i ? { bid: (parseFloat(x.bid) + d).toFixed(2), ask: (parseFloat(x.ask) + d).toFixed(2) } : x)))}>{d > 0 ? '+' : ''}{d}</button>)}</span>
               </div>
             ))}
@@ -144,9 +144,9 @@ export function MultiMaker({ onExit }: { onExit: () => void }) {
           </form>
           {err && <div className="small amber mt">{c.instruments[err.inst].sym}: {t(errText[err.err])}</div>}
           {s.logs.length > 0 && (
-            <table className="t mt">
+            <table className="t mt" style={{ width: '100%' }}>
               <thead><tr><th>#</th>{c.instruments.map((ins) => <th key={ins.sym}>{ins.sym}</th>)}</tr></thead>
-              <tbody>{s.logs.slice().reverse().map((l) => <tr key={l.round}><td>{l.round + 1}</td>{c.instruments.map((_, i) => <td key={i} className="small">{l.quotes[i].bid.toFixed(2)}/{l.quotes[i].ask.toFixed(2)} {l.fills.filter((f) => f.inst === i).map((f, j) => <span key={j} className={f.blocked ? 'faint' : ''} style={{ color: f.blocked ? undefined : f.side === 'buy' ? 'var(--bid)' : 'var(--ask)', marginLeft: 3 }}>{f.blocked ? '⊘' : f.side === 'buy' ? t(L('B', 'A')) : t(L('S', 'S'))}</span>)}</td>)}</tr>)}</tbody>
+              <tbody>{s.logs.slice().reverse().map((l) => <tr key={l.round}><td>{l.round + 1}</td>{c.instruments.map((_, i) => <td key={i} className="small">{l.quotes[i].bid.toFixed(2)}/{l.quotes[i].ask.toFixed(2)} {l.fills.filter((f) => f.inst === i).map((f, j) => <span key={j} className={f.blocked ? 'faint' : ''} style={{ marginLeft: 3 }}>{f.blocked ? '⊘' : f.side === 'buy' ? t(L('B', 'A')) : t(L('S', 'S'))}</span>)}</td>)}</tr>)}</tbody>
             </table>
           )}
         </div>

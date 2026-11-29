@@ -310,7 +310,7 @@ function RoundTable({ s, reveal = false }: { s: MMState; reveal?: boolean }) {
             <td>{l.round + 1}</td>
             <td className="num">{l.signal.toFixed(2)}</td>
             <td className="num">{l.bid.toFixed(2)} / {l.ask.toFixed(2)}</td>
-            <td className="small">{l.fills.length === 0 ? '—' : l.fills.map((f, i) => <span key={i} className={f.blocked ? 'faint' : f.side === 'buy' ? 'green' : 'red'} style={{ marginRight: 6 }}>{f.blocked ? '⊘' : f.side === 'buy' ? t(L('BOT', 'ALDI')) : t(L('SLD', 'SATTI'))}{reveal && f.informed ? '*' : ''}</span>)}</td>
+            <td className="small">{l.fills.length === 0 ? '—' : l.fills.map((f, i) => <span key={i} className={f.blocked ? 'faint' : undefined} style={{ marginRight: 6 }}>{f.blocked ? '⊘' : f.side === 'buy' ? t(L('BOT', 'ALDI')) : t(L('SLD', 'SATTI'))}{reveal && f.informed ? '*' : ''}</span>)}</td>
             <td className="num">{l.invAfter}</td>
             {reveal && <td className="num">{l.posteriorMean.toFixed(2)}</td>}
           </tr>

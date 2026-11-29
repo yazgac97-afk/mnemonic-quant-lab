@@ -1,6 +1,6 @@
 /** Visual building blocks of the v2 design: module header, rings, gauges, cards, order-book depth, portraits, radar. */
 import { useState, type CSSProperties, type ReactNode } from 'react';
-import { useT } from '../../i18n';
+import { L, useT } from '../../i18n';
 import { MODULES, type ModuleId } from '../modules';
 import { PORTRAIT_BY_ID } from '../../data/portraits';
 import type { OrderBook } from '../../engines/memory/memory';
@@ -103,35 +103,32 @@ export function PlayingCard({ card, w = 56, faceDown = false }: { card?: string;
   );
 }
 
-/** L2 order book with cumulative-depth bars. */
+/** L2 order book: one table, four separate columns (bid qty · bid · ask · ask qty), no colour fills. */
 export function DepthBook({ book, label }: { book: OrderBook; label?: ReactNode }) {
-  const maxSize = Math.max(...book.bids.map((b) => b.size), ...book.asks.map((a) => a.size));
+  const t = useT();
   const spread = +(book.asks[0].price - book.bids[0].price).toFixed(4);
   const mid = (book.asks[0].price + book.bids[0].price) / 2;
+  const rows = Math.max(book.bids.length, book.asks.length);
   return (
-    <div className="depth">
-      <div className="hdr"><span>{book.symbol}</span>{label}<span>tick {book.tick}</span></div>
-      <div className="row2">
-        <div className="bid">
-          {book.bids.map((b, i) => (
-            <div className="lvl-row" key={i}>
-              <div className="bar" style={{ width: `${(b.size / maxSize) * 100}%` }} />
-              <span className="sz">{b.size}</span>
-              <span className="px">{b.price.toFixed(2)}</span>
-            </div>
-          ))}
-        </div>
-        <div className="ask">
-          {book.asks.map((a, i) => (
-            <div className="lvl-row" key={i}>
-              <div className="bar" style={{ width: `${(a.size / maxSize) * 100}%` }} />
-              <span className="px">{a.price.toFixed(2)}</span>
-              <span className="sz">{a.size}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-      <div className="mid">mid {mid.toFixed(3)} · spread {spread}</div>
+    <div className="ob-card">
+      <div className="ob-head"><strong>{book.symbol}</strong>{label}<span>{t(L('tick', 'adım'))} {book.tick}</span></div>
+      <table className="ob-grid">
+        <thead><tr><th>{t(L('Qty', 'Adet'))}</th><th>{t(L('Bid', 'Alış'))}</th><th>{t(L('Ask', 'Satış'))}</th><th>{t(L('Qty', 'Adet'))}</th></tr></thead>
+        <tbody>
+          {Array.from({ length: rows }, (_, i) => {
+            const b = book.bids[i], a = book.asks[i];
+            return (
+              <tr key={i} className={i === 0 ? 'top' : undefined}>
+                <td className="qty">{b ? b.size : ''}</td>
+                <td className="px">{b ? b.price.toFixed(2) : ''}</td>
+                <td className="px">{a ? a.price.toFixed(2) : ''}</td>
+                <td className="qty">{a ? a.size : ''}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <div className="ob-foot">{t(L('mid', 'orta'))} {mid.toFixed(3)} · spread {spread}</div>
     </div>
   );
 }

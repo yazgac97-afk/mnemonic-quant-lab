@@ -23,7 +23,7 @@ export function Exhibit({ ex }: { ex: ExhibitData }) {
           <div key={k} className="ob">
             {b.name && <div className="ob-name">{b.name}{b.note ? <span className="faint"> · {t(b.note)}</span> : null}</div>}
             <table className="ob-table mono">
-              <thead><tr><th className="bid-txt">{t(L('Bid qty', 'Alış adet'))}</th><th className="bid-txt">{t(L('BID', 'ALIŞ'))}</th><th className="ask-txt">{t(L('ASK', 'SATIŞ'))}</th><th className="ask-txt">{t(L('Ask qty', 'Satış adet'))}</th></tr></thead>
+              <thead><tr><th className="bid-txt">{t(L('Qty', 'Adet'))}</th><th className="bid-txt">{t(L('Bid', 'Alış'))}</th><th className="ask-txt">{t(L('Ask', 'Satış'))}</th><th className="ask-txt">{t(L('Qty', 'Adet'))}</th></tr></thead>
               <tbody>{Array.from({ length: rows }, (_, i) => {
                 const bd = b.bids[i], ak = b.asks[i];
                 return (
