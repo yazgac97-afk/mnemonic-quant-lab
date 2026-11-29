@@ -50,3 +50,10 @@ numarasına çözülmediğini gösterir. PAO: 00–99 ve 6 haneli sahne kodlayı
 Ayarlar → Veri: seçmeli dışa aktarma, içe aktarma önizlemesi, birleştir veya değiştir, yükseltme öncesi
 anlık görüntüleri geri yükleme. Senkron v2 uçtan uca şifrelidir ve üzerine yazmak yerine birleştirir.
 Web sürümü güncelleme geldiğinde "Yeni bir sürüm indirildi — Şimdi yenile / Sonra" gösterir.
+
+## Windows'a kurulum
+`MnemonicQuantLab-TR-<sürüm>-Windows-Setup.exe` dosyasını indirip çalıştırın; isterseniz klasör seçin.
+Yalnızca sizin kullanıcınıza kurulur (yönetici izni gerekmez), Başlat menüsüne ve masaüstüne kısayol ekler,
+Ayarlar → Uygulamalar'dan kaldırılabilir. Kaldırmak ilerlemenizi silmez. Portable `.exe` kurulum
+gerektirmeden çalışmaya devam eder ve aynı ilerlemeyi kullanır. Paketler kod imzalı değildir: SmartScreen
+uyarısında "Ek bilgi" → "Yine de çalıştır" seçin.

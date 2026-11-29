@@ -56,4 +56,9 @@ all **succeeded**; release **v2.0.17** is published with four assets:
 The TR APK was downloaded and unpacked: it contains the CSP'd `index.html`, the new screen chunks
 (Calibration, ExecLab, MethodAcademy, Mistakes, ProbabilityGym, StochasticStudio), the update notice
 text, `webContentsDebuggingEnabled: false`, and `usesCleartextTraffic` in the binary manifest.
-**No APK was installed on a device and no EXE was launched on Windows.**
+Run #18 (commit `51a14bb`) added the Windows installers: all jobs **succeeded**, release **v2.0.18**
+is published with six assets — TR/EN APK (6 230 725 / 6 230 653 bytes), TR/EN portable EXE
+(120 727 211 / 120 726 799) and TR/EN Setup EXE (133 525 379 / 133 525 532). The TR Setup was downloaded:
+it is a Windows PE file with the Nullsoft (NSIS) installer signature and the product name
+"Mnemonic Quant Lab TR". Its Turkish installer texts sit inside the compressed NSIS data and were not inspected.
+**No APK was installed on a device and no EXE or Setup was launched on Windows.**

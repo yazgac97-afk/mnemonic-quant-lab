@@ -49,3 +49,10 @@ PAO: 00–99 with a 6-digit scene encoder. Major and PAO import/export CSV.
 Settings → Data: selective export, import preview, merge or replace, restore pre-upgrade snapshots.
 Sync v2 is end-to-end encrypted and merges instead of overwriting. The web version shows "A new version
 has been downloaded — Reload now / Later" when an update arrives.
+
+## Installing on Windows
+Download `MnemonicQuantLab-EN-<version>-Windows-Setup.exe` (or the TR one), run it, choose a folder if you
+like; it installs for your user only (no admin), adds Start-menu and desktop shortcuts and appears in
+Settings → Apps for removal. Uninstalling keeps your progress. The portable `.exe` still works without
+installing and uses the same progress. Builds are not code-signed: on the SmartScreen prompt choose
+"More info" → "Run anyway".
