@@ -101,7 +101,7 @@ function CustomCard() {
 }
 
 function CardFace({ text }: { text: string }) {
-  return isTex(text) ? <RichText text={`$${text}$`} /> : <RichText text={text} />;
+  return !text.includes('$') && isTex(text) ? <RichText text={`$${text}$`} /> : <span style={{ whiteSpace: 'pre-line', textAlign: 'left', display: 'inline-block' }}><RichText text={text} /></span>;
 }
 
 function ReviewSession({ onExit }: { onExit: () => void }) {

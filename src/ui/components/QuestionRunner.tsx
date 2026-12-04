@@ -20,6 +20,8 @@ import { Ring } from './visual';
 import { Flame, Heart, Pause, Play, BookmarkPlus, HelpCircle, X as XIcon } from 'lucide-react';
 import { activeNow, pauseClock, resumeClock } from '../../core/clock';
 import { addCard } from '../../core/cards';
+import { FocusChip } from './StrategyPanel';
+import { strategyKey } from '../../engines/strategies/keys';
 import { useSettings } from './useSettings';
 
 export type RunMode = 'unlimited' | 'sprint60' | 'five' | 'accuracy' | 'speed' | 'survival' | 'progressive' | 'ladder' | 'mixed' | 'desk' | 'fixed'
@@ -354,6 +356,7 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
           {(mode === 'progressive' || mode === 'survival') && !game20 && <Stat k={t(UI.level)} v={modeLevel} />}
           {game20 && game20.prefs.mode !== 'mixed' && <Stat k={t(UI.level)} v={`${g20Level}/20`} />}
         </div>
+        <FocusChip gameKey={strategyKey(module, game)} />
         <div className="stage-screen">
           {mode === 'desk' && <div className="tiny amber" style={{ marginBottom: 8 }}>{t(L('Client request', 'Müşteri talebi'))}</div>}
           {qLimit && !feedback && !paused && !helpOpen && <div className="qtimer" key={live.shownAt}><span style={{ animationDuration: `${qLimit}ms` }} /></div>}

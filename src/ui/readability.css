@@ -70,3 +70,15 @@ table.t td { padding: 8px 10px; }
 .opt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin-top: 10px; }
 .opt-grid .field { display: flex; flex-direction: column; gap: 4px; }
 .opt-grid select { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--panel); color: var(--text); font: inherit; }
+
+/* strategies */
+.strategy-panel summary { cursor: pointer; }
+.strategy-panel h4 { margin: 10px 0 4px; font-size: 0.95em; }
+.strategy { border: 1px solid var(--line-2); border-radius: 10px; overflow: hidden; }
+.strategy.focus { border-color: var(--accent); }
+.strategy-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; width: 100%; padding: 10px 12px; background: none; border: 0; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.strategy-body { padding: 4px 14px 14px; line-height: 1.6; }
+.strategy-body ol { margin: 0; padding-left: 20px; }
+.recs ul { margin: 0; padding-left: 18px; line-height: 1.6; }
+.focus-chip { border: 1px dashed var(--line-2); border-radius: 8px; padding: 6px 10px; margin: 6px 0; color: var(--text-2); }
+.strategy-row { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 10px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }

@@ -55,6 +55,7 @@ export const SCREENS: Record<Route, Lazy> = {
   execlab: lazy(() => import('./screens/ExecLab')),
   games: lazy(() => import('./screens/GameCenter')),
   performance: lazy(() => import('./screens/Performance')),
+  strategies: lazy(() => import('./screens/Strategies')),
 };
 
 /** A navigation entry: a route, optionally with a sub-route (e.g. academy/major). */
@@ -105,6 +106,7 @@ export const NAV_ENTRIES: NavEntry[] = [
   e('arena', 'trading', undefined, undefined, 'interview market making mock'),
   e('execlab', 'trading', undefined, undefined, 'order book lob limit market queue slippage execution twap vwap almgren chriss implementation shortfall'),
   e('performance', 'intel', undefined, undefined, 'performance reports daily weekly monthly weak points records progress rapor'),
+  e('strategies', 'intel', undefined, undefined, 'strategies methods techniques recommendations advanced strateji yöntem öneri teknik'),
   e('mistakes', 'intel', undefined, undefined, 'mistake notebook errors retry wrong answers hata defteri'),
   e('coach', 'intel', undefined, L('AI Professor', 'YZ Profesörü'), 'ai coach tutor claude'),
   e('srs', 'personal', undefined, undefined, 'spaced repetition flashcards'),

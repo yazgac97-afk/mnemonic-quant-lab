@@ -18,6 +18,7 @@ import { MultiStage } from './MultiStage';
 import { GameTutorial } from '../components/Tutorial';
 import { LineChart } from '../components/charts';
 import { fmtPct } from '../components/kit';
+import { StrategyPanel } from '../components/StrategyPanel';
 import { Play, GraduationCap, ChevronRight, Shuffle, Zap } from 'lucide-react';
 
 const CAT_CLASS: Record<string, string> = { math: 'cat-math', prob: 'cat-prob', trading: 'cat-trading', fin: 'cat-fin', memory: 'cat-memory' };
@@ -130,6 +131,7 @@ function GameIntro({ g }: { g: Game20 }) {
         </div>
       </details>
 
+      <StrategyPanel gameKey={g.id} gameName={g.name} open={!compact} />
       {tutOpen ? <GameTutorial g={g} onPractice={() => setRun('tutorial')} onStart={() => { setTutOpen(false); setRun('real'); }} onClose={() => setTutOpen(false)} />
         : <button className="btn sm" style={{ alignSelf: 'flex-start' }} onClick={() => setTutOpen(true)}><GraduationCap size={14} /> {t(L('Interactive tutorial', 'Etkileşimli öğretici'))}</button>}
 

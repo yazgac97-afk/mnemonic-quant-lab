@@ -1,0 +1,24 @@
+/** Display names for every strategy set, grouped for the Strategy Library. */
+import { L, type L as LT } from '../../i18n/core';
+
+export const STRATEGY_GROUPS: { title: LT; keys: [string, LT][] }[] = [
+  { title: L('Memory games', 'Hafıza oyunları'), keys: [
+    ['digit-span', L('Digit Span', 'Rakam Dizisi')], ['reverse-span', L('Reverse Digit Span', 'Ters Rakam Dizisi')], ['audio-digits', L('Auditory Recall', 'İşitsel Hatırlama')],
+    ['binary', L('Binary Number Memory', 'İkili Sayı Hafızası')], ['symbols', L('Symbol Recall', 'Sembol Hatırlama')], ['words-free', L('Word List Recall', 'Kelime Listesi')],
+    ['words-ordered', L('Ordered Word Recall', 'Sıralı Kelime')], ['delayed-words', L('Delayed Recall', 'Gecikmeli Hatırlama')], ['names-faces', L('Names & Faces', 'İsimler ve Yüzler')],
+    ['grid', L('Spatial Grid Memory', 'Mekânsal Izgara')], ['cards', L('Card Sequence Memory', 'Kart Dizisi')], ['major-decode', L('Major System Decoding', 'Major Sistemi Çözme')],
+    ['major-encode', L('Major System Encoding', 'Major Sistemi Kodlama')], ['formula-recall', L('Formula Reconstruction', 'Formül Yeniden Kurma')],
+    ['orderbook', L('Order Book Snapshot', 'Emir Defteri Anlık Görüntüsü')], ['watchlist', L('Financial Data Recall', 'Finansal Veri Hatırlama')],
+  ] },
+  { title: L('20-level games', '20 seviyeli oyunlar'), keys: [
+    ['g20:mm', L('Mental Mathematics', 'Zihinsel Matematik')], ['g20:mul', L('Multiplication', 'Çarpma')], ['g20:pct', L('Percentages', 'Yüzdeler')], ['g20:est', L('Estimation', 'Tahmin')],
+    ['g20:prob', L('Probability', 'Olasılık')], ['g20:fin', L('Financial Mathematics', 'Finansal Matematik')], ['g20:bidask', L('Bid / Ask', 'Alış / Satış')],
+  ] },
+  { title: L('Trading and interview games', 'Trading ve mülakat oyunları'), keys: [
+    ['mm-sim', L('Market-making simulator', 'Piyasa yapıcılık simülatörü')], ['mm-multi', L('Correlated instruments', 'Korelasyonlu enstrümanlar')], ['ci-market', L('Make me a market', 'Bana piyasa yap')],
+    ['mock', L('Mock interview', 'Deneme mülakatı')], ['stage:futures', L('Multi-stage: futures', 'Çok aşamalı: vadeli')], ['stage:dice', L('Multi-stage: dice game', 'Çok aşamalı: zar oyunu')], ['stage:fx', L('Multi-stage: FX forward', 'Çok aşamalı: FX forward')],
+  ] },
+  { title: L('Drill screens', 'Alıştırma ekranları'), keys: [['quickmath', L('Quick Math drills', 'Zihinsel Matematik alıştırmaları')], ['prob', L('Probability drills', 'Olasılık alıştırmaları')]] },
+];
+
+export const STRATEGY_GAME_NAME: Record<string, LT> = Object.fromEntries(STRATEGY_GROUPS.flatMap((g) => g.keys));

@@ -12,6 +12,8 @@ import { INFO_QUICKMATH } from '../gameInfos';
 import type { ScreenProps } from '../App';
 import { ModuleHeader } from '../components/visual';
 import { fmtPct } from '../components/kit';
+import { StrategyPanel } from '../components/StrategyPanel';
+import { STRATEGY_GAME_NAME } from '../../engines/strategies/names';
 import { Infinity as InfIcon, Timer, Hourglass, Crosshair, Zap, HeartPulse, TrendingUp, BarChart3, Shuffle, Briefcase, Plus, Scissors, Percent, Divide, Superscript, Landmark, Gauge, Rabbit, Clock, Scale, Target, BookOpen, Ruler, SlidersHorizontal, type LucideIcon } from 'lucide-react';
 
 const MODE_ICONS: Record<string, LucideIcon> = { unlimited: InfIcon, sprint60: Timer, five: Hourglass, accuracy: Crosshair, speed: Zap, survival: HeartPulse, progressive: TrendingUp, ladder: BarChart3, mixed: Shuffle, desk: Briefcase, micro15: Rabbit, sprint30: Gauge, sprint120: Clock, accuracy5: Crosshair, balance: Scale, marathon: Target, learn: BookOpen, estimate: Ruler, custom: SlidersHorizontal };
@@ -61,6 +63,7 @@ export default function QuickMath({ sub, go }: ScreenProps) {
         { k: t(L('Sprint best', 'Sprint rekoru')), v: sprintBest || '—' },
       ]} />
       <GameExplainer info={INFO_QUICKMATH} />
+      <StrategyPanel gameKey="quickmath" gameName={STRATEGY_GAME_NAME.quickmath} />
       <Games20Strip go={go as never} ids={['g20:mm', 'g20:mul', 'g20:pct', 'g20:est', 'g20:fin']} />
       <div className="panel">
         <div className="panel-head">

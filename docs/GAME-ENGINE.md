@@ -96,3 +96,16 @@ when mode or band changes. Memory games show the level's contents and a How to p
   to adaptive (earlier 'manual' prefs migrated once); Advanced Math has an automatic progressive mode.
 * Every game opens with "What is this game and how is it played?" (`GameExplainer`, `gameInfos.ts`,
   `MEM_WHY`): what it is and trains, goal, steps, scoring, levels/progression, tips.
+
+## Strategies and recommendations (2026-12-04)
+* `src/engines/strategies/`: 32 strategy sets × 3 (basic, intermediate, advanced) = 96 strategies — idea,
+  steps, example, pitfall, how to practise in the app; inline maths rendered with KaTeX.
+* Focus strategy per game (`state.strategy`): sessions are tagged with `extra.strategy` in `beginSession` /
+  `recordSession`, so the strategy's accuracy is compared with sessions without a focus. Mastery rule: ≥ 5
+  focused sessions at ≥ 85 %; marking mastered moves the focus to the next tier. Focusing adds the strategy's
+  card to Due Reviews (deck `strategies`).
+* Recommendations (`recommend`) come only from the player's own sessions: first steps, focus effect vs
+  baseline, mastery, accuracy band, 5-vs-5 trend, error position in sequences, order-book sizes vs prices and
+  bid vs ask, the level where accuracy drops, and days since the last session.
+* UI: panel on every game's start screen, focus reminder while playing, and the Strategy Library screen.
+  Tests: `tests/strategies.test.ts`.

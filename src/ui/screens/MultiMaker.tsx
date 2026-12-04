@@ -7,6 +7,8 @@ import { L, Lf, UI, useT } from '../../i18n';
 import { SimBanner, Stat } from '../components/kit';
 import { LineChart } from '../components/charts';
 import { AutoNext, GameExplainer } from '../components/GameExplainer';
+import { FocusChip, StrategyPanel } from '../components/StrategyPanel';
+import { STRATEGY_GAME_NAME } from '../../engines/strategies/names';
 import { INFO_MM_MULTI } from '../gameInfos';
 
 const GAME = 'mm-multi';
@@ -125,6 +127,8 @@ export function MultiMaker({ onExit }: { onExit: () => void }) {
           </select>
         </div>
         <GameExplainer info={INFO_MM_MULTI} open={s.logs.length === 0} />
+        <StrategyPanel gameKey="mm-multi" gameName={STRATEGY_GAME_NAME['mm-multi']} open={s.logs.length === 0} />
+        <FocusChip gameKey="mm-multi" />
         <ul className="small muted">{mmMultiLevel(lv).changes.map((x, i) => <li key={i}>{t(x)}</li>)}</ul>
         <p className="small muted mt">{t(L('All instruments load on one hidden factor F. A signal on one instrument is information about the others: move a quote by β × the factor surprise even when its own signal is missing. Inventory in correlated instruments offsets: the factor exposure is Σ β·inventory.', 'Tüm enstrümanlar tek bir gizli F faktörüne bağlı. Bir enstrümandaki sinyal diğerleri hakkında da bilgidir: kendi sinyali yokken bile kotayı β × faktör sürprizi kadar kaydırın. Korelasyonlu enstrümanlardaki envanter birbirini dengeler: faktör pozisyonu Σ β·envanter.'))}</p>
       </div>

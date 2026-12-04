@@ -1,3 +1,4 @@
+import { strategyKey } from '../engines/strategies/keys';
 /**
  * Persistent application state. Single versioned JSON document in localStorage
  * (works offline on web, Electron and Capacitor WebView). Export/import produce the
@@ -193,6 +194,8 @@ export interface AppState {
   forecasts: ForecastRecord[];
   /** per-game difficulty mode, level, range, timer and tutorial state (20-level games) */
   gamePrefs: Record<string, import('./difficulty').GamePrefs>;
+  /** strategy learning per game key: current focus and per-strategy status */
+  strategy: Record<string, { focus?: string; status?: Record<string, 'learning' | 'mastered'> }>;
   notes: { id: string; t: number; title: string; body: string; tags: string[] }[];
   /** Optional 000–999 Major dictionary and multiple candidates per number. */
   majorDict3: Record<string, string>;
@@ -287,6 +290,7 @@ export function defaultState(): AppState {
     lessonsDone: [],
     mistakes: [],
     gamePrefs: {},
+    strategy: {},
     forecasts: [],
     notes: [],
     majorDict3: {},
@@ -322,6 +326,7 @@ export function migrate(raw: unknown): AppState {
   merged.majorDict3 ??= {};
   merged.majorAlt ??= {};
   merged.gamePrefs ??= {};
+  merged.strategy ??= {};
   // 2026-11-29: games progress automatically by default — earlier 'manual' 20-level prefs become adaptive once
   if (!(merged.settings as Settings & { autoProgress1?: boolean }).autoProgress1) {
     for (const [k, v] of Object.entries(merged.gamePrefs)) if (k.startsWith('g20:') && v?.mode === 'manual') merged.gamePrefs[k] = { ...v, mode: 'adaptive' };
@@ -400,6 +405,7 @@ export function setState(fn: (s: AppState) => AppState | void, opts?: { durable?
 /** Start a session record that is saved immediately and updated after every answer. */
 export function beginSession(rec: Omit<SessionRecord, 'id' | 'items' | 'score' | 'durationMs' | 'status'> & { id?: string }): string {
   const id = rec.id ?? uid();
+  rec = withStrategy(rec);
   setState((s) => { if (!s.sessions.some((x) => x.id === id)) s.sessions.push({ ...rec, id, items: [], score: 0, durationMs: 0, status: 'active' }); }, { durable: true });
   return id;
 }
@@ -457,8 +463,15 @@ export function uid(): string {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 }
 
+/** Sessions remember which strategy was in focus, so its effect can be measured later. */
+function withStrategy<T extends { module: Module; game: string; extra?: Record<string, number | string> }>(rec: T): T {
+  const k = strategyKey(rec.module, rec.game);
+  const f = k ? state.strategy?.[k]?.focus : undefined;
+  return f ? { ...rec, extra: { ...(rec.extra ?? {}), strategy: f } } : rec;
+}
+
 export function recordSession(rec: Omit<SessionRecord, 'id'>): SessionRecord {
-  const full = { ...rec, id: uid() };
+  const full = { ...withStrategy(rec), id: uid() };
   setState((s) => {
     s.sessions.push(full);
     const key = `${rec.module}:${rec.game}${rec.mode ? ':' + rec.mode : ''}`;

@@ -66,6 +66,7 @@ import { memAt, MEM20, orderedTarget, type SeqOrder } from '../../engines/memory
 import { MEM_GUIDES, MEM_WHY, SCORING } from '../../engines/memory/guides';
 import { MEM_OPTIONS, effectiveParams, hasCustom, levelDiff, nextMemLevel, type MemCustom, type OptValue } from '../../engines/memory/options';
 import { MemoryTutorial } from '../components/Tutorial';
+import { FocusChip, StrategyPanel } from '../components/StrategyPanel';
 import { levelLabel } from '../../core/difficulty';
 
 type Stim =
@@ -320,9 +321,11 @@ function GameRunner({ def, onExit, initialLevel }: { def: GameDef; onExit: () =>
       </div>
 
       {levelNote && phase !== 'result' && <div className="level-note small" role="status">{t(levelNote)}</div>}
+      {phase !== 'setup' && phase !== 'result' && <FocusChip gameKey={def.id} />}
       {phase === 'setup' && (
         <div className="panel">
           <MemGuide id={def.id} level={level} />
+          <StrategyPanel gameKey={def.id} gameName={def.name} />
           <div className="row mt" style={{ gap: 22 }}>
             <label className="field">
               {t(UI.difficulty)} ({t(UI.level)} 1–20)

@@ -15,6 +15,8 @@ import { useAppState } from '../../core/store';
 import { MultiMaker } from './MultiMaker';
 import { AutoNext, GameExplainer } from '../components/GameExplainer';
 import { INFO_CI, INFO_MM, INFO_MOCK } from '../gameInfos';
+import { FocusChip, StrategyPanel } from '../components/StrategyPanel';
+import { STRATEGY_GAME_NAME } from '../../engines/strategies/names';
 import { CandlestickChart, Timer, Dices, Target, GraduationCap, LineChart as LineIco, Globe2, FlaskRound, type LucideIcon } from 'lucide-react';
 
 const TRACK_ICONS: Record<string, LucideIcon> = { junior: GraduationCap, quant: Dices, mm: CandlestickChart, deriv: LineIco, macro: Globe2, research: FlaskRound };
@@ -262,6 +264,8 @@ function MarketMaker({ preset, onExit }: { preset: keyof typeof MM_PRESETS; onEx
             {lvSel && <span className="faint">{mmLevel(lvSel).changes.map((c) => t(c)).join(' · ')}</span>}
           </div>
         <GameExplainer info={INFO_MM} open={s.logs.length === 0} />
+        <StrategyPanel gameKey="mm-sim" gameName={STRATEGY_GAME_NAME['mm-sim']} open={s.logs.length === 0} />
+        <FocusChip gameKey="mm-sim" />
         <p className="small muted mt">
           {t(Lf('A hidden value V was drawn from N({0}, {1}²). Each round you see a new signal = V + noise (σ = {2}). Quote a market; informed traders (≈{3}% of arrivals) know V closely. Inventory limit ±{4}, fee {5}/lot, spread {6}–{7}.', 'Gizli değer V, N({0}, {1}²)’den çekildi. Her tur yeni bir sinyal = V + gürültü (σ = {2}) görürsünüz. Piyasa kote edin; bilgili traderlar (gelişlerin ≈%{3}’i) V’yi yakından bilir. Envanter limiti ±{4}, lot başı komisyon {5}, spread {6}–{7}.', s.config.priorMean, s.config.priorSd, s.config.signalSd, Math.round(s.config.informedProb * 100), s.config.invLimit, s.config.feePerLot, s.config.minSpread, s.config.maxSpread))}
         </p>
@@ -360,6 +364,8 @@ function CiGame({ onExit }: { onExit: () => void }) {
     <div className="panel fade-in">
       <div className="row between"><div className="row"><button className="btn sm ghost" onClick={onExit}>← {t(UI.back)}</button><h2>{t(L('Make me a market', 'Bana piyasa yap'))}</h2></div><span className="small faint">{t(L('Target: ~90% of markets contain the truth', 'Hedef: piyasaların ~%90’ı gerçeği içersin'))}</span></div>
       <GameExplainer info={INFO_CI} open={hist.length === 0} />
+      <StrategyPanel gameKey="ci-market" gameName={STRATEGY_GAME_NAME['ci-market']} open={hist.length === 0} />
+      <FocusChip gameKey="ci-market" />
       <div className="stage">
         <div className="hud"><Stat k={t(L('Markets', 'Piyasalar'))} v={hist.length} /><Stat k={t(L('Hit rate', 'İsabet oranı'))} v={Number.isFinite(hitRate) ? `${Math.round(hitRate * 100)}%` : '—'} tone={hitRate >= 0.8 ? 'green' : 'amber'} /><Stat k={t(UI.score)} v={hist.reduce((s, h) => s + h.score, 0)} /></div>
         <div className="prompt">{t(item.prompt)}</div>
@@ -388,6 +394,7 @@ function MockInterview({ mode, onExit }: { mode: (typeof INTERVIEW_MODES)[number
       <div className="panel fade-in">
         <div className="row"><button className="btn sm ghost" onClick={onExit}>← {t(UI.back)}</button><h2>{t(L('Mock interview', 'Deneme mülakatı'))} · {t(mode.name)}</h2></div>
         <GameExplainer info={INFO_MOCK} />
+<StrategyPanel gameKey="mock" gameName={STRATEGY_GAME_NAME.mock} />
         <p className="muted mt">{t(L('Ten questions at interview level, 10-minute clock. Think aloud on paper; type only the final answer. At the end you get a deterministic evaluation, and — if the AI backend is configured — a written debrief from the AI interviewer.', 'Mülakat seviyesinde on soru, 10 dakikalık saat. Kâğıt üzerinde sesli düşünün; yalnızca son cevabı yazın. Sonunda deterministik bir değerlendirme ve — YZ arka ucu yapılandırılmışsa — YZ mülakatçıdan yazılı bir değerlendirme alırsınız.'))}</p>
         <button className="btn primary mt" onClick={() => setStarted(true)}>{t(UI.start)}</button>
       </div>

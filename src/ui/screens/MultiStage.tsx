@@ -8,6 +8,8 @@ import { Exhibit } from '../components/Exhibit';
 import { L, Lf, useLang, useT } from '../../i18n';
 import { levelLabel } from '../../core/difficulty';
 import { AutoNext, GameExplainer } from '../components/GameExplainer';
+import { FocusChip, StrategyPanel } from '../components/StrategyPanel';
+import { STRATEGY_GAME_NAME } from '../../engines/strategies/names';
 import { INFO_STAGES, INFO_STAGES_AUTO } from '../gameInfos';
 
 const TITLES: Record<ChallengeKind, L> = { futures: L('Multi-stage challenge — futures transaction', 'Çok aşamalı görev — vadeli işlem'), dice: L('Interview with follow-ups — dice game', 'Takip sorulu mülakat — zar oyunu'), fx: L('Interview with follow-ups — FX forward', 'Takip sorulu mülakat — döviz vadeli') };
@@ -52,6 +54,8 @@ export function MultiStage({ level: startLevel, onExit, kind = 'futures' }: { le
     <div className="panel fade-in cat-fin cat-accent">
       <div className="row between wrap gap-s"><strong>{t(TITLES[kind])}</strong><span className="tag">{t(levelLabel(level))}</span><button className="btn sm ghost" onClick={onExit}>{t(L('Back', 'Geri'))}</button></div>
       <GameExplainer info={{ ...INFO_STAGES, levels: [INFO_STAGES_AUTO] }} open={i === 0 && !note} />
+      <StrategyPanel gameKey={ch.id} gameName={STRATEGY_GAME_NAME[ch.id] ?? L('Multi-stage challenge', 'Çok aşamalı görev')} open={i === 0 && !note} />
+      <FocusChip gameKey={ch.id} />
       {note && <div className="level-note small mt" role="status">{t(note)}</div>}
       <p className="small mt">{t(ch.scenario)}</p>
       <Exhibit ex={ch.exhibit} />

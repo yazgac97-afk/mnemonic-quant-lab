@@ -11,6 +11,8 @@ import { INFO_PROB } from '../gameInfos';
 import type { ScreenProps } from '../App';
 import { ModuleHeader } from '../components/visual';
 import { MODE_INFO, QuestionRunner, type RunMode } from '../components/QuestionRunner';
+import { StrategyPanel } from '../components/StrategyPanel';
+import { STRATEGY_GAME_NAME } from '../../engines/strategies/names';
 import { fmtPct } from '../components/kit';
 
 const GENS = [...ARENA_GENERATORS.filter((g) => g.category === 'probability'), ...PROB_GENERATORS];
@@ -35,6 +37,7 @@ export default function ProbabilityGym({ sub, go }: ScreenProps) {
         { k: t(L('Families', 'Aileler')), v: GENS.length },
       ]} />
       <GameExplainer info={INFO_PROB} />
+      <StrategyPanel gameKey="prob" gameName={STRATEGY_GAME_NAME.prob} />
       <Games20Strip go={go as never} ids={['g20:prob', 'g20:bidask']} />
       <div className="panel">
         <div className="panel-head"><h2>{t(L('Mode', 'Mod'))}</h2><span className="small faint">{t(L('Answers are exact fractions; a decimal within ±0.0005 is also accepted.', 'Cevaplar kesin kesirlerdir; ±0,0005 içindeki ondalık da kabul edilir.'))}</span></div>
