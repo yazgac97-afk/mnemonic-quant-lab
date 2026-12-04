@@ -56,6 +56,7 @@ export const SCREENS: Record<Route, Lazy> = {
   games: lazy(() => import('./screens/GameCenter')),
   performance: lazy(() => import('./screens/Performance')),
   strategies: lazy(() => import('./screens/Strategies')),
+  tmtests: lazy(() => import('./screens/TradingMath')),
 };
 
 /** A navigation entry: a route, optionally with a sub-route (e.g. academy/major). */
@@ -87,6 +88,7 @@ export const NAV_ENTRIES: NavEntry[] = [
   e('academy', 'memory', 'major', L('Major System', 'Major Sistemi'), 'phonetic dictionary decoder'),
   e('academy', 'memory', 'pao', L('PAO', 'PAO'), 'person action object'),
   e('math', 'math', undefined, L('Mental Math', 'Zihinsel Matematik'), 'quick math sprint arithmetic shortcuts'),
+  e('tmtests', 'math', undefined, undefined, 'trading math test optiver flow traders akuna sig maven peak6 da vinci all options blackedge eclipse zetamac tradermath 80 in 8 sprint digit 2x2 3x3 multiplication division addition subtraction çarpma bölme toplama çıkarma'),
   e('games', 'math', undefined, undefined, 'games 20 levels difficulty tutorial multiplication percentages estimation probability bid ask oyun seviye'),
   e('methods', 'math', undefined, undefined, 'method shortcut technique trick yöntem kısayol'),
   e('advmath', 'math', undefined, undefined, 'calculus linear algebra bayes stochastic'),

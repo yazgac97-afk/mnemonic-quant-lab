@@ -84,3 +84,18 @@ export const INFO_PROB: GameInfo = {
   scoring: [L('Accuracy and time per question; wrong answers go to the error notebook.', 'Soru başına doğruluk ve süre; yanlış cevaplar hata defterine gider.')],
   levels: [L('Your level per drill (1–20) follows you automatically: correct answers within the target time raise it a little, wrong answers lower it a little.', 'Alıştırma başına seviyeniz (1–20) sizi otomatik izler: hedef süre içinde doğru cevaplar biraz yükseltir, yanlışlar biraz düşürür.')],
 };
+
+export const INFO_TM: GameInfo = {
+  what: L('Mental-maths tests in the formats trading firms are reported to use in their online assessments (Optiver, Flow Traders, Akuna, All Options, Maven, PEAK6, Da Vinci, SIG, BlackEdge, Eclipse), plus a classic speed sprint and digit-format tests (2×1, 2×2, 3×2, 3×3, +, −, ×, ÷). Every question is generated fresh with an exact answer, so the question set is practically unlimited. Formats come from preparation sites and candidate reports — firms do not publish their tests, and real versions change.', 'Trading firmalarının online değerlendirmelerinde kullandığı bildirilen formatlarda zihinden matematik testleri (Optiver, Flow Traders, Akuna, All Options, Maven, PEAK6, Da Vinci, SIG, BlackEdge, Eclipse), ayrıca klasik hız sprinti ve basamak formatı testleri (2×1, 2×2, 3×2, 3×3, +, −, ×, ÷). Her soru kesin cevaplı olarak yeniden üretilir; soru havuzu pratikte sınırsızdır. Formatlar hazırlık sitelerinden ve aday raporlarından gelir — firmalar testlerini yayımlamaz ve gerçek sürümler değişebilir.'),
+  goal: L('Maximise the net score: correct answers minus the penalty for wrong ones, within the time.', 'Net puanı en yükseğe çıkarın: süre içinde doğrular eksi yanlışların cezası.'),
+  steps: [
+    L('Pick a firm test, a targeted practice drill, a sprint or a digit format.', 'Bir firma testi, hedefli pratik alıştırması, sprint veya basamak formatı seçin.'),
+    L('Typed questions: type and press Enter (in sprints the answer is accepted the moment it is right). Multiple choice: tap an option or press 1–4.', 'Yazılı sorular: yazıp Enter’a basın (sprintlerde doğru yazdığınız anda kabul edilir). Çoktan seçmeli: seçeneğe dokunun veya 1–4’e basın.'),
+    L('Answers are not shown during the test; the full review comes at the end.', 'Cevaplar test sırasında gösterilmez; tam inceleme sonda gelir.'),
+  ],
+  scoring: [
+    L('Each test shows its scoring (for example +1 / −2). Skipped questions score 0 where skipping is allowed.', 'Her test kendi puanlamasını gösterir (örneğin +1 / −2). Atlamaya izin verilen testlerde atlanan soru 0 puandır.'),
+    L('Results: net score, right / wrong / skipped, accuracy, questions per minute, personal best and a breakdown by question type.', 'Sonuçlar: net puan, doğru / yanlış / atlanan, doğruluk, dakikadaki soru, kişisel rekor ve soru türüne göre döküm.'),
+  ],
+  levels: [L('After each test the two weakest question types are offered as a focused drill.', 'Her testten sonra en zayıf iki soru türü odaklı alıştırma olarak önerilir.')],
+};

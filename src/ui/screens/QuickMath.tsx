@@ -64,6 +64,15 @@ export default function QuickMath({ sub, go }: ScreenProps) {
       ]} />
       <GameExplainer info={INFO_QUICKMATH} />
       <StrategyPanel gameKey="quickmath" gameName={STRATEGY_GAME_NAME.quickmath} />
+      <button className="list-item" onClick={() => go('tmtests')}>
+        <div className="tile">
+          <div className="tile-ico"><Timer size={18} /></div>
+          <div className="body">
+            <strong>{t(L('Trading math tests — firm formats, sprints, 2×2 / 3×3 digit formats', 'Trading matematik testleri — firma formatları, sprintler, 2×2 / 3×3 basamak formatları'))}</strong>
+            <div className="small muted">{t(L('Optiver 80 in 8, Flow Traders 60 in 6, Akuna, All Options, Maven, PEAK6, Da Vinci, SIG, BlackEdge, Eclipse (reported formats)', 'Optiver 80’de 8, Flow Traders 60’ta 6, Akuna, All Options, Maven, PEAK6, Da Vinci, SIG, BlackEdge, Eclipse (bildirilen formatlar)'))}</div>
+          </div>
+        </div>
+      </button>
       <Games20Strip go={go as never} ids={['g20:mm', 'g20:mul', 'g20:pct', 'g20:est', 'g20:fin']} />
       <div className="panel">
         <div className="panel-head">

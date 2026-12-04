@@ -1,12 +1,12 @@
 /** Visual identity per module: icon, accent colour and tagline. */
 import {
-  LayoutDashboard, GraduationCap, Brain, Calculator, Sigma, Library, Swords, FlaskConical, Sparkles, Repeat2, Activity, Lightbulb, Settings2, Percent, ArrowLeftRight, CandlestickChart, Layers, Spline, Waves, Landmark, ShieldAlert, NotebookPen, Dices, BookOpenCheck, Gauge, Waypoints, ListOrdered, Gamepad2, type LucideIcon,
+  LayoutDashboard, GraduationCap, Brain, Calculator, Sigma, Library, Swords, FlaskConical, Sparkles, Repeat2, Activity, Lightbulb, Settings2, Percent, ArrowLeftRight, CandlestickChart, Layers, Spline, Waves, Landmark, ShieldAlert, NotebookPen, Dices, BookOpenCheck, Gauge, Waypoints, ListOrdered, Gamepad2, Timer, type LucideIcon,
 } from 'lucide-react';
 import { L } from '../i18n/core';
 
 export type ModuleId = 'dashboard' | 'academy' | 'memory' | 'math' | 'advmath' | 'vault' | 'arena' | 'lab' | 'coach' | 'srs' | 'analytics' | 'settings'
   | 'annual' | 'fxcarry' | 'futures' | 'indexlab' | 'options' | 'vol' | 'fixed' | 'risk'
-  | 'mistakes' | 'probgym' | 'methods' | 'calibration' | 'stoch' | 'execlab' | 'games' | 'performance' | 'strategies';
+  | 'mistakes' | 'probgym' | 'methods' | 'calibration' | 'stoch' | 'execlab' | 'games' | 'performance' | 'strategies' | 'tmtests';
 
 export interface ModuleIdentity {
   icon: LucideIcon;
@@ -42,6 +42,7 @@ export const MODULES: Record<ModuleId, ModuleIdentity> = {
   execlab: { icon: ListOrdered, accent: '#6fd0c0', label: L('Order Book & Execution Lab', 'Emir Defteri ve İcra Laboratuvarı'), short: L('Execution', 'İcra'), tagline: L('Price-time matching, queue position, slippage and optimal liquidation — simulated', 'Fiyat-zaman eşleşmesi, kuyruk sırası, kayma ve optimal tasfiye — simüle') },
   games: { icon: Gamepad2, accent: '#e2b65e', label: L('Game Center', 'Oyun Merkezi'), short: L('Games', 'Oyunlar'), tagline: L('Twenty genuine difficulty levels per game, with introductions, worked examples and your progress', 'Oyun başına yirmi gerçek zorluk seviyesi; tanıtım, çözümlü örnek ve ilerlemenizle') },
   performance: { icon: Activity, accent: '#6295f5', label: L('Performance Center', 'Performans Merkezi'), short: L('Performance', 'Performans'), tagline: L('Categories, weak points, speed vs accuracy and reports — from your own history', 'Kategoriler, zayıf noktalar, hız-doğruluk ve raporlar — kendi geçmişinizden') },
+  tmtests: { icon: Timer, accent: '#f0a35e', label: L('Trading Math Tests', 'Trading Matematik Testleri'), short: L('Math tests', 'Mat. testleri'), tagline: L('Firm-format mental-math tests (Optiver, Flow Traders, SIG…), speed sprints and digit formats', 'Firma formatlı zihinden matematik testleri (Optiver, Flow Traders, SIG…), hız sprintleri ve basamak formatları') },
   strategies: { icon: Lightbulb, accent: '#d9b44a', label: L('Strategy Library', 'Strateji Kütüphanesi'), short: L('Strategies', 'Stratejiler'), tagline: L('Methods for every game from basic to advanced, your focus strategy and personal recommendations', 'Her oyun için temelden ileriye yöntemler, odak stratejiniz ve kişisel öneriler') },
   mistakes: { icon: NotebookPen, accent: '#f2b36b', label: L('Mistake Notebook', 'Hata Defteri'), short: L('Mistakes', 'Hatalar'), tagline: L('Every miss, why it may have happened, and the exact question to retry', 'Her hata, olası nedeni ve tekrar denenecek aynı soru') },
   risk: { icon: ShieldAlert, accent: '#ef8a73', label: L('Portfolio & Risk', 'Portföy ve Risk'), short: L('Risk', 'Risk'), tagline: L('Covariance checks, VaR/ES, Kelly, performance and stress', 'Kovaryans kontrolleri, RMD/BK, Kelly, performans ve stres') },
