@@ -1,6 +1,7 @@
 /** "What is this game?" panel shown at the start of a game, and the automatic next-round countdown. */
 import { useEffect, useState } from 'react';
 import { L, Lf, useT, type L as LT } from '../../i18n';
+import { RichText } from './kit';
 
 export interface GameInfo {
   what: LT;
@@ -20,15 +21,15 @@ export function GameExplainer({ info, open = true }: { info: GameInfo; open?: bo
       <div className="grid g2">
         <div>
           <h4>{t(L('Goal', 'Amaç'))}</h4>
-          <p className="small">{t(info.goal)}</p>
+          <p className="small"><RichText text={t(info.goal)} /></p>
           <h4>{t(L('Step by step', 'Adım adım'))}</h4>
-          <ol className="small" style={{ margin: 0, paddingLeft: 18 }}>{info.steps.map((x, i) => <li key={i}>{t(x)}</li>)}</ol>
+          <ol className="small" style={{ margin: 0, paddingLeft: 18 }}>{info.steps.map((x, i) => <li key={i}><RichText text={t(x)} /></li>)}</ol>
         </div>
         <div>
           <h4>{t(L('Scoring', 'Puanlama'))}</h4>
-          <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>{info.scoring.map((x, i) => <li key={i}>{t(x)}</li>)}</ul>
-          {info.levels && <><h4>{t(L('Levels and automatic progression', 'Seviyeler ve otomatik ilerleme'))}</h4><ul className="small" style={{ margin: 0, paddingLeft: 18 }}>{info.levels.map((x, i) => <li key={i}>{t(x)}</li>)}</ul></>}
-          {info.tips && <><h4>{t(L('Tips', 'İpuçları'))}</h4><ul className="small" style={{ margin: 0, paddingLeft: 18 }}>{info.tips.map((x, i) => <li key={i}>{t(x)}</li>)}</ul></>}
+          <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>{info.scoring.map((x, i) => <li key={i}><RichText text={t(x)} /></li>)}</ul>
+          {info.levels && <><h4>{t(L('Levels and automatic progression', 'Seviyeler ve otomatik ilerleme'))}</h4><ul className="small" style={{ margin: 0, paddingLeft: 18 }}>{info.levels.map((x, i) => <li key={i}><RichText text={t(x)} /></li>)}</ul></>}
+          {info.tips && <><h4>{t(L('Tips', 'İpuçları'))}</h4><ul className="small" style={{ margin: 0, paddingLeft: 18 }}>{info.tips.map((x, i) => <li key={i}><RichText text={t(x)} /></li>)}</ul></>}
         </div>
       </div>
     </details>

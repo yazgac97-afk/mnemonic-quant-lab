@@ -18,6 +18,7 @@ export const STRATEGY_GROUPS: { title: LT; keys: [string, LT][] }[] = [
     ['mm-sim', L('Market-making simulator', 'Piyasa yapıcılık simülatörü')], ['mm-multi', L('Correlated instruments', 'Korelasyonlu enstrümanlar')], ['ci-market', L('Make me a market', 'Bana piyasa yap')],
     ['mock', L('Mock interview', 'Deneme mülakatı')], ['stage:futures', L('Multi-stage: futures', 'Çok aşamalı: vadeli')], ['stage:dice', L('Multi-stage: dice game', 'Çok aşamalı: zar oyunu')], ['stage:fx', L('Multi-stage: FX forward', 'Çok aşamalı: FX forward')],
   ] },
+  { title: L('Trading Floor', 'Trading Masası'), keys: [['floor-reveal', L('Hidden-information market', 'Gizli bilgi piyasası')], ['floor-table', L('Card table vs bots', 'Botlara karşı kart masası')], ['floor-live', L('Live total market', 'Canlı toplam piyasası')], ['floor-kelly', L('Kelly betting', 'Kelly bahisleri')], ['floor-nextcard', L('Next card', 'Sonraki kart')], ['floor-etf', L('ETF arbitrage', 'ETF arbitrajı')], ['floor-rank3', L('Rank three outcomes', 'Üç sonucu sırala')], ['floor-seq', L('Number sequences', 'Sayı dizileri')]] },
   { title: L('Drill screens', 'Alıştırma ekranları'), keys: [['quickmath', L('Quick Math drills', 'Zihinsel Matematik alıştırmaları')], ['prob', L('Probability drills', 'Olasılık alıştırmaları')], ['tm', L('Trading math tests', 'Trading matematik testleri')]] },
 ];
 

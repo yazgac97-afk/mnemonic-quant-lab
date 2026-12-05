@@ -32,7 +32,7 @@ export const INTERVIEW_MODES: { id: string; name: L; desc: L; gens: string[]; mm
   { id: 'research', name: L('Advanced Quant Research', 'İleri Kantitatif Araştırma'), desc: L('Optimal stopping, Bayes, logs, sequences.', 'Optimal durma, Bayes, logaritma, diziler.'), gens: ['evGames', 'bayes', 'logs', 'sequences', 'roots', 'combinatorics', 'cards'], mm: 'marketMaker', level: 8 },
 ];
 
-export default function Arena(_: ScreenProps) {
+export default function Arena({ go }: ScreenProps) {
   const t = useT();
   const [view, setView] = useState<View>('home');
   const [im, setIm] = useState(INTERVIEW_MODES[1]);
@@ -82,6 +82,11 @@ export default function Arena(_: ScreenProps) {
           <h2 className="row"><span className="tile-ico" style={{ width: 30, height: 30 }}><Dices size={16} /></span>{t(L('Problem drills', 'Problem alıştırmaları'))}</h2>
           <p className="muted small">{t(L('Probability, Bayes, cards, dice, coins, combinatorics, optimal stopping, sequences — exact answers with full solutions.', 'Olasılık, Bayes, kartlar, zarlar, paralar, kombinatorik, optimal durma, diziler — tam çözümlü kesin cevaplar.'))}</p>
           <button className="btn mt" onClick={() => setView('drill')}>{t(MODE_INFO.unlimited.name)}</button>
+        </div>
+        <div className="panel">
+          <h2 className="row"><span className="tile-ico" style={{ width: 30, height: 30 }}><Dices size={16} /></span>{t(L('Trading Floor — 8 deeper games', 'Trading Masası — 8 derin oyun'))}</h2>
+          <p className="muted small">{t(L('Hidden cards and dice markets, card table vs bots, live total, Kelly and next-card betting, ETF arbitrage, likelihood ranking, number sequences.', 'Gizli kart ve zar piyasaları, botlara karşı kart masası, canlı toplam, Kelly ve sonraki kart bahisleri, ETF arbitrajı, olasılık sıralama, sayı dizileri.'))}</p>
+          <button className="btn primary mt" onClick={() => go('floor')}>{t(UI.start)}</button>
         </div>
         <div className="panel">
           <h2 className="row"><span className="tile-ico" style={{ width: 30, height: 30 }}><Target size={16} /></span>{t(L('Make me a market (estimation)', 'Bana piyasa yap (tahmin)'))}</h2>

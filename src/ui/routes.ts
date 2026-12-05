@@ -57,6 +57,7 @@ export const SCREENS: Record<Route, Lazy> = {
   performance: lazy(() => import('./screens/Performance')),
   strategies: lazy(() => import('./screens/Strategies')),
   tmtests: lazy(() => import('./screens/TradingMath')),
+  floor: lazy(() => import('./screens/Floor')),
 };
 
 /** A navigation entry: a route, optionally with a sub-route (e.g. academy/major). */
@@ -106,6 +107,7 @@ export const NAV_ENTRIES: NavEntry[] = [
   e('risk', 'finance', undefined, undefined, 'portfolio var expected shortfall kelly sharpe drawdown stress covariance pca'),
   e('lab', 'finance', undefined, L('Desk Calculators (v0.2)', 'Masa Hesapları (v0.2)'), 'fx forward futures options bonds risk scenario calendar'),
   e('arena', 'trading', undefined, undefined, 'interview market making mock'),
+  e('floor', 'trading', undefined, undefined, 'trading floor market making cards dice product table bots kelly betting next card etf arbitrage creation redemption live total basketball rank likelihood sequences kart zar masa bahis arbitraj dizi'),
   e('execlab', 'trading', undefined, undefined, 'order book lob limit market queue slippage execution twap vwap almgren chriss implementation shortfall'),
   e('performance', 'intel', undefined, undefined, 'performance reports daily weekly monthly weak points records progress rapor'),
   e('strategies', 'intel', undefined, undefined, 'strategies methods techniques recommendations advanced strateji yöntem öneri teknik'),
