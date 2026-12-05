@@ -48,6 +48,13 @@ export const FLOOR_INFO: Record<string, GameInfo> = {
     steps: [L('Known rate: fair = score + remaining possessions × rate.', 'Bilinen oran: adil = skor + kalan hücum × oran.'), L('Unknown rate: shrink the observed rate toward the prior (posterior mean).', 'Bilinmeyen oran: gözlenen oranı önsele doğru çekin (sonsal ortalama).'), L('Uncertainty falls with the possessions left — narrow the spread.', 'Belirsizlik kalan hücumla azalır — spread’i daraltın.')],
     scoring: [L('Edge, mid error in σ and P&L, as in the other market games.', 'Diğer piyasa oyunlarındaki gibi avantaj, σ cinsinden orta hatası ve K/Z.')],
   },
+  match: {
+    what: L('Two teams score goals period by period. You make a market on Reds’ goals × Blues’ goals before every period; a counterparty trades against you, sometimes knowing how the next period will go. Each period also offers a one-shot side bet on that period.', 'İki takım dönem dönem gol atar. Her dönemden önce Kırmızıların golleri × Mavilerin golleri üzerine piyasa yaparsınız; karşı taraf, bazen sonraki dönemin nasıl geçeceğini bilerek, size işlem yapar. Her dönem ayrıca o döneme dair tek seferlik bir yan bahis sunar.'),
+    goal: L('Quote around the expected product, widen for uncertainty, and take only side bets with positive expected value.', 'Beklenen çarpım etrafında kote edin, belirsizliğe göre genişletin ve yalnızca pozitif beklenen değerli yan bahisleri alın.'),
+    steps: [L('Expected goals per team = goals so far + periods left × rate.', 'Takım başına beklenen gol = şimdiye kadarki goller + kalan dönem × oran.'), L('Fair value = product of the two expectations (teams are independent).', 'Adil değer = iki beklentinin çarpımı (takımlar bağımsız).'), L('Side bet: take it only if $p \times (b + 1) > 1$.', 'Yan bahis: yalnızca $p \times (b + 1) > 1$ ise alın.')],
+    scoring: [L('Market-making P&L and side-bet P&L, each with its edge (expected value when taken).', 'Piyasa yapıcılık K/Z ve yan bahis K/Z, her biri avantajıyla (alındığı andaki beklenen değer).')],
+    levels: [L('4 levels: equal known rates → different rates → unknown rates learned from the goals (Gamma–Poisson) → more periods and informed flow.', '4 seviye: eşit bilinen oranlar → farklı oranlar → gollerden öğrenilen bilinmeyen oranlar (Gamma–Poisson) → daha çok dönem ve bilgili akış.')],
+  },
   rank3: {
     what: L('Three outcomes; order them from most to least likely. Every probability is exact; higher levels bring closer calls.', 'Üç sonuç; en olasıdan en aza sıralayın. Her olasılık kesindir; üst seviyeler daha yakın olasılıklar getirir.'),
     goal: L('Order all three correctly within the time.', 'Süre içinde üçünü de doğru sıralayın.'),

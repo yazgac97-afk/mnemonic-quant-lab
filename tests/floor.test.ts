@@ -176,3 +176,24 @@ describe('sequences', () => {
     expect(seen.size).toBe(FAMILIES.length);
   });
 });
+
+import { createMatch, matchFair, matchRound, settleMatch, propOffer, propProb, pGoals, MATCH_LEVELS, rateBelief } from '../src/engines/floor/match';
+describe('live product match', () => {
+  it('fair value is exact at full time, NB probabilities sum to 1, P&L identity', () => {
+    let tot = 0; for (let k = 0; k < 60; k++) tot += pGoals({ a: 6, b: 5 }, k); expect(Math.abs(tot - 1)).toBeLessThan(1e-9);
+    tot = 0; for (let k = 0; k < 40; k++) tot += pGoals({ a: 0, b: 0, known: 1.3 }, k); expect(Math.abs(tot - 1)).toBeLessThan(1e-9);
+    for (const lv of MATCH_LEVELS) for (let seed = 1; seed < 40; seed++) {
+      let s = createMatch(lv.level, seed * 3 + lv.level);
+      const end = matchFair(s, lv.periods); const [a, b] = [s.goals[0].reduce((x, y) => x + y, 0), s.goals[1].reduce((x, y) => x + y, 0)];
+      expect(end.mean).toBe(a * b); expect(end.sd).toBe(0);
+      while (!s.done) {
+        const p = propOffer(s); const pr = propProb(s, s.period, p); expect(pr).toBeGreaterThan(0); expect(pr).toBeLessThan(1);
+        const f = matchFair(s, s.period); s = matchRound(s, f.mean - 2, f.mean + 2, 10);
+      }
+      const r = settleMatch(s);
+      expect(Math.abs(r.mmPnl - s.logs.reduce((x, l) => x + l.trade * (r.product - l.price), 0))).toBeLessThan(1e-6);
+      expect(s.bets.length).toBe(lv.periods);
+      if (lv.rates === 'unknown') expect(rateBelief(s, lv.periods, 0).b).toBe(4 + lv.periods);
+    }
+  });
+});
