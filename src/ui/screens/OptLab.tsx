@@ -5,7 +5,7 @@
  */
 import { useMemo, useState } from 'react';
 import { L, useLang, useT } from '../../i18n';
-import { ModuleHeader } from '../components/visual';
+import { LabHero } from '../components/LabHero';
 import { Markdown } from '../components/Markdown';
 import { useAppState } from '../../core/store';
 import type { ScreenProps } from '../routes';
@@ -13,6 +13,7 @@ import { STRUCTS, FAMILY_NAME, type Family } from '../../engines/optstruct/catal
 import { genOQ, GENERAL_QTYPES, QTYPE_NAME, STRUCT_QTYPES, type QType } from '../../engines/optstruct/questions';
 import { COHEN_CHAPTERS, COHEN_NOTES } from '../../data/books/options/cohen';
 import { OVERBY_BACK, OVERBY_FRONT, OVERBY_NOTES } from '../../data/books/options/overby';
+import { PASS_CHAPTERS } from '../../data/books/options/passarelli';
 import { Detail, instFromExample } from './optlab/Detail';
 import { Runner } from './optlab/Runner';
 
@@ -23,6 +24,7 @@ const LESSONS: Lesson[] = [
   ...OVERBY_FRONT.map((x) => ({ id: x.id, group: 'Overby — the basics', title: x.title, md: x.md })),
   ...COHEN_CHAPTERS.filter((c) => c.intro).map((c) => ({ id: c.id, group: 'Cohen — chapters', title: c.title, md: c.intro })),
   ...OVERBY_BACK.map((x) => ({ id: x.id, group: 'Overby — managing trades & background', title: x.title, md: x.md })),
+  ...PASS_CHAPTERS.map((x) => ({ id: x.id, group: 'Passarelli — Trading Option Greeks', title: x.title, md: x.md })),
 ];
 const FAMILIES: Family[] = ['basic', 'stock', 'income', 'vertical', 'ladder', 'volatility', 'sideways', 'butterfly', 'condor', 'leveraged', 'synthetic', 'time'];
 const BOOK_IDS = STRUCTS.filter((s) => (COHEN_NOTES[s.id]?.ex ?? OVERBY_NOTES[s.id]?.ex)).map((s) => s.id);
@@ -70,13 +72,12 @@ export default function OptLab(_: ScreenProps) {
   ];
   return (
     <div className="col fade-in">
-      <ModuleHeader id="optlab" chips={[
+      <LabHero id="optlab" sub="Cohen · Overby · Passarelli" stats={[
         { k: t(L('Structures', 'Yapı')), v: STRUCTS.length },
-        { k: t(L('Answered', 'Cevaplanan')), v: answered },
+        { k: t(L('Answered', 'Cevap')), v: answered },
         { k: t(L('Accuracy', 'İsabet')), v: answered ? `${Math.round((100 * correct) / answered)}%` : '—' },
-      ]} />
-      <div className="panel tight small muted">{t(L('Built from Cohen, The Bible of Options Strategies (2005) and Overby, The Options Playbook (2nd ed., 2009). Book notes are paraphrased in English (the books’ language); every number — premiums, payoffs, breakevens, greeks — is computed by the engine, never typed in.', 'Cohen, The Bible of Options Strategies (2005) ve Overby, The Options Playbook (2. baskı, 2009) kitaplarından. Kitap notları İngilizce (kitapların dili) olarak özetlenmiştir; primler, getiriler, başabaş noktaları, greekler gibi tüm sayılar motor tarafından hesaplanır.'))}</div>
-      <div className="row wrap gap-s">{tabs.map((x) => <button key={x.v} className={`btn sm ${tab === x.v ? 'primary' : 'ghost'}`} onClick={() => setTab(x.v)}>{x.label}</button>)}</div>
+      ]} about={t(L('Built from Cohen, The Bible of Options Strategies (2005) and Overby, The Options Playbook (2nd ed., 2009). Book notes are paraphrased in English (the books’ language); every number — premiums, payoffs, breakevens, greeks — is computed by the engine, never typed in.', 'Cohen, The Bible of Options Strategies (2005) ve Overby, The Options Playbook (2. baskı, 2009) kitaplarından. Kitap notları İngilizce (kitapların dili) olarak özetlenmiştir; primler, getiriler, başabaş noktaları, greekler gibi tüm sayılar motor tarafından hesaplanır.'))} />
+      <div className="tabbar sticky">{tabs.map((x) => <button key={x.v} className={tab === x.v ? 'on' : ''} onClick={() => setTab(x.v)}>{x.label}</button>)}</div>
 
       {tab === 'structs' && (
         <>
@@ -85,15 +86,16 @@ export default function OptLab(_: ScreenProps) {
             const xs = STRUCTS.filter((s) => s.family === f && (!ql || `${s.name} ${(s.aka ?? []).join(' ')} ${s.id}`.toLowerCase().includes(ql)));
             if (!xs.length) return null;
             return (
-              <div key={f} className="panel">
-                <div className="panel-head"><h2>{t(L(...FAMILY_NAME[f]))}</h2><span className="tag">{xs.length}</span></div>
-                <div className="grid gauto">
+              <div key={f} className="col" style={{ gap: 6 }}>
+                <div className="row between" style={{ padding: '4px 2px 0' }}><strong>{t(L(...FAMILY_NAME[f]))}</strong><span className="small muted">{xs.length}</span></div>
+                <div className="lrows">
                   {xs.map((s) => (
-                    <button key={s.id} className="list-item" onClick={() => setOpen(s.id)}>
-                      <div className="col gap-s" style={{ width: '100%', alignItems: 'stretch' }}>
-                        <div className="row between"><strong>{s.name}</strong><span className="tag">{s.view}</span></div>
-                        <div className="small muted" style={{ textAlign: 'left' }}>{[s.cohen ? `Cohen ${s.cohen}` : '', s.overby ? `Overby #${s.overby}` : '', (COHEN_NOTES[s.id]?.ex ?? OVERBY_NOTES[s.id]?.ex) ? t(L('book example', 'kitap örneği')) : ''].filter(Boolean).join(' · ')}</div>
+                    <button key={s.id} className="lrow" onClick={() => setOpen(s.id)}>
+                      <div style={{ minWidth: 0 }}>
+                        <div className="t">{s.name}</div>
+                        <div className="s">{[s.cohen ? `Cohen ${s.cohen}` : '', s.overby ? `Overby #${s.overby}` : '', (COHEN_NOTES[s.id]?.ex ?? OVERBY_NOTES[s.id]?.ex) ? t(L('book example', 'kitap örneği')) : ''].filter(Boolean).join(' · ')}</div>
                       </div>
+                      <span className={`pill go ${/bull/.test(s.view) ? 'bull' : /bear/.test(s.view) ? 'bear' : ''}`}>{s.view}</span>
                     </button>
                   ))}
                 </div>
@@ -104,11 +106,11 @@ export default function OptLab(_: ScreenProps) {
       )}
 
       {tab === 'learn' && [...new Set(LESSONS.map((l) => l.group))].map((g) => (
-        <div key={g} className="panel">
-          <div className="panel-head"><h2>{g}</h2></div>
-          <div className="col gap-s">
+        <div key={g} className="col" style={{ gap: 6 }}>
+          <strong style={{ padding: '4px 2px 0' }}>{g}</strong>
+          <div className="lrows">
             {LESSONS.filter((l) => l.group === g).map((l) => (
-              <button key={l.id} className="list-item" onClick={() => setLesson(l)}><span>{l.title}</span><span className="tag">→</span></button>
+              <button key={l.id} className="lrow" onClick={() => setLesson(l)}><span className="t">{l.title}</span><span className="go">›</span></button>
             ))}
           </div>
         </div>

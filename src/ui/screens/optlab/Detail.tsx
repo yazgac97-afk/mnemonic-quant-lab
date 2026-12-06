@@ -26,28 +26,56 @@ export function instFromExample(id: string, ex: BookExample): Instance {
 
 const f2 = (x: number) => (Number.isFinite(x) ? x.toFixed(2) : x > 0 ? '+∞' : '−∞');
 
-/** Exact expiry analysis of a single-expiry instance, with symbolic formulas. */
+/** Legs of an instance as a compact table (side chip, qty, type, strike, premium). */
+export function LegsTable({ inst }: { inst: Instance }) {
+  const t = useT();
+  return (
+    <table className="legs"><tbody>
+      {inst.legs.map((l, i) => (
+        <tr key={i}>
+          <td><span className={`side ${l.side > 0 ? 'buy' : 'sell'}`}>{l.side > 0 ? t(L('BUY', 'AL')) : t(L('SELL', 'SAT'))}</span></td>
+          <td>{l.kind === 'stock' ? t(L('stock', 'hisse')) : `${l.qty} × ${l.kind}`}</td>
+          <td className="n">{l.kind === 'stock' ? '' : `K ${l.K}`}</td>
+          <td className="n muted">{l.kind === 'stock' ? '' : `${l.days}${t(L('d', 'g'))}`}</td>
+          <td className="n">@ {l.kind === 'stock' ? inst.S.toFixed(2) : l.premium.toFixed(2)}</td>
+        </tr>
+      ))}
+    </tbody></table>
+  );
+}
+
+/** Exact expiry analysis of a single-expiry instance, with symbolic formulas, as fact cards. */
 export function ExpiryFacts({ inst }: { inst: Instance }) {
   const t = useT();
+  const g = netGreeks(inst);
+  const greeks = (
+    <div className="greeks">
+      <div><div className="k">Δ</div><div className="v">{g.delta.toFixed(3)}</div></div>
+      <div><div className="k">Γ</div><div className="v">{g.gamma.toFixed(4)}</div></div>
+      <div><div className="k">Θ/{t(L('day', 'gün'))}</div><div className="v">{g.theta.toFixed(3)}</div></div>
+      <div><div className="k">ν/pt</div><div className="v">{g.vega.toFixed(3)}</div></div>
+    </div>
+  );
   if (isTimeSpread(inst.struct)) {
-    const g = netGreeks(inst);
     return (
-      <div className="small">
-        <div>{t(L('Two expiries: the result at the first expiry depends on what the longer option is still worth, so breakevens and max profit need a pricing model (see the chart).', 'İki vade: ilk vadedeki sonuç uzun opsiyonun o anki değerine bağlıdır; başabaş ve maksimum kâr için fiyatlama modeli gerekir (grafiğe bakın).'))}</div>
-        <div className="mono mt">{t(L('Net premium', 'Net prim'))} P = {inst.net.toFixed(2)} · Δ {g.delta.toFixed(3)} · Γ {g.gamma.toFixed(4)} · Θ/day {g.theta.toFixed(3)} · ν/pt {g.vega.toFixed(3)}</div>
+      <div className="col gap-s">
+        <div className="facts"><div className="fact"><div className="k">{t(L('Net premium P', 'Net prim P'))}</div><div className="v">{inst.net.toFixed(2)}</div><div className="f">{inst.net > 0 ? t(L('debit', 'borç')) : t(L('credit', 'alacak'))}</div></div></div>
+        <div className="small muted">{t(L('Two expiries: the result at the first expiry depends on what the longer option is still worth, so breakevens and max profit need a pricing model (see the chart).', 'İki vade: ilk vadedeki sonuç uzun opsiyonun o anki değerine bağlıdır; başabaş ve maksimum kâr için fiyatlama modeli gerekir (grafiğe bakın).'))}</div>
+        {greeks}
       </div>
     );
   }
   const a = analyzeExpiry(inst);
-  const g = netGreeks(inst);
   return (
-    <div className="col gap-s small">
-      <div>{t(L('Net premium per share (debit +, credit −)', 'Hisse başına net prim (borç +, alacak −)'))}: <b className="mono">P = {inst.net.toFixed(2)}</b></div>
-      <div>{t(L('Maximum profit', 'Maksimum kâr'))}: <b className="mono">{f2(a.maxProfit.value)}</b> {a.maxProfit.expr && <Tex tex={`= ${linTex(a.maxProfit.expr)}`} />} <span className="muted">({a.maxProfit.at})</span></div>
-      <div>{t(L('Maximum loss', 'Maksimum zarar'))}: <b className="mono">{f2(a.maxLoss.value)}</b> {a.maxLoss.expr && <Tex tex={`= ${linTex(a.maxLoss.expr)}`} />} <span className="muted">({a.maxLoss.at})</span></div>
-      <div>{t(L('Breakeven(s)', 'Başabaş'))}: {a.breakevens.length ? a.breakevens.map((b, i) => <span key={i} className="mono">{i ? ' · ' : ''}{b.value.toFixed(2)} <Tex tex={`= ${linTex(b.expr)}`} /></span>) : <span className="muted">{t(L('none', 'yok'))}</span>}</div>
-      <div>{t(L('Slopes of the expiry payoff, left → right', 'Vade getirisinin eğimleri, soldan sağa'))}: <span className="mono">{a.slopes.map((s) => (s > 0 ? `+${s}` : `${s}`)).join('  ')}</span></div>
-      <div className="mono">{t(L('Now', 'Şimdi'))}: Δ {g.delta.toFixed(3)} · Γ {g.gamma.toFixed(4)} · Θ/{t(L('day', 'gün'))} {g.theta.toFixed(3)} · ν/{t(L('vol pt', 'vol puanı'))} {g.vega.toFixed(3)}</div>
+    <div className="col gap-s">
+      <div className="facts">
+        <div className="fact"><div className="k">{t(L('Net premium P', 'Net prim P'))}</div><div className="v">{inst.net.toFixed(2)}</div><div className="f">{inst.net > 0 ? t(L('debit (you pay)', 'borç (ödersiniz)')) : t(L('credit (you receive)', 'alacak (alırsınız)'))}</div></div>
+        <div className="fact good"><div className="k">{t(L('Max profit', 'Maks. kâr'))}</div><div className="v">{f2(a.maxProfit.value)}</div><div className="f">{a.maxProfit.expr && <Tex tex={linTex(a.maxProfit.expr)} />} <span className="muted">{a.maxProfit.at}</span></div></div>
+        <div className="fact bad"><div className="k">{t(L('Max loss', 'Maks. zarar'))}</div><div className="v">{f2(a.maxLoss.value)}</div><div className="f">{a.maxLoss.expr && <Tex tex={linTex(a.maxLoss.expr)} />} <span className="muted">{a.maxLoss.at}</span></div></div>
+        <div className="fact"><div className="k">{t(L('Breakeven(s)', 'Başabaş'))}</div><div className="v">{a.breakevens.length ? a.breakevens.map((b) => b.value.toFixed(2)).join(' · ') : '—'}</div><div className="f">{a.breakevens.map((b, i) => <span key={i}>{i ? ' · ' : ''}<Tex tex={linTex(b.expr)} /></span>)}</div></div>
+      </div>
+      {greeks}
+      <div className="small muted">{t(L('Payoff slopes, left → right', 'Getiri eğimleri, soldan sağa'))}: <span className="mono">{a.slopes.map((x) => (x > 0 ? `+${x}` : `${x}`)).join('  ')}</span></div>
     </div>
   );
 }
@@ -81,47 +109,50 @@ export function Detail({ id, onBack }: { id: string; onBack: () => void }) {
   ];
   return (
     <div className="col fade-in">
-      <div className="row between wrap">
-        <button className="btn sm ghost" onClick={onBack}>← {t(L('All structures', 'Tüm yapılar'))}</button>
-        <div className="row gap-s"><span className="tag">{t(L(...FAMILY_NAME[s.family]))}</span><span className="tag">{s.view}</span></div>
+      <div className="q-top">
+        <button className="btn sm ghost" onClick={onBack}>← {t(L('Structures', 'Yapılar'))}</button>
+        <span className="grow" />
+        <span className="pill">{t(L(...FAMILY_NAME[s.family]))}</span>
+        <span className={`pill ${/bull/.test(s.view) ? 'bull' : /bear/.test(s.view) ? 'bear' : ''}`}>{s.view}</span>
       </div>
-      <div className="panel">
-        <div className="panel-head"><h2>{s.name}</h2></div>
+      <div className="panel tight col" style={{ gap: 6 }}>
+        <h2 style={{ margin: 0 }}>{s.name}</h2>
         {s.aka?.length ? <div className="small muted">aka {s.aka.join(', ')}</div> : null}
-        {cohen && <div className="small mt">{cohen.profile}</div>}
-        <ul className="small mt" style={{ margin: '6px 0 0 18px' }}>{legsText(s).map((x) => <li key={x}>{x}</li>)}</ul>
-        <div className="row wrap gap-s mt">
-          <button className="btn primary" onClick={() => setPractice('gen')}>{t(L('Practise this structure', 'Bu yapıyı çalış'))}</button>
-          {bookInst && <button className="btn ghost" onClick={() => setPractice('book')}>{t(L('Drill the book example', 'Kitap örneğini çöz'))}</button>}
+        {cohen && <div className="small muted">{cohen.profile}</div>}
+        <div className="small">{legsText(s).join(' · ')}</div>
+        <div className="row gap-s" style={{ marginTop: 4 }}>
+          <button className="btn primary" style={{ flex: 1 }} onClick={() => setPractice('gen')}>{t(L('Practise', 'Çalış'))}</button>
+          {bookInst && <button className="btn ghost" style={{ flex: 1 }} onClick={() => setPractice('book')}>{t(L('Book example drill', 'Kitap örneği'))}</button>}
         </div>
       </div>
-      <div className="row wrap gap-s">{tabs.map((x) => <button key={x.v} className={`btn sm ${tab === x.v ? 'primary' : 'ghost'}`} onClick={() => setTab(x.v)}>{x.label}</button>)}</div>
+      <div className="tabbar sticky">{tabs.map((x) => <button key={x.v} className={tab === x.v ? 'on' : ''} onClick={() => setTab(x.v)}>{x.label}</button>)}</div>
 
       {tab === 'overview' && (
-        <div className="panel">
-          <div className="row between wrap"><div className="small muted">{t(L('A random example (Black–Scholes premiums, rounded). Symbols: strikes A < B < C < D, stock S₀, net premium P (debit +).', 'Rastgele bir örnek (Black–Scholes primleri, yuvarlanmış). Semboller: kullanım A < B < C < D, hisse S₀, net prim P (borç +).'))}</div>
-            <button className="btn sm ghost" onClick={() => setSeed(seed + 1)}>{t(L('New numbers', 'Yeni sayılar'))}</button></div>
-          <div className="mono small mt">S₀ = {inst.S.toFixed(2)} · {inst.strikes.map((k, i) => `${STRIKE_LABELS[i]} = ${k}`).join(', ')}</div>
-          <ul className="small mono" style={{ margin: '6px 0 6px 18px' }}>
-            {inst.legs.map((l, i) => <li key={i}>{l.kind === 'stock' ? `${l.side > 0 ? 'long' : 'short'} stock @ ${inst.S.toFixed(2)}` : `${l.side > 0 ? '+' : '−'}${l.qty} ${l.kind} K=${l.K} (${l.days}d) @ ${l.premium.toFixed(2)}`}</li>)}
-          </ul>
+        <div className="panel col" style={{ gap: 10 }}>
+          <div className="row between" style={{ gap: 8 }}>
+            <div className="small"><span className="muted">{t(L('Example', 'Örnek'))}:</span> <span className="mono">S₀ {inst.S.toFixed(2)} · {inst.strikes.map((k, i) => `${STRIKE_LABELS[i]} ${k}`).join(' · ')}</span></div>
+            <button className="btn sm ghost" onClick={() => setSeed(seed + 1)}>↻ {t(L('New', 'Yeni'))}</button>
+          </div>
+          <LegsTable inst={inst} />
           <ExpiryFacts inst={inst} />
-          <div className="mt"><PayoffChart inst={inst} controls={false} /></div>
+          <PayoffChart inst={inst} controls={false} />
+          <div className="small muted">{t(L('Premiums are Black–Scholes values, rounded. P = net premium per share (debit +, credit −); A < B < C < D are the strikes.', 'Primler Black–Scholes değerleridir, yuvarlanmıştır. P = hisse başına net prim (borç +, alacak −); A < B < C < D kullanım fiyatlarıdır.'))}</div>
         </div>
       )}
       {tab === 'charts' && (
         <div className="col">
-          <div className="panel"><div className="panel-head"><h3>{t(L('P&L before and at expiry', 'Vade öncesi ve vadede K/Z'))}</h3><button className="btn sm ghost" onClick={() => setSeed(seed + 1)}>{t(L('New numbers', 'Yeni sayılar'))}</button></div><PayoffChart inst={inst} /></div>
-          <div className="panel"><div className="panel-head"><h3>{t(L('How the Greeks act', 'Greekler nasıl davranır'))}</h3></div><GreekChart inst={inst} /></div>
+          <div className="panel col" style={{ gap: 8 }}><div className="row between"><strong>{t(L('P&L before and at expiry', 'Vade öncesi ve vadede K/Z'))}</strong><button className="btn sm ghost" onClick={() => setSeed(seed + 1)}>↻ {t(L('New', 'Yeni'))}</button></div><PayoffChart inst={inst} /></div>
+          <div className="panel col" style={{ gap: 8 }}><strong>{t(L('How the Greeks act', 'Greekler nasıl davranır'))}</strong><GreekChart inst={inst} /></div>
         </div>
       )}
       {tab === 'cohen' && cohen && <div className="panel md-book"><Markdown text={cohen.md} /></div>}
       {tab === 'overby' && overby && <div className="panel md-book"><Markdown text={overby.md} /></div>}
       {tab === 'example' && ex && bookInst && (
-        <div className="panel col">
+        <div className="panel col" style={{ gap: 10 }}>
           <div className="small">{ex.note}</div>
-          <div className="small muted">{t(L('Every figure below is recomputed by the engine from the book’s inputs (per share; × 100 per contract).', 'Aşağıdaki her rakam motor tarafından kitabın girdilerinden yeniden hesaplanır (hisse başına; kontrat başına × 100).'))}</div>
+          <LegsTable inst={bookInst} />
           <ExpiryFacts inst={bookInst} />
+          <div className="small muted">{t(L('Every figure is recomputed by the engine from the book’s inputs (per share; × 100 per contract).', 'Her rakam motor tarafından kitabın girdilerinden yeniden hesaplanır (hisse başına; kontrat başına × 100).'))}</div>
           <PayoffChart inst={bookInst} />
         </div>
       )}

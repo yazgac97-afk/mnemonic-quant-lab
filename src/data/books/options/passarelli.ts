@@ -1,0 +1,10 @@
+/** Passarelli, Trading Option Greeks (2nd ed., 2012): chapter lessons, paraphrased in English. */
+import { PASS_1, type PassChapter } from './passarelli1';
+import { PASS_2 } from './passarelli2';
+import { PASS_3 } from './passarelli3';
+import { PASS_4 } from './passarelli4';
+import { PASS_5 } from './passarelli5';
+import { PASS_6 } from './passarelli6';
+
+export type { PassChapter };
+export const PASS_CHAPTERS: PassChapter[] = [PASS_1, PASS_2, PASS_3, PASS_4, PASS_5, PASS_6];

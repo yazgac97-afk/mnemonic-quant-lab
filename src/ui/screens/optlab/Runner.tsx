@@ -7,20 +7,42 @@ import { AskAI } from '../../components/AskAI';
 import { checkOQ, answerText, QTYPE_NAME, type OQ } from '../../../engines/optstruct/questions';
 import { PayoffChart } from './charts';
 
-export interface RunnerProps {
+/** Minimal question shape the runner needs (OQ from the options engine, GQ from the gambling engine, …). */
+export interface RQ {
+  id: string;
+  topic: string;
+  prompt: string;
+  answer: { kind: 'num'; unit?: string } | { kind: 'choice'; choices: string[]; correct: number };
+  solution: string[];
+  rationale: string;
+  inst?: OQ['inst'];
+  level: number;
+}
+
+export interface RunnerProps<Q extends RQ = OQ> {
   title: string;
   /** question i (0-based) */
-  make: (i: number) => OQ;
+  make: (i: number) => Q;
   /** fixed length (test) or undefined = open-ended practice */
   count?: number;
   timed?: boolean;
   game: string; // session key suffix
   onExit: () => void;
+  /** defaults: the options engine's checker / answer text / topic names */
+  check?: (q: Q, given: string | number) => boolean;
+  answerOf?: (q: Q) => string;
+  topicName?: (topic: string) => [string, string];
+  /** session key prefix (game = `${prefix}:${game}`) */
+  prefix?: string;
 }
 
-interface Done { q: OQ; given: string; ok: boolean; ms: number }
+interface Done { q: RQ; given: string; ok: boolean; ms: number }
+interface Fns { ans: (q: RQ) => string; name: (topic: string) => [string, string] }
 
-export function Runner({ title, make, count, timed, game, onExit }: RunnerProps) {
+export function Runner<Q extends RQ = OQ>({ title, make, count, timed, game, onExit, check, answerOf, topicName, prefix = 'optlab' }: RunnerProps<Q>) {
+  const chk = (check ?? (checkOQ as unknown as (q: Q, g: string | number) => boolean)) as (q: RQ, g: string | number) => boolean;
+  const fns: Fns = { ans: (answerOf ?? (answerText as unknown as (q: Q) => string)) as (q: RQ) => string, name: topicName ?? ((x: string) => QTYPE_NAME[x as keyof typeof QTYPE_NAME] ?? [x, x]) };
+  const answerText_ = fns.ans;
   const t = useT();
   const lang = useLang();
   const [i, setI] = useState(0);
@@ -39,7 +61,7 @@ export function Runner({ title, make, count, timed, game, onExit }: RunnerProps)
     if (res) return;
     const g = given ?? (q.answer.kind === 'choice' ? choice : raw);
     if (g === null || g === '') return;
-    const ok = checkOQ(q, g as string | number);
+    const ok = chk(q, g as string | number);
     const d: Done = { q, given: q.answer.kind === 'choice' ? q.answer.choices[g as number] : String(g), ok, ms: Date.now() - tq.current };
     setRes(d);
     setLog((x) => [...x, d]);
@@ -54,8 +76,8 @@ export function Runner({ title, make, count, timed, game, onExit }: RunnerProps)
   const finish = (items: Done[]) => {
     if (items.length) {
       recordSession({
-        module: 'lab', game: `optlab:${game}`, mode: timed ? 'test' : 'practice', status: 'completed', startedAt: t0.current, durationMs: Date.now() - t0.current,
-        items: items.map((d) => ({ prompt: d.q.prompt.slice(0, 400), answer: answerText(d.q), given: d.given, correct: d.ok, ms: d.ms, category: d.q.topic, difficulty: d.q.level, gen: `optstruct:${d.q.topic}`, t: Date.now() })),
+        module: 'lab', game: `${prefix}:${game}`, mode: timed ? 'test' : 'practice', status: 'completed', startedAt: t0.current, durationMs: Date.now() - t0.current,
+        items: items.map((d) => ({ prompt: d.q.prompt.slice(0, 400), answer: answerText_(d.q), given: d.given, correct: d.ok, ms: d.ms, category: d.q.topic, difficulty: d.q.level, gen: `${prefix === 'optlab' ? 'optstruct' : prefix}:${d.q.topic}`, t: Date.now() })),
         score: Math.round((items.filter((d) => d.ok).length / items.length) * 100),
       });
     }
@@ -71,83 +93,85 @@ export function Runner({ title, make, count, timed, game, onExit }: RunnerProps)
           <div className="big mono">{k} / {n} {n ? `(${Math.round((100 * k) / n)}%)` : ''}</div>
           <div className="small muted">{t(L('Review every question below — open the worked solution for any you missed.', 'Aşağıda her soruyu inceleyin — kaçırdıklarınızın çözümünü açın.'))}</div>
         </div>
-        {log.map((d, j) => <ReviewItem key={j} n={j + 1} d={d} />)}
+        {log.map((d, j) => <ReviewItem key={j} n={j + 1} d={d} fns={fns} />)}
         <button className="btn primary" onClick={onExit}>{t(L('Done', 'Bitti'))}</button>
       </div>
     );
   }
 
-  const ctx = `Question:\n${q.prompt}\n\nCorrect answer: ${answerText(q)}\n\nWorked solution:\n${q.solution.map((s, j) => `${j + 1}. ${s}`).join('\n')}\n\nRationale: ${q.rationale}`;
+  const ctx = `Question:\n${q.prompt}\n\nCorrect answer: ${answerText_(q)}\n\nWorked solution:\n${q.solution.map((s, j) => `${j + 1}. ${s}`).join('\n')}\n\nRationale: ${q.rationale}`;
+  const okCount = log.filter((d) => d.ok).length;
+  const toggle = (k: keyof typeof show) => setShow((s) => ({ ...s, [k]: !s[k] }));
   return (
-    <div className="col fade-in" ref={topRef} style={{ scrollMarginTop: 60 }}>
-      <div className="row between wrap">
+    <div className="col fade-in" ref={topRef} style={{ scrollMarginTop: 60, gap: 10 }}>
+      <div className="q-top">
         <button className="btn sm ghost" onClick={() => (log.length ? finish(log) : onExit())}>← {t(log.length ? L('Finish', 'Bitir') : L('Back', 'Geri'))}</button>
-        <div className="row gap-s">
-          <span className="tag">{QTYPE_NAME[q.topic][lang === 'tr' ? 1 : 0]}</span>
-          <span className="tag">{t(L('level', 'seviye'))} {q.level}</span>
-          <span className="tag mono">{count ? `${i + 1}/${count}` : `#${i + 1}`} · ✓ {log.filter((d) => d.ok).length}</span>
-        </div>
+        <span className="grow" />
+        <span className="pill">{fns.name(q.topic)[lang === 'tr' ? 1 : 0]}</span>
+        <span className="pill mono">{count ? `${i + 1}/${count}` : `#${i + 1}`} · ✓{okCount}</span>
       </div>
+      {count ? <div className="q-progress"><i style={{ width: `${(100 * i) / count}%` }} /></div> : null}
       <div className="panel">
-        <div className="small muted">{title}</div>
+        <div className="small muted" style={{ marginBottom: 4 }}>{title} · {t(L('level', 'seviye'))} {q.level}</div>
         <div className="md-q"><Markdown text={q.prompt} /></div>
         {q.answer.kind === 'choice' ? (
-          <div className="col gap-s mt">
+          <div className="choices">
             {q.answer.choices.map((c, j) => {
-              const cls = res ? (j === (q.answer as { correct: number }).correct ? 'btn good' : res.given === c ? 'btn bad' : 'btn ghost') : 'btn ghost';
-              return <button key={j} className={cls} style={{ textAlign: 'left', justifyContent: 'flex-start' }} disabled={!!res} onClick={() => { setChoice(j); submit(j); }}>{c}</button>;
+              const correct = j === (q.answer as { correct: number }).correct;
+              const cls = res ? (correct ? 'choice ok' : res.given === c ? 'choice no' : 'choice') : 'choice';
+              return <button key={j} className={cls} disabled={!!res} onClick={() => { setChoice(j); submit(j); }}>{c}</button>;
             })}
           </div>
         ) : (
-          <div className="row wrap gap-s mt">
-            <input className="input mono" inputMode="decimal" style={{ width: 160 }} value={raw} disabled={!!res} placeholder={q.answer.unit ?? ''} onChange={(e) => setRaw(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') (res ? next() : submit()); }} autoFocus />
-            <button className="btn ghost sm" disabled={!!res} onClick={() => submit('unlimited')}>∞ {t(L('unlimited', 'sınırsız'))}</button>
+          <div className="answer-row">
+            <input className="input mono" inputMode={q.answer.unit === 'p' ? 'text' : 'decimal'} value={raw} disabled={!!res} placeholder={q.answer.unit === 'p' ? t(L('0.1234, 12.3% or a/b', '0.1234, %12.3 ya da a/b')) : q.answer.unit === '%' ? t(L('percent, e.g. 5.26', 'yüzde, örn. 5.26')) : t(L('your answer', 'cevabınız'))} onChange={(e) => setRaw(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') (res ? next() : submit()); }} autoFocus />
+            {prefix === 'optlab' && !res && <button className="btn ghost sm" onClick={() => submit('unlimited')}>∞</button>}
             {!res && <button className="btn primary" onClick={() => submit()}>{t(L('Check', 'Kontrol'))}</button>}
           </div>
         )}
         {res && (
-          <div className="mt col gap-s">
-            <div className={res.ok ? 'good-text' : 'bad-text'} style={{ fontWeight: 600, color: res.ok ? 'var(--green)' : 'var(--red)' }}>
-              {res.ok ? t(L('Correct', 'Doğru')) : t(L('Not quite', 'Olmadı'))} — {t(L('answer', 'cevap'))}: <span className="mono">{answerText(q)}</span>{!res.ok && <> · {t(L('yours', 'sizin'))}: <span className="mono">{res.given}</span></>}
+          <>
+            <div className={`verdict ${res.ok ? 'ok' : 'no'}`}>
+              {res.ok ? '✓ ' + t(L('Correct', 'Doğru')) : '✗ ' + t(L('Not quite', 'Olmadı'))} — {t(L('answer', 'cevap'))}: <span className="mono">{answerText_(q)}</span>{!res.ok && q.answer.kind !== 'choice' && <> · {t(L('yours', 'sizin'))}: <span className="mono">{res.given}</span></>}
             </div>
-            <div className="row wrap gap-s">
-              <button className="btn sm ghost" onClick={() => setShow((s) => ({ ...s, sol: !s.sol }))}>{t(L('Solution', 'Çözüm'))}</button>
-              <button className="btn sm ghost" onClick={() => setShow((s) => ({ ...s, why: !s.why }))}>{t(L('Why (rationale)', 'Neden (gerekçe)'))}</button>
-              {q.inst && <button className="btn sm ghost" onClick={() => setShow((s) => ({ ...s, chart: !s.chart }))}>{t(L('Payoff chart', 'Getiri grafiği'))}</button>}
-              <button className="btn sm ghost" onClick={() => setShow((s) => ({ ...s, ai: !s.ai }))}>{t(L('Ask AI', 'YZ’ye sor'))}</button>
-              <button className="btn primary" onClick={next}>{count && i + 1 >= count ? t(L('Results', 'Sonuçlar')) : t(L('Next', 'Sonraki'))} →</button>
+            <div className="reveal">
+              <button className={show.sol ? 'on' : ''} onClick={() => toggle('sol')}>{t(L('Solution', 'Çözüm'))}</button>
+              <button className={show.why ? 'on' : ''} onClick={() => toggle('why')}>{t(L('Why', 'Neden'))}</button>
+              {q.inst && <button className={show.chart ? 'on' : ''} onClick={() => toggle('chart')}>{t(L('Payoff chart', 'Getiri grafiği'))}</button>}
+              <button className={show.ai ? 'on' : ''} onClick={() => toggle('ai')}>{t(L('Ask AI', 'YZ’ye sor'))}</button>
             </div>
-          </div>
+          </>
         )}
       </div>
       {res && show.sol && <Solution q={q} />}
-      {res && show.why && <div className="panel tight"><div className="panel-head"><h3>{t(L('Why it works', 'Neden böyle'))}</h3></div><Markdown text={q.rationale} /></div>}
+      {res && show.why && <div className="panel tight"><div className="small muted" style={{ marginBottom: 4 }}>{t(L('Why it works', 'Neden böyle'))}</div><Markdown text={q.rationale} /></div>}
       {res && show.chart && q.inst && <div className="panel tight"><PayoffChart inst={q.inst} /></div>}
       {res && show.ai && <AskAI context={ctx} suggestions={[t(L('Explain the intuition in plain words', 'Sezgiyi sade dille anlat')), t(L('Why is my answer wrong?', 'Cevabım neden yanlış?')), t(L('Give me a similar example with different numbers', 'Farklı sayılarla benzer bir örnek ver'))]} />}
+      {res && <button className="btn primary next-btn" onClick={next}>{count && i + 1 >= count ? t(L('See results', 'Sonuçları gör')) : t(L('Next question', 'Sonraki soru'))} →</button>}
     </div>
   );
 }
 
-function Solution({ q }: { q: OQ }) {
+function Solution({ q }: { q: RQ }) {
   const t = useT();
   return (
-    <div className="panel tight">
-      <div className="panel-head"><h3>{t(L('Worked solution', 'Çözüm adımları'))}</h3></div>
-      <ol className="col gap-s" style={{ paddingLeft: 18, margin: 0 }}>
+    <div className="panel tight sol">
+      <div className="small muted" style={{ marginBottom: 6 }}>{t(L('Worked solution', 'Çözüm adımları'))}</div>
+      <ol>
         {q.solution.map((s, j) => <li key={j}><Markdown text={s} /></li>)}
       </ol>
     </div>
   );
 }
 
-function ReviewItem({ n, d }: { n: number; d: Done }) {
+function ReviewItem({ n, d, fns }: { n: number; d: Done; fns: Fns }) {
   const t = useT();
   const [open, setOpen] = useState(!d.ok);
   return (
     <div className="panel tight">
       <button className="row between" style={{ width: '100%', background: 'none', border: 0, color: 'inherit', cursor: 'pointer', padding: 0 }} onClick={() => setOpen(!open)}>
-        <span>{n}. {QTYPE_NAME[d.q.topic][0]}</span>
-        <span style={{ color: d.ok ? 'var(--green)' : 'var(--red)' }}>{d.ok ? '✓' : '✗'} <span className="mono">{d.given}</span>{!d.ok && <> → <span className="mono">{answerText(d.q)}</span></>}</span>
+        <span>{n}. {fns.name(d.q.topic)[0]}</span>
+        <span style={{ color: d.ok ? 'var(--green)' : 'var(--red)' }}>{d.ok ? '✓' : '✗'} <span className="mono">{d.given}</span>{!d.ok && <> → <span className="mono">{fns.ans(d.q)}</span></>}</span>
       </button>
       {open && (
         <div className="mt">
