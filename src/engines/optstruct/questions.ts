@@ -28,10 +28,13 @@ export interface OQ {
 export type QType =
   | 'net' | 'contract-cost' | 'pnl-at' | 'max-profit' | 'max-loss' | 'breakeven' | 'identify-legs' | 'identify-payoff'
   | 'greek-sign' | 'net-delta' | 'delta-gamma' | 'theta-day' | 'vega-point'
-  | 'intrinsic' | 'moneyness' | 'bsm-price' | 'parity' | 'hedge' | 'leverage';
+  | 'intrinsic' | 'moneyness' | 'bsm-price' | 'parity' | 'hedge' | 'leverage'
+  | 'gamma-scalp' | 'expected-move' | 'vega-pnl' | 'rho-pnl' | 'parity-div' | 'div-exercise';
 
 export const STRUCT_QTYPES: QType[] = ['net', 'contract-cost', 'pnl-at', 'max-profit', 'max-loss', 'breakeven', 'identify-legs', 'identify-payoff', 'greek-sign', 'net-delta', 'delta-gamma', 'theta-day', 'vega-point'];
 export const GENERAL_QTYPES: QType[] = ['intrinsic', 'moneyness', 'bsm-price', 'parity', 'hedge', 'leverage'];
+/** Passarelli-style trader maths: vol, rates, dividends, scalping */
+export const TRADER_QTYPES: QType[] = ['gamma-scalp', 'expected-move', 'vega-pnl', 'rho-pnl', 'parity-div', 'div-exercise'];
 
 export const QTYPE_NAME: Record<QType, [string, string]> = {
   net: ['Net premium', 'Net prim'], 'contract-cost': ['Cost of the position', 'Pozisyon maliyeti'], 'pnl-at': ['P&L at expiry', 'Vadede K/Z'],
@@ -41,6 +44,8 @@ export const QTYPE_NAME: Record<QType, [string, string]> = {
   'theta-day': ['One day of theta', 'Bir günlük theta'], 'vega-point': ['One vol point of vega', 'Bir vol puanı vega'],
   intrinsic: ['Intrinsic and time value', 'İçsel ve zaman değeri'], moneyness: ['ITM / ATM / OTM', 'ITM / ATM / OTM'], 'bsm-price': ['Black–Scholes price', 'Black–Scholes fiyatı'],
   parity: ['Put–call parity', 'Put–call paritesi'], hedge: ['Delta hedge', 'Delta hedge'], leverage: ['Option leverage', 'Opsiyon kaldıracı'],
+  'gamma-scalp': ['Gamma scalping P&L', 'Gamma scalping K/Z'], 'expected-move': ['Expected move from IV', 'IV\'den beklenen hareket'], 'vega-pnl': ['Vega P&L', 'Vega K/Z'],
+  'rho-pnl': ['Rho P&L', 'Rho K/Z'], 'parity-div': ['Parity with rates & dividends', 'Faiz ve temettülü parite'], 'div-exercise': ['Early exercise for a dividend', 'Temettü için erken kullanım'],
 };
 
 /* ------------------------------------------------------------------------------------ helpers */
@@ -226,6 +231,39 @@ function genGeneral(t: 'call' | 'put', rng: Rng, S: number, K: number, id: strin
       const n = rng.int(1, 20), d = Math.round(rng.next() * 90 + 5) / 100, side = rng.pick([1, -1]);
       const shares = -side * n * 100 * (t === 'call' ? d : -d);
       return { ...base, prompt: `You are **${side > 0 ? 'long' : 'short'} ${n}** ${t} contracts with delta ${t === 'call' ? d.toFixed(2) : (-d).toFixed(2)} each. How many shares must you trade to be delta-neutral? (Positive = buy, negative = sell.)`, answer: { kind: 'num', value: shares, tol: 0.5 }, solution: [`Position delta = ${side > 0 ? '+' : '−'}${n} × 100 × ${t === 'call' ? d.toFixed(2) : (-d).toFixed(2)} = ${(-shares).toFixed(0)} shares.`, `Trade the opposite: ${shares > 0 ? 'buy' : 'sell'} ${Math.abs(shares).toFixed(0)} shares.`], rationale: 'Delta-neutral hedging removes the first-order directional exposure so that what is left is gamma, theta and vega — the basis of trading volatility rather than direction (Passarelli).' };
+    }
+    case 'gamma-scalp': {
+      const n = rng.pick([5, 10, 20, 25]), g = rng.pick([0.04, 0.06, 0.08, 0.1, 0.12]), mv = rng.pick([0.5, 1, 1.5, 2, 2.5]), th = rng.pick([0.02, 0.03, 0.04, 0.05]);
+      const scalp = 0.5 * g * mv * mv * 100 * n, decay = th * 100 * n, net = scalp - decay;
+      return { ...base, prompt: `You own **${n}** option contracts, each with gamma $${g}$ and theta $-${th}$ per share. You are delta-neutral. Today the stock moves \\$${mv} and you re-hedge back to flat at the new price. Approximate your **net P&L for the day** in dollars (scalping gain minus theta).`, answer: { kind: 'num', value: net, tol: Math.max(1, Math.abs(net) * 0.02) }, solution: ['Re-hedging a long-gamma position locks in about $\\tfrac12\\,\\Gamma\\,(\\Delta S)^2$ per share.', `$\\tfrac12 \\times ${g} \\times ${mv}^2 \\times 100 \\times ${n} = ${scalp.toFixed(2)}$`, `Theta paid: $${th} \\times 100 \\times ${n} = ${decay.toFixed(2)}$`, `Net ≈ ${scalp.toFixed(2)} − ${decay.toFixed(2)} = **${net.toFixed(2)}**`], rationale: 'Passarelli’s gamma-scalping trade-off: the long-gamma trader earns from realised movement (quadratic in the move) and pays theta every day. The position wins when the stock actually moves more than the implied volatility priced in — the breakeven move is $\\sqrt{2\\theta/\\Gamma}$.' };
+    }
+    case 'expected-move': {
+      const iv = rng.pick([16, 20, 24, 32, 40, 48]), d = rng.pick([1, 4, 9, 16, 25]);
+      const mv = S * (iv / 100) / 16 * Math.sqrt(d);
+      return { ...base, prompt: `The stock is at \\$${S.toFixed(2)} and implied volatility is **${iv}%**. Using the trader’s rule of thumb (≈256 trading days a year), what is the **one-standard-deviation move** over **${d} trading day${d > 1 ? 's' : ''}**, in dollars?`, answer: { kind: 'num', value: mv, tol: Math.max(0.02, mv * 0.01) }, solution: ['$\\sqrt{256} = 16$, so the daily standard deviation is about $IV/16$.', `$$\\sigma_{\\text{move}} \\approx S \\times \\frac{IV}{16} \\times \\sqrt{d} = ${S} \\times \\frac{${(iv / 100).toFixed(2)}}{16} \\times \\sqrt{${d}} = ${mv.toFixed(2)}$$`, 'About 68% of the time the stock should finish within ± this amount.'], rationale: 'Implied volatility is an annualised standard deviation. Dividing by 16 turns it into a daily move, which is how Passarelli suggests sanity-checking whether an IV level is cheap or expensive against how the stock really trades.' };
+    }
+    case 'vega-pnl': {
+      const n = rng.int(2, 30), v = rng.pick([0.05, 0.08, 0.1, 0.12, 0.15, 0.2]), iv0 = rng.pick([22, 25, 30, 35]), dv = rng.pick([-5, -3, -2, 2, 3, 4, 6]), side = rng.pick([1, -1]);
+      const pnl = side * n * 100 * v * dv;
+      return { ...base, prompt: `You are **${side > 0 ? 'long' : 'short'} ${n}** ${t}s, each with vega $${v}$. Implied volatility moves from ${iv0}% to ${iv0 + dv}% with the stock unchanged. What is your P&L in dollars?`, answer: { kind: 'num', value: pnl, tol: 0.5 }, solution: ['Vega is the change in option price per 1 point of implied volatility.', `$P\\&L = ${side > 0 ? '+' : '-'}${n} \\times 100 \\times ${v} \\times (${dv > 0 ? '+' : ''}${dv}) = ${pnl.toFixed(2)}$`], rationale: 'Long options are long vega and short options are short vega. This is why selling options before an earnings report and buying them after — the “vol crush” — is a volatility trade, not a directional one.' };
+    }
+    case 'rho-pnl': {
+      const n = rng.int(5, 50), rho = rng.pick([0.02, 0.05, 0.08, 0.12, 0.2, 0.35]), dr = rng.pick([-0.5, -0.25, 0.25, 0.5, 1]);
+      const sgn = t === 'call' ? 1 : -1, pnl = n * 100 * sgn * rho * dr;
+      return { ...base, prompt: `You are long **${n}** ${t}s with rho ${t === 'call' ? '' : '−'}${rho} (per 1 percentage point of interest rate). Rates ${dr > 0 ? 'rise' : 'fall'} by ${Math.abs(dr)} points. Approximately what is your P&L in dollars?`, answer: { kind: 'num', value: pnl, tol: 0.5 }, solution: [`Rho is the price change per 1-point change in the interest rate; calls have positive rho, puts negative.`, `$P\\&L = ${n} \\times 100 \\times (${sgn > 0 ? '' : '-'}${rho}) \\times (${dr}) = ${pnl.toFixed(2)}$`], rationale: 'Higher rates raise the carrying cost of stock, so calls (a substitute for buying stock) gain and puts lose. Rho matters most for long-dated options such as LEAPS, which is why Passarelli gives it its own chapter.' };
+    }
+    case 'parity-div': {
+      const days = rng.pick([30, 60, 91, 182]), r = rng.pick([0.02, 0.04, 0.05]), dv = rng.pick([0, 0.25, 0.5, 0.75, 1]);
+      const intr = Math.round(K * r * days / 365 * 100) / 100;
+      const c = Math.round(bsm({ S, K, T: days / 365, r, q: 0, sigma: 0.3, type: 'call' }).price * 100) / 100;
+      const p = c - S + K - intr + dv;
+      return { ...base, prompt: `American-style options on a stock at \\$${S.toFixed(2)}, ${days} days to expiry. The \\$${K} call trades at \\$${c.toFixed(2)}. Interest on the strike for the period is \\$${intr.toFixed(2)} and a dividend of \\$${dv.toFixed(2)} will be paid before expiry. Using Passarelli’s form of put–call parity, what should the \\$${K} **put** be worth?`, answer: { kind: 'num', value: p, tol: 0.01 }, solution: ['$C - P = S - K + \\text{interest} - \\text{dividend}$', `$P = C - S + K - \\text{interest} + \\text{dividend}$`, `$= ${c} - ${S} + ${K} - ${intr} + ${dv} = ${p.toFixed(2)}$`], rationale: 'Interest makes calls more expensive relative to puts (owning a call instead of stock frees cash that earns interest); a dividend makes puts more expensive (a stock holder gets the dividend, a call holder does not). Conversions and reversals keep the two in this relationship.' };
+    }
+    case 'div-exercise': {
+      const dv = rng.pick([0.3, 0.5, 0.75, 1, 1.25]), putV = rng.pick([0.05, 0.1, 0.2, 0.4, 0.6, 0.9, 1.4]);
+      const Kc = Math.round((S * 0.85) / 5) * 5;
+      const ex = dv > putV;
+      return { ...base, prompt: `You hold a deep in-the-money \\$${Kc} **call** (stock at \\$${S.toFixed(2)}). Tomorrow the stock goes ex-dividend by \\$${dv.toFixed(2)}. The \\$${Kc} put is offered at \\$${putV.toFixed(2)}. Should you exercise the call today?`, answer: { kind: 'choice', choices: ['Yes — exercise today to capture the dividend', 'No — keep the call'], correct: ex ? 0 : 1 }, solution: ['Exercising gives up the call’s remaining time value — which, for a deep ITM call, is roughly the value of the same-strike put (by parity).', `Rule of thumb: exercise if dividend > put value. Here ${dv.toFixed(2)} ${ex ? '>' : '≤'} ${putV.toFixed(2)}.`, ex ? 'The dividend you capture is worth more than the time value you give up: exercise.' : 'The time value you would give up is worth at least the dividend: keep the call.'], rationale: 'Passarelli’s dividend chapter: only call holders with little time value left should exercise early, and only the day before the ex-date. If you forget, the stock drops by the dividend and the call holder simply loses it.' };
     }
     case 'leverage': {
       const T = 0.5, sig = 0.3, Kc = Math.round(S / 5) * 5;

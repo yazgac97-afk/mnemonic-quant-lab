@@ -25,3 +25,19 @@ it('all book lessons render without stalling', async () => {
     expect(el.querySelectorAll('.katex-error').length, md.slice(0, 60)).toBe(0);
   }
 }, 120000);
+
+it('new question types render without KaTeX errors', async () => {
+  const { genOQ, TRADER_QTYPES } = await import('../src/engines/optstruct/questions');
+  const { genGQ } = await import('../src/engines/gamble/questions');
+  const { BOLLMAN_EX } = await import('../src/data/books/gambling/bollmanEx');
+  const texts: string[] = [];
+  for (const t of TRADER_QTYPES) for (let i = 1; i < 25; i++) { const q = genOQ(t, i); texts.push(q.prompt, ...q.solution, q.rationale); }
+  for (const t of ['ex-roulette', 'ex-craps', 'ex-bj'] as const) for (let i = 1; i < 40; i++) { const q = genGQ(t, i); texts.push(q.prompt, ...q.solution, q.rationale); }
+  for (const e of BOLLMAN_EX) texts.push(e.prompt, ...e.solution);
+  const el = document.createElement('div'); document.body.appendChild(el);
+  const root = createRoot(el);
+  for (const md of texts) {
+    await act(async () => { root.render(createElement(Markdown, { text: md })); });
+    expect(el.querySelectorAll('.katex-error').length, md.slice(0, 80)).toBe(0);
+  }
+}, 120000);

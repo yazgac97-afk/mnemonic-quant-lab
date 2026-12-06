@@ -5,6 +5,7 @@
  */
 import { Rng } from '../../core/rng';
 import { DITTMAR_TABLES } from '../../data/books/gambling/dittmar';
+import { BOLLMAN_EX, type BookEx } from '../../data/books/gambling/bollmanEx';
 import {
   nCr, frac, pct, ways2d6, ROULETTE_BETS, evBet, pointWin, passWin, passRolls, trueOdds, passWithOddsHA,
   bacEV, baccarat, bankerDraws, dealerDist, pNatural, HILO, basicStrategy, pHit, oddsAgainst, type BJAction,
@@ -31,7 +32,8 @@ export type GTopic =
   | 'bac-total' | 'bac-draw' | 'bac-ha'
   | 'bj-natural' | 'bj-insurance' | 'bj-count' | 'bj-strategy' | 'bj-bust' | 'bj-65'
   | 'pk-start' | 'pk-combos' | 'pk-flop' | 'pk-outs' | 'pk-turn' | 'pk-two' | 'pk-river' | 'pk-rule' | 'pk-potodds' | 'pk-ev' | 'pk-runner' | 'pk-convert' | 'pk-table'
-  | 'om-start' | 'om-outs' | 'om-table';
+  | 'om-start' | 'om-outs' | 'om-table'
+  | 'ex-roulette' | 'ex-craps' | 'ex-bj';
 
 export interface TopicDef { id: GTopic; en: string; tr: string; group: GGroup }
 export type GGroup = 'prob' | 'roulette' | 'craps' | 'baccarat' | 'blackjack' | 'holdem' | 'omaha';
@@ -65,6 +67,8 @@ export const TOPICS: TopicDef[] = [
   T('pk-runner', 'holdem', 'Runner-runner draws', 'Runner-runner'), T('pk-convert', 'holdem', 'Odds ⇄ probability', 'Oran ⇄ olasılık'),
   T('pk-table', 'holdem', 'Dittmar’s Hold’em odds tables', 'Dittmar’ın Hold’em oran tabloları'),
   T('om-start', 'omaha', 'Omaha starting hands', 'Omaha başlangıç elleri'), T('om-outs', 'omaha', 'Omaha outs', 'Omaha out’ları'),
+  T('ex-roulette', 'roulette', 'Bollman’s exercises (ch. 2)', 'Bollman alıştırmaları (2. bölüm)'), T('ex-craps', 'craps', 'Bollman’s exercises (ch. 3)', 'Bollman alıştırmaları (3. bölüm)'),
+  T('ex-bj', 'blackjack', 'Bollman’s exercises (ch. 5)', 'Bollman alıştırmaları (5. bölüm)'),
   T('om-table', 'omaha', 'Dittmar’s Omaha odds tables', 'Dittmar’ın Omaha oran tabloları'),
 ];
 export const TOPIC_BY_ID = Object.fromEntries(TOPICS.map((x) => [x.id, x])) as Record<GTopic, TopicDef>;
@@ -508,6 +512,9 @@ const GENS: Record<GTopic, Gen> = {
   },
   'pk-table': (rng) => tableQ(rng, 'holdem'),
   'om-table': (rng) => tableQ(rng, 'omaha'),
+  'ex-roulette': (rng) => exQ(rng, 'roulette'),
+  'ex-craps': (rng) => exQ(rng, 'craps'),
+  'ex-bj': (rng) => exQ(rng, 'blackjack'),
   'om-start': (rng) => {
     const L: [string, number][] = [
       ['How many different 4-card Omaha starting hands are there?', nCr(52, 4)],
@@ -543,6 +550,11 @@ function tableQ(rng: Rng, game: 'holdem' | 'omaha'): Omit<GQ, 'id' | 'topic' | '
 function texify(s: string): string {
   const parts = s.split(/(?<!\\)\$/);
   return parts.map((seg, i) => (i % 2 === 0 ? seg.replace(/\\(frac|binom)\{[^{}]*\}\{[^{}]*\}/g, (m) => `$${m}$`) : seg)).join('$');
+}
+
+function exQ(rng: Rng, g: BookEx['group']) {
+  const e = rng.pick(BOLLMAN_EX.filter((x) => x.group === g));
+  return { prompt: `**Bollman, Exercise ${e.n}.** ${e.prompt}`, answer: e.answer as GAnswer, solution: [...e.solution, `Book answer: **${typeof e.book === 'number' ? (e.answer.kind === 'num' && e.answer.asPct ? `${e.book}%` : e.book) : e.book}**.`], rationale: e.rationale };
 }
 
 export function genGQ(topic: GTopic, seed: number, level = 3): GQ {

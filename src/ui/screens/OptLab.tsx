@@ -5,14 +5,14 @@
  * computed by the engine.
  */
 import { useMemo, useState, type ReactNode } from 'react';
-import { TrendingUp, Layers, Coins, ArrowUpDown, Rows3, Activity, MoveHorizontal, Feather, Wind, Zap, Repeat, CalendarClock, BookOpen, Shuffle, Sigma, Target, Search } from 'lucide-react';
+import { TrendingUp, Layers, Coins, ArrowUpDown, Rows3, Activity, MoveHorizontal, Feather, Wind, Zap, Repeat, CalendarClock, BookOpen, Shuffle, Sigma, Target, Search, Flame } from 'lucide-react';
 import { L, useLang, useT } from '../../i18n';
 import { LabHero, ChapterCard, SectionHead, GameTile, LessonReader, useRead, readMinutes } from '../components/LabHero';
 import { useAppState } from '../../core/store';
 import type { ScreenProps } from '../routes';
 import { STRUCTS, FAMILY_NAME, type Family, type StructDef } from '../../engines/optstruct/catalog';
 import { makeInstance, pnlAt } from '../../engines/optstruct/analyze';
-import { genOQ, GENERAL_QTYPES, QTYPE_NAME, STRUCT_QTYPES, type QType } from '../../engines/optstruct/questions';
+import { genOQ, GENERAL_QTYPES, QTYPE_NAME, STRUCT_QTYPES, TRADER_QTYPES, type QType } from '../../engines/optstruct/questions';
 import { COHEN_CHAPTERS, COHEN_NOTES } from '../../data/books/options/cohen';
 import { OVERBY_BACK, OVERBY_FRONT, OVERBY_NOTES } from '../../data/books/options/overby';
 import { PASS_CHAPTERS } from '../../data/books/options/passarelli';
@@ -77,6 +77,7 @@ const SETS: { id: string; icon: ReactNode; color: string; name: [string, string]
   { id: 'greeks', icon: <Activity size={18} />, color: '#a594ff', name: ['Greeks in action', 'Greekler iş başında'], sub: ['Signs, delta, Δ–Γ P&L, theta, vega', 'İşaretler, delta, Δ–Γ K/Z, theta, vega'], types: ['greek-sign', 'net-delta', 'delta-gamma', 'theta-day', 'vega-point'] },
   { id: 'identify', icon: <Search size={18} />, color: '#4fc3d9', name: ['Name that structure', 'Yapıyı bil'], sub: ['From the legs or from the payoff', 'Bacaklardan ya da getiriden'], types: ['identify-legs', 'identify-payoff'] },
   { id: 'single', icon: <Sigma size={18} />, color: '#5fbf8a', name: ['Single-option basics', 'Tek opsiyon temelleri'], sub: ['Intrinsic, BSM, parity, hedge, leverage', 'İçsel değer, BSM, parite, hedge, kaldıraç'], types: [...GENERAL_QTYPES] },
+  { id: 'trader', icon: <Flame size={18} />, color: '#ff8a65', name: ['Trading volatility', 'Volatilite ticareti'], sub: ['Gamma scalping, expected move, vega, rho, dividends', 'Gamma scalping, beklenen hareket, vega, rho, temettü'], types: [...TRADER_QTYPES] },
 ];
 
 export default function OptLab(_: ScreenProps) {
@@ -103,7 +104,7 @@ export default function OptLab(_: ScreenProps) {
       const tp: QType[] = inst.legs.some((l) => l.far) ? ['net', 'contract-cost'] : ['net', 'max-profit', 'max-loss', 'breakeven', 'pnl-at', 'contract-cost'];
       return genOQ(tp[(base + i) % tp.length], base + i * 31, 3, it.id, inst);
     };
-    const tp = run?.types?.length ? run.types : run?.kind === 'test' ? [...STRUCT_QTYPES, ...GENERAL_QTYPES] : topics.length ? topics : STRUCT_QTYPES;
+    const tp = run?.types?.length ? run.types : run?.kind === 'test' ? [...STRUCT_QTYPES, ...GENERAL_QTYPES, ...TRADER_QTYPES] : topics.length ? topics : STRUCT_QTYPES;
     return (i: number) => genOQ(tp[(i * 7 + base) % tp.length], base + i * 7919, level);
   }, [run]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -181,7 +182,7 @@ export default function OptLab(_: ScreenProps) {
         <div className="col" style={{ gap: 10 }}>
           <div className="tiles">
             {SETS.map((x) => <GameTile key={x.id} icon={x.icon} color={x.color} name={x.name[lang === 'tr' ? 1 : 0]} sub={x.sub[lang === 'tr' ? 1 : 0]} acc={accOf(x.types)} n={x.types.length} onClick={() => setRun({ kind: 'practice', types: x.types, title: x.name[lang === 'tr' ? 1 : 0] })} />)}
-            <GameTile icon={<Shuffle size={18} />} color={ACCENT} name={t(L('Everything', 'Hepsi'))} sub={t(L('Random mix, all structures', 'Karışık, tüm yapılar'))} acc={answered ? correct / answered : null} n={STRUCT_QTYPES.length + GENERAL_QTYPES.length} onClick={() => setRun({ kind: 'practice', types: [...STRUCT_QTYPES, ...GENERAL_QTYPES], title: t(L('Practice — everything', 'Alıştırma — hepsi')) })} />
+            <GameTile icon={<Shuffle size={18} />} color={ACCENT} name={t(L('Everything', 'Hepsi'))} sub={t(L('Random mix, all structures', 'Karışık, tüm yapılar'))} acc={answered ? correct / answered : null} n={STRUCT_QTYPES.length + GENERAL_QTYPES.length + TRADER_QTYPES.length} onClick={() => setRun({ kind: 'practice', types: [...STRUCT_QTYPES, ...GENERAL_QTYPES, ...TRADER_QTYPES], title: t(L('Practice — everything', 'Alıştırma — hepsi')) })} />
           </div>
           <div className="panel tight col" style={{ gap: 6 }}>
             <div className="row between"><strong className="small">{t(L('Difficulty', 'Zorluk'))}</strong><span className="small muted">{['', t(L('gentle', 'kolay')), t(L('easy', 'rahat')), t(L('standard', 'standart')), t(L('hard', 'zor')), t(L('brutal', 'acımasız'))][level]}</span></div>
@@ -191,7 +192,7 @@ export default function OptLab(_: ScreenProps) {
             <summary><strong>{t(L('Custom mix', 'Özel karışım'))}</strong> <span className="small muted">· {topics.length} {t(L('question types', 'soru türü'))}</span></summary>
             <div className="col" style={{ gap: 10, marginTop: 10 }}>
               <div className="reveal" style={{ marginTop: 0 }}>
-                {[...STRUCT_QTYPES, ...GENERAL_QTYPES].map((x) => { const on = topics.includes(x); return <button key={x} className={on ? 'on' : ''} onClick={() => setTopics(on ? topics.filter((y) => y !== x) : [...topics, x])}>{QTYPE_NAME[x][lang === 'tr' ? 1 : 0]}</button>; })}
+                {[...STRUCT_QTYPES, ...GENERAL_QTYPES, ...TRADER_QTYPES].map((x) => { const on = topics.includes(x); return <button key={x} className={on ? 'on' : ''} onClick={() => setTopics(on ? topics.filter((y) => y !== x) : [...topics, x])}>{QTYPE_NAME[x][lang === 'tr' ? 1 : 0]}</button>; })}
               </div>
               <button className="btn primary next-btn" disabled={!topics.length} onClick={() => setRun({ kind: 'practice', types: topics, title: t(L('Practice — custom mix', 'Alıştırma — özel karışım')) })}>{t(L('Start custom mix', 'Özel karışımı başlat'))} →</button>
             </div>

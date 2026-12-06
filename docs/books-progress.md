@@ -26,3 +26,7 @@ Status: (update as you go)
 - NEXT: C Passarelli lessons (passarelli_ocr.txt), then D Bollman, E Dittmar + gambling UI (reuse Runner pattern + AskAI).
 - C Passarelli: ch1-17 DONE (all chapters, passarelli1..17.ts, indexed in passarelli.ts; examples in Book drill).
 - D Gambling module v1 DONE: engines/gamble (math.ts, questions.ts, 46 topics), data/books/gambling (bollman.ts 13 lessons, dittmar.ts 4 lessons + book odds tables), screens/Gamble.tsx (Learn/Practice/Test/Calculators). Bollman variations summarised from extracted key numbers; Bollman exercises + Dittmar ch3/ch5 line-by-line not yet.
+
+- Bollman exercises: 31 selected end-of-chapter exercises (ch2 roulette, ch3 dice/craps, ch5 blackjack) in data/books/gambling/bollmanEx.ts, verified against the answer key (tests/bollman-ex.test.ts). Book error found: 5.16 formula numerator should be 128n. Exercises skipped: ones that depend on layouts/figures not reproducible in text (Fast Action, Roulette Evolution groups, Ca$h Card side bet, Deluxe Devil Dice) and all ch4 baccarat-variant side bets.
+- Options: 'Trading volatility' practice set (gamma-scalp, expected-move IV/16, vega P&L, rho P&L, parity with interest & dividends, dividend early exercise) from Passarelli ch5–8/12–13.
+- Dittmar ch3/ch5 worked calculations: covered by generators (pk-flop/turn/river/runner, om-*) and table drills (pk-table/om-table); not each worked row as its own drill.
