@@ -5,8 +5,9 @@
  */
 import { useMemo, useState } from 'react';
 import { L, useLang, useT } from '../../i18n';
-import { LabHero } from '../components/LabHero';
-import { Markdown } from '../components/Markdown';
+import { LabHero, ChapterCard, SectionHead, GameTile, LessonReader, useRead, readMinutes } from '../components/LabHero';
+import { Sigma, CircleDot, Dices, Crown, Spade, Club, Diamond, Shuffle } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { useAppState } from '../../core/store';
 import type { ScreenProps } from '../routes';
 import { BOLLMAN, type GLesson } from '../../data/books/gambling/bollman';
@@ -20,6 +21,17 @@ const LESSONS: GLesson[] = [...BOLLMAN, ...DITTMAR];
 const GROUPS: GGroup[] = ['prob', 'roulette', 'craps', 'baccarat', 'blackjack', 'holdem', 'omaha'];
 const ALL = TOPICS.map((x) => x.id);
 const pc = (x: number, d = 2) => `${(100 * x).toFixed(d)}%`;
+const ACCENT = '#e8c46a';
+const GAME: Record<GGroup, { icon: ReactNode; color: string; sub: [string, string] }> = {
+  prob: { icon: <Sigma size={18} />, color: '#9db4ff', sub: ['Rules, counting, EV, binomial', 'Kurallar, sayma, BD, binom'] },
+  roulette: { icon: <CircleDot size={18} />, color: '#e0676b', sub: ['Edges, zeros, systems', 'Avantaj, sıfırlar, sistemler'] },
+  craps: { icon: <Dices size={18} />, color: '#f0a35e', sub: ['Line, odds, props', 'Line, odds, prop bahisler'] },
+  baccarat: { icon: <Crown size={18} />, color: '#c79bff', sub: ['Tableau, edges, side bets', 'Tablo, avantaj, yan bahis'] },
+  blackjack: { icon: <Spade size={18} />, color: '#5fbf8a', sub: ['Strategy, counting, rules', 'Strateji, sayım, kurallar'] },
+  holdem: { icon: <Club size={18} />, color: '#4fc3d9', sub: ['Outs, pot odds, flops', 'Out, pot oranı, flop'] },
+  omaha: { icon: <Diamond size={18} />, color: '#e8c46a', sub: ['Hi-Lo hands and draws', 'Hi-Lo eller ve çekişler'] },
+};
+const LESSON_GAME = (l: GLesson): GGroup => (/probability/.test(l.group) ? 'prob' : /roulette/.test(l.group) ? 'roulette' : /craps/.test(l.group) ? 'craps' : /baccarat/.test(l.group) ? 'baccarat' : /blackjack/.test(l.group) ? 'blackjack' : l.id === 'd4' ? 'omaha' : 'holdem');
 
 export default function Gamble(_: ScreenProps) {
   const t = useT();
@@ -31,6 +43,12 @@ export default function Gamble(_: ScreenProps) {
   const sessions = useAppState((s) => s.sessions.filter((x) => x.game.startsWith('gamble:')));
   const answered = sessions.reduce((a, s) => a + s.items.length, 0);
   const correct = sessions.reduce((a, s) => a + s.items.filter((i) => i.correct).length, 0);
+  const [read, markRead] = useRead();
+  const accBy = useMemo(() => {
+    const m = new Map<GGroup, { n: number; k: number }>();
+    for (const se of sessions) for (const it of se.items) { const g = TOPIC_BY_ID[it.category as GTopic]?.group; if (!g) continue; const x = m.get(g) ?? { n: 0, k: 0 }; x.n++; if (it.correct) x.k++; m.set(g, x); }
+    return m;
+  }, [sessions]);
 
   const make = useMemo(() => {
     if (!run) return (_i: number) => genGQ('dice-sum', 1);
@@ -40,19 +58,18 @@ export default function Gamble(_: ScreenProps) {
   }, [run]);
   const name = (x: string): [string, string] => { const d = TOPIC_BY_ID[x as GTopic]; return d ? [d.en, d.tr] : [x, x]; };
 
-  if (run) return <Runner<GQ> title={run.title} make={make} count={run.kind === 'test' ? 20 : undefined} timed={run.kind === 'test'} game={run.kind} prefix="gamble" check={checkGQ} answerOf={gAnswerText} topicName={name} onExit={() => setRun(null)} />;
-  if (lesson) return (
-    <div className="col fade-in">
-      <button className="btn sm ghost" style={{ alignSelf: 'flex-start' }} onClick={() => setLesson(null)}>← {t(L('Lessons', 'Dersler'))}</button>
-      <div className="panel md-book">
-        <div className="small muted">{lesson.group}</div>
-        <h2 style={{ marginTop: 4 }}>{lesson.title}</h2>
-        <Markdown text={lesson.md} />
+  if (run) return <Runner<GQ> title={run.title} make={make} count={run.kind === 'test' ? 20 : undefined} timed={run.kind === 'test'} game={run.kind} prefix="gamble" accent={ACCENT} check={checkGQ} answerOf={gAnswerText} topicName={name} onExit={() => setRun(null)} />;
+  if (lesson) {
+    const j = LESSONS.findIndex((x) => x.id === lesson.id);
+    const pv = LESSONS[j - 1], nx = LESSONS[j + 1];
+    return (
+      <div style={{ ['--lab-accent' as string]: GAME[LESSON_GAME(lesson)].color }}>
+        <LessonReader group={lesson.group} title={lesson.title} md={lesson.md} onBack={() => setLesson(null)} onRead={() => markRead(lesson.id)}
+          prev={pv ? { title: pv.title, go: () => setLesson(pv) } : undefined} next={nx ? { title: nx.title, go: () => setLesson(nx) } : undefined}
+          practice={lesson.practice?.length ? () => setRun({ kind: 'practice', topics: lesson.practice as GTopic[], title: lesson.title }) : undefined} />
       </div>
-      {lesson.practice?.length ? <button className="btn primary next-btn" onClick={() => setRun({ kind: 'practice', topics: lesson.practice as GTopic[], title: lesson.title })}>{t(L('Practise this lesson', 'Bu dersi çalış'))} →</button> : null}
-      <button className="btn ghost" style={{ alignSelf: 'flex-start' }} onClick={() => setLesson(null)}>← {t(L('Lessons', 'Dersler'))}</button>
-    </div>
-  );
+    );
+  }
 
   const tabs: { v: Tab; label: string }[] = [
     { v: 'learn', label: t(L('Learn', 'Öğren')) }, { v: 'practice', label: t(L('Practice', 'Alıştırma')) },
@@ -60,53 +77,70 @@ export default function Gamble(_: ScreenProps) {
   ];
   return (
     <div className="col fade-in">
-      <LabHero id="gamble" sub="Bollman · Dittmar" stats={[
-        { k: t(L('Lessons', 'Ders')), v: LESSONS.length },
+      <LabHero id="gamble" theme="felt" sub="Bollman · Dittmar" accuracy={answered ? correct / answered : null} stats={[
+        { k: t(L('Read', 'Okunan')), v: `${LESSONS.filter((l) => read.has(l.id)).length}/${LESSONS.length}` },
         { k: t(L('Answered', 'Cevap')), v: answered },
-        { k: t(L('Accuracy', 'İsabet')), v: answered ? `${Math.round((100 * correct) / answered)}%` : '—' },
+        { k: t(L('Question types', 'Soru türü')), v: TOPICS.length },
       ]} about={t(L('Built from Bollman, Mathematics of the Big Four Casino Table Games (2021) and Dittmar, Practical Poker Math (2008). Lessons are paraphrased in English (the books’ language). Every answer, solution step and calculator value is computed by exact engines (dice and card enumeration, an 8-deck baccarat enumeration, a recursive dealer model); Dittmar’s table drill uses the book’s printed odds.', 'Bollman, Mathematics of the Big Four Casino Table Games (2021) ve Dittmar, Practical Poker Math (2008) kitaplarından. Dersler İngilizce (kitapların dili) özetlenmiştir. Her cevap, çözüm adımı ve hesaplayıcı değeri kesin motorlarla hesaplanır; Dittmar tablo alıştırması kitabın basılı oranlarını kullanır.'))} />
       <div className="tabbar sticky">{tabs.map((x) => <button key={x.v} className={tab === x.v ? 'on' : ''} onClick={() => setTab(x.v)}>{x.label}</button>)}</div>
 
-      {tab === 'learn' && [...new Set(LESSONS.map((l) => l.group))].map((g) => (
-        <div key={g} className="col" style={{ gap: 6 }}>
-          <strong style={{ padding: '4px 2px 0' }}>{g}</strong>
-          <div className="lrows">
-            {LESSONS.filter((l) => l.group === g).map((l) => (
-              <button key={l.id} className="lrow" onClick={() => setLesson(l)}><span className="t">{l.title}</span><span className="go">›</span></button>
-            ))}
+      {tab === 'learn' && GROUPS.map((g) => {
+        const ls = LESSONS.filter((l) => LESSON_GAME(l) === g);
+        if (!ls.length) return null;
+        return (
+          <div key={g} className="col" style={{ gap: 7, ['--lab-accent' as string]: GAME[g].color }}>
+            <SectionHead icon={GAME[g].icon} color={GAME[g].color} title={GROUP_NAME[g][lang === 'tr' ? 1 : 0]} right={<span className="small muted">{ls.filter((l) => read.has(l.id)).length}/{ls.length}</span>} />
+            <div className="chaps">
+              {ls.map((l) => {
+                const m = /^([\d.–]+|\d+ ·)/.exec(l.title);
+                const num = m ? m[1].replace(' ·', '') : '•';
+                return <ChapterCard key={l.id} n={num.length > 4 ? num.split('–')[0] : num} title={l.title.replace(/^([\d.–]+\s|\d+ · )/, '')} meta={`${l.group.split(' — ')[0]} · ${readMinutes(l.md)} min${l.practice?.length ? ` · ${l.practice.length} ${t(L('drills', 'alıştırma'))}` : ''}`} done={read.has(l.id)} onClick={() => setLesson(l)} />;
+              })}
+            </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
 
       {tab === 'practice' && (
         <div className="col" style={{ gap: 10 }}>
-          {GROUPS.map((g) => {
-            const xs = TOPICS.filter((x) => x.group === g);
-            const allOn = xs.every((x) => topics.includes(x.id));
-            return (
-              <div key={g} className="panel tight col" style={{ gap: 8 }}>
-                <div className="row between"><strong>{GROUP_NAME[g][lang === 'tr' ? 1 : 0]}</strong>
-                  <div className="row gap-s">
-                    <button className="btn sm ghost" onClick={() => setRun({ kind: 'practice', topics: xs.map((x) => x.id), title: GROUP_NAME[g][lang === 'tr' ? 1 : 0] })}>▶ {t(L('Practise', 'Çalış'))}</button>
-                    <button className="btn sm ghost" onClick={() => setTopics(allOn ? topics.filter((y) => !xs.some((x) => x.id === y)) : [...new Set([...topics, ...xs.map((x) => x.id)])])}>{allOn ? '−' : '+'}</button>
+          <div className="tiles">
+            {GROUPS.map((g) => {
+              const xs = TOPICS.filter((x) => x.group === g), a = accBy.get(g);
+              return <GameTile key={g} icon={GAME[g].icon} color={GAME[g].color} name={GROUP_NAME[g][lang === 'tr' ? 1 : 0]} sub={GAME[g].sub[lang === 'tr' ? 1 : 0]} acc={a ? a.k / a.n : null} n={xs.length}
+                onClick={() => setRun({ kind: 'practice', topics: xs.map((x) => x.id), title: GROUP_NAME[g][lang === 'tr' ? 1 : 0] })} />;
+            })}
+            <GameTile icon={<Shuffle size={18} />} color={ACCENT} name={t(L('Everything', 'Hepsi'))} sub={t(L('Random mix of all topics', 'Tüm konulardan karışık'))} acc={answered ? correct / answered : null} n={TOPICS.length} onClick={() => setRun({ kind: 'practice', topics: ALL, title: t(L('Practice — everything', 'Alıştırma — hepsi')) })} />
+          </div>
+          <details className="panel tight custom-mix">
+            <summary><strong>{t(L('Custom mix', 'Özel karışım'))}</strong> <span className="small muted">· {topics.length} {t(L('topics selected', 'konu seçili'))}</span></summary>
+            <div className="col" style={{ gap: 10, marginTop: 10 }}>
+              {GROUPS.map((g) => {
+                const xs = TOPICS.filter((x) => x.group === g);
+                const allOn = xs.every((x) => topics.includes(x.id));
+                return (
+                  <div key={g} className="col" style={{ gap: 6 }}>
+                    <div className="row between"><span className="small" style={{ color: GAME[g].color, fontWeight: 700 }}>{GROUP_NAME[g][lang === 'tr' ? 1 : 0]}</span>
+                      <button className="btn sm ghost" onClick={() => setTopics(allOn ? topics.filter((y) => !xs.some((x) => x.id === y)) : [...new Set([...topics, ...xs.map((x) => x.id)])])}>{allOn ? t(L('none', 'hiçbiri')) : t(L('all', 'hepsi'))}</button></div>
+                    <div className="reveal" style={{ marginTop: 0 }}>
+                      {xs.map((x) => { const on = topics.includes(x.id); return <button key={x.id} className={on ? 'on' : ''} onClick={() => setTopics(on ? topics.filter((y) => y !== x.id) : [...topics, x.id])}>{lang === 'tr' ? x.tr : x.en}</button>; })}
+                    </div>
                   </div>
-                </div>
-                <div className="reveal" style={{ marginTop: 0 }}>
-                  {xs.map((x) => { const on = topics.includes(x.id); return <button key={x.id} className={on ? 'on' : ''} onClick={() => setTopics(on ? topics.filter((y) => y !== x.id) : [...topics, x.id])}>{lang === 'tr' ? x.tr : x.en}</button>; })}
-                </div>
-              </div>
-            );
-          })}
-          <button className="btn primary next-btn" disabled={!topics.length} onClick={() => setRun({ kind: 'practice', topics, title: t(L('Practice — selected topics', 'Alıştırma — seçili konular')) })}>{t(L('Practise selected topics', 'Seçili konuları çalış'))} ({topics.length}) →</button>
+                );
+              })}
+              <button className="btn primary next-btn" disabled={!topics.length} onClick={() => setRun({ kind: 'practice', topics, title: t(L('Practice — custom mix', 'Alıştırma — özel karışım')) })}>{t(L('Start custom mix', 'Özel karışımı başlat'))} ({topics.length}) →</button>
+            </div>
+          </details>
           <div className="small muted">{t(L('Endless generated questions. After each answer open the worked solution, the rationale, or ask the AI tutor about that exact question.', 'Sonsuz üretilmiş soru. Her cevaptan sonra çözümü, gerekçeyi açın ya da YZ eğitmene o soruyu sorun.'))}</div>
         </div>
       )}
 
       {tab === 'test' && (
-        <div className="col" style={{ gap: 8 }}>
-          <div className="panel tight small muted">{t(L('20 questions, timed, scored and saved to your history. Solutions appear at the end.', '20 soru, süreli, puanlanır ve geçmişinize kaydedilir. Çözümler sonda görünür.'))}</div>
-          <button className="lrow" onClick={() => setRun({ kind: 'test', topics: ALL, title: t(L('Test — everything', 'Test — hepsi')) })}><span className="t">{t(L('Everything (all games)', 'Hepsi (tüm oyunlar)'))}</span><span className="go">›</span></button>
-          {GROUPS.map((g) => <button key={g} className="lrow" onClick={() => setRun({ kind: 'test', topics: TOPICS.filter((x) => x.group === g).map((x) => x.id), title: `${t(L('Test', 'Test'))} — ${GROUP_NAME[g][lang === 'tr' ? 1 : 0]}` })}><span className="t">{GROUP_NAME[g][lang === 'tr' ? 1 : 0]}</span><span className="go">›</span></button>)}
+        <div className="col" style={{ gap: 10 }}>
+          <div className="small muted" style={{ padding: '0 2px' }}>{t(L('20 questions, scored and saved to your history. Solutions are reviewed at the end.', '20 soru, puanlanır ve geçmişinize kaydedilir. Çözümler sonda incelenir.'))}</div>
+          <div className="tiles">
+            <GameTile icon={<Shuffle size={18} />} color={ACCENT} name={t(L('Final exam', 'Final sınavı'))} sub={t(L('All games, 20 questions', 'Tüm oyunlar, 20 soru'))} acc={answered ? correct / answered : null} n={20} onClick={() => setRun({ kind: 'test', topics: ALL, title: t(L('Test — everything', 'Test — hepsi')) })} />
+            {GROUPS.map((g) => { const a = accBy.get(g); return <GameTile key={g} icon={GAME[g].icon} color={GAME[g].color} name={GROUP_NAME[g][lang === 'tr' ? 1 : 0]} sub={t(L('20-question test', '20 soruluk test'))} acc={a ? a.k / a.n : null} n={20} onClick={() => setRun({ kind: 'test', topics: TOPICS.filter((x) => x.group === g).map((x) => x.id), title: `${t(L('Test', 'Test'))} — ${GROUP_NAME[g][lang === 'tr' ? 1 : 0]}` })} />; })}
+          </div>
         </div>
       )}
 

@@ -51,12 +51,15 @@ export function Markdown({ text, className }: { text: string; className?: string
   while (i < lines.length) {
     const ln = lines[i];
     if (!ln.trim()) { i++; continue; }
+    // single-line display math: $$ … $$
+    const one = /^\s*\$\$(.+)\$\$\s*$/.exec(ln);
+    if (one) { blocks.push(<div key={k++} className="md-math"><Tex tex={one[1]} block /></div>); i++; continue; }
     // display math block
     if (ln.trim().startsWith('$$') && !ln.trim().slice(2).includes('$$')) {
       const buf: string[] = []; i++;
       while (i < lines.length && !lines[i].trim().startsWith('$$')) buf.push(lines[i++]);
       i++;
-      blocks.push(<div key={k++} className="md-math"><Tex tex={buf.join('\n')} /></div>);
+      blocks.push(<div key={k++} className="md-math"><Tex tex={buf.join("\n")} block /></div>);
       continue;
     }
     const h = /^(#{1,4})\s+(.*)$/.exec(ln);
@@ -91,6 +94,7 @@ export function Markdown({ text, className }: { text: string; className?: string
     }
     const buf: string[] = [];
     while (i < lines.length && lines[i].trim() && !/^(#{1,4}\s|\s*[-•*]\s+|\s*\d+[.)]\s+|\s*\||>)/.test(lines[i]) && !lines[i].trim().startsWith('$$')) buf.push(lines[i++]);
+    if (!buf.length) buf.push(lines[i++]); // never stall on a line no block rule consumed
     blocks.push(<p key={k++}>{inline(buf.join(' '), `p${k}`)}</p>);
   }
   return <div className={`md ${className ?? ''}`}>{blocks}</div>;

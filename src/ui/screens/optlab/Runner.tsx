@@ -6,6 +6,8 @@ import { Markdown } from '../../components/Markdown';
 import { AskAI } from '../../components/AskAI';
 import { checkOQ, answerText, QTYPE_NAME, type OQ } from '../../../engines/optstruct/questions';
 import { PayoffChart } from './charts';
+import { Flame } from 'lucide-react';
+import { ResultsView } from '../../components/LabHero';
 
 /** Minimal question shape the runner needs (OQ from the options engine, GQ from the gambling engine, …). */
 export interface RQ {
@@ -34,12 +36,14 @@ export interface RunnerProps<Q extends RQ = OQ> {
   topicName?: (topic: string) => [string, string];
   /** session key prefix (game = `${prefix}:${game}`) */
   prefix?: string;
+  /** lab accent colour */
+  accent?: string;
 }
 
 interface Done { q: RQ; given: string; ok: boolean; ms: number }
 interface Fns { ans: (q: RQ) => string; name: (topic: string) => [string, string] }
 
-export function Runner<Q extends RQ = OQ>({ title, make, count, timed, game, onExit, check, answerOf, topicName, prefix = 'optlab' }: RunnerProps<Q>) {
+export function Runner<Q extends RQ = OQ>({ title, make, count, timed, game, onExit, check, answerOf, topicName, prefix = 'optlab', accent }: RunnerProps<Q>) {
   const chk = (check ?? (checkOQ as unknown as (q: Q, g: string | number) => boolean)) as (q: RQ, g: string | number) => boolean;
   const fns: Fns = { ans: (answerOf ?? (answerText as unknown as (q: Q) => string)) as (q: RQ) => string, name: topicName ?? ((x: string) => QTYPE_NAME[x as keyof typeof QTYPE_NAME] ?? [x, x]) };
   const answerText_ = fns.ans;
@@ -85,33 +89,31 @@ export function Runner<Q extends RQ = OQ>({ title, make, count, timed, game, onE
   };
 
   if (finished) {
-    const n = log.length, k = log.filter((d) => d.ok).length;
     return (
-      <div className="col fade-in">
-        <div className="panel">
-          <div className="panel-head"><h2>{title}</h2></div>
-          <div className="big mono">{k} / {n} {n ? `(${Math.round((100 * k) / n)}%)` : ''}</div>
-          <div className="small muted">{t(L('Review every question below — open the worked solution for any you missed.', 'Aşağıda her soruyu inceleyin — kaçırdıklarınızın çözümünü açın.'))}</div>
-        </div>
-        {log.map((d, j) => <ReviewItem key={j} n={j + 1} d={d} fns={fns} />)}
-        <button className="btn primary" onClick={onExit}>{t(L('Done', 'Bitti'))}</button>
+      <div style={accent ? { ['--lab-accent' as string]: accent } : undefined}>
+        <ResultsView title={title} items={log.map((d) => ({ topic: d.q.topic, ok: d.ok }))} topicName={(x) => fns.name(x)[lang === 'tr' ? 1 : 0]} onDone={onExit}>
+          <div className="small muted" style={{ padding: '0 2px' }}>{t(L('Review every question below — open the worked solution for any you missed.', 'Aşağıda her soruyu inceleyin — kaçırdıklarınızın çözümünü açın.'))}</div>
+          {log.map((d, j) => <ReviewItem key={j} n={j + 1} d={d} fns={fns} />)}
+        </ResultsView>
       </div>
     );
   }
 
   const ctx = `Question:\n${q.prompt}\n\nCorrect answer: ${answerText_(q)}\n\nWorked solution:\n${q.solution.map((s, j) => `${j + 1}. ${s}`).join('\n')}\n\nRationale: ${q.rationale}`;
   const okCount = log.filter((d) => d.ok).length;
+  let streak = 0; for (let j = log.length - 1; j >= 0 && log[j].ok; j--) streak++;
   const toggle = (k: keyof typeof show) => setShow((s) => ({ ...s, [k]: !s[k] }));
   return (
-    <div className="col fade-in" ref={topRef} style={{ scrollMarginTop: 60, gap: 10 }}>
+    <div className="col fade-in" ref={topRef} style={{ scrollMarginTop: 60, gap: 10, ...(accent ? { ['--lab-accent' as string]: accent } : {}) }}>
       <div className="q-top">
         <button className="btn sm ghost" onClick={() => (log.length ? finish(log) : onExit())}>← {t(log.length ? L('Finish', 'Bitir') : L('Back', 'Geri'))}</button>
         <span className="grow" />
         <span className="pill">{fns.name(q.topic)[lang === 'tr' ? 1 : 0]}</span>
+        {streak >= 2 && <span className="streak"><Flame size={14} />{streak}</span>}
         <span className="pill mono">{count ? `${i + 1}/${count}` : `#${i + 1}`} · ✓{okCount}</span>
       </div>
-      {count ? <div className="q-progress"><i style={{ width: `${(100 * i) / count}%` }} /></div> : null}
-      <div className="panel">
+      {count ? <div className="dots">{Array.from({ length: count }, (_, j) => <i key={j} className={j < log.length ? (log[j].ok ? 'ok' : 'no') : j === i ? 'cur' : ''} />)}</div> : null}
+      <div key={q.id} className={`panel q-card ${res ? (res.ok ? 'ok-anim' : 'no-anim') : ''}`}>
         <div className="small muted" style={{ marginBottom: 4 }}>{title} · {t(L('level', 'seviye'))} {q.level}</div>
         <div className="md-q"><Markdown text={q.prompt} /></div>
         {q.answer.kind === 'choice' ? (
