@@ -14,6 +14,7 @@ import { PASS_12 } from './passarelli12';
 import { PASS_13 } from './passarelli13';
 import { PASS_14 } from './passarelli14';
 import { PASS_15 } from './passarelli15';
+import { PASS_16 } from './passarelli16';
 
 export type { PassChapter };
-export const PASS_CHAPTERS: PassChapter[] = [PASS_1, PASS_2, PASS_3, PASS_4, PASS_5, PASS_6, PASS_7, PASS_8, PASS_9, PASS_10, PASS_11, PASS_12, PASS_13, PASS_14, PASS_15];
+export const PASS_CHAPTERS: PassChapter[] = [PASS_1, PASS_2, PASS_3, PASS_4, PASS_5, PASS_6, PASS_7, PASS_8, PASS_9, PASS_10, PASS_11, PASS_12, PASS_13, PASS_14, PASS_15, PASS_16];
