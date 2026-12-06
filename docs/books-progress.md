@@ -24,5 +24,5 @@ Status: (update as you go)
 - TODO glossary: combined options glossary (Cohen App. B ~line 12740 cohen_ocr.txt; Overby App. B ~line 8380 overby.txt) - write own short definitions.
 - F (options UI): DONE src/ui/screens/OptLab.tsx + optlab/{Detail,Runner,charts}.tsx, AskAI component, route optlab (finance). Markdown: escaped \$ + nested lists.
 - NEXT: C Passarelli lessons (passarelli_ocr.txt), then D Bollman, E Dittmar + gambling UI (reuse Runner pattern + AskAI).
-- C Passarelli: ch1-6 DONE (passarelli1..6.ts, indexed in passarelli.ts, shown in Option Lab Learn). Next ch7 at line 2581 (/tmp/pas.py a b).
+- C Passarelli: ch1-7 DONE (passarelli1..7.ts, indexed in passarelli.ts). Next ch8 at line 2780 (/tmp/pas.py a b).
 - D Gambling module v1 DONE: engines/gamble (math.ts, questions.ts, 46 topics), data/books/gambling (bollman.ts 13 lessons, dittmar.ts 4 lessons + book odds tables), screens/Gamble.tsx (Learn/Practice/Test/Calculators). Bollman variations summarised from extracted key numbers; Bollman exercises + Dittmar ch3/ch5 line-by-line not yet.
