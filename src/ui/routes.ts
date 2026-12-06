@@ -58,6 +58,7 @@ export const SCREENS: Record<Route, Lazy> = {
   strategies: lazy(() => import('./screens/Strategies')),
   tmtests: lazy(() => import('./screens/TradingMath')),
   floor: lazy(() => import('./screens/Floor')),
+  optlab: lazy(() => import('./screens/OptLab')),
 };
 
 /** A navigation entry: a route, optionally with a sub-route (e.g. academy/major). */
@@ -102,6 +103,7 @@ export const NAV_ENTRIES: NavEntry[] = [
   e('futures', 'finance', undefined, undefined, 'ssf single stock futures basis dividend viop cash and carry'),
   e('indexlab', 'finance', undefined, undefined, 'index divisor basket replication arbitrage weights'),
   e('options', 'finance', undefined, undefined, 'options greeks strategy straddle bsm black binomial monte carlo implied vol hedge'),
+  e('optlab', 'finance', undefined, undefined, 'option structures strategies cohen overby bible playbook payoff breakeven max profit loss greeks spread butterfly condor straddle strangle collar ladder ratio backspread calendar diagonal box combo synthetic opsiyon yapı strateji'),
   e('vol', 'finance', undefined, undefined, 'volatility ewma term structure skew smile forward variance'),
   e('fixed', 'finance', undefined, undefined, 'bond duration convexity dv01 yield curve swap accrued clean dirty'),
   e('risk', 'finance', undefined, undefined, 'portfolio var expected shortfall kelly sharpe drawdown stress covariance pca'),

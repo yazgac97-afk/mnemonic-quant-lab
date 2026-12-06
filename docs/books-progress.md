@@ -22,4 +22,5 @@ Status: (update as you go)
 - B Cohen: DONE all 8 chapters + intro + tax (src/data/books/options/cohen*.ts -> cohen.ts COHEN_NOTES, COHEN_CHAPTERS). Book example inputs in note.ex (bookInstance). Verified vs book numbers (/tmp/chk.ts).
 - B Overby: DONE 40 plays (overby1..6.ts -> overby.ts OVERBY_NOTES) + front lessons (overbyFront.ts OVERBY_FRONT) + back lessons (overbyBack.ts OVERBY_BACK: players, rolling, position delta, early exercise, mistakes, index options, history, margin).
 - TODO glossary: combined options glossary (Cohen App. B ~line 12740 cohen_ocr.txt; Overby App. B ~line 8380 overby.txt) - write own short definitions.
-- NEXT: F UI for options module (ship release), then C Passarelli, D Bollman, E Dittmar.
+- F (options UI): DONE src/ui/screens/OptLab.tsx + optlab/{Detail,Runner,charts}.tsx, AskAI component, route optlab (finance). Markdown: escaped \$ + nested lists.
+- NEXT: C Passarelli lessons (passarelli_ocr.txt), then D Bollman, E Dittmar + gambling UI (reuse Runner pattern + AskAI).

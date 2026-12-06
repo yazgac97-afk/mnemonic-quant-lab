@@ -92,7 +92,10 @@ export function bookInstance(id: string, S: number, strikes: number[], premiums:
     return { ...l, K: strikes[l.k!], premium: premiums[pi++], days: l.far ? o.farDays ?? 180 : o.days ?? 30, iv: o.iv ?? 0.3 };
   });
   const net = +legs.filter((l) => l.kind !== 'stock').reduce((a, l) => a + l.side * l.qty * l.premium, 0).toFixed(6);
-  return { struct, S, step: 0, strikes, legs, r: o.r ?? 0, iv: o.iv ?? 0.3, days: o.days ?? 30, farDays: o.farDays ?? 180, net, multiplier: 100 };
+  const uniq = [...new Set(strikes)].sort((a, b) => a - b);
+  const gaps = uniq.slice(1).map((k, i) => k - uniq[i]).filter((g) => g > 0);
+  const step = gaps.length ? Math.min(...gaps) : Math.max(0.5, Math.round(S * 0.05 * 2) / 2);
+  return { struct, S, step, strikes, legs, r: o.r ?? 0, iv: o.iv ?? 0.3, days: o.days ?? 30, farDays: o.farDays ?? 180, net, multiplier: 100 };
 }
 
 /* ------------------------------------------------------------------------------- expiry analysis */

@@ -46,11 +46,11 @@ export const QTYPE_NAME: Record<QType, [string, string]> = {
 /* ------------------------------------------------------------------------------------ helpers */
 
 const m2 = (x: number) => (Math.abs(x) < 5e-10 ? '0.00' : x.toFixed(2));
-const usd = (x: number) => `${x < 0 ? '−' : ''}$${Math.abs(x).toFixed(2)}`;
+const usd = (x: number) => `${x < 0 ? '−' : ''}\\$${Math.abs(x).toFixed(2)}`;
 const legText = (inst: Instance) => inst.legs.map((l) => {
-  if (l.kind === 'stock') return `- ${l.side > 0 ? 'Buy' : 'Sell short'} ${l.qty * inst.multiplier} shares at $${inst.S.toFixed(2)}`;
+  if (l.kind === 'stock') return `- ${l.side > 0 ? 'Buy' : 'Sell short'} ${l.qty * inst.multiplier} shares at \\$${inst.S.toFixed(2)}`;
   const exp = l.far ? `${l.days}-day` : `${l.days}-day`;
-  return `- ${l.side > 0 ? 'Buy' : 'Sell'} ${l.qty} ${exp} $${l.K} ${l.kind}${l.qty > 1 ? 's' : ''} at $${l.premium.toFixed(2)}`;
+  return `- ${l.side > 0 ? 'Buy' : 'Sell'} ${l.qty} ${exp} \\$${l.K} ${l.kind}${l.qty > 1 ? 's' : ''} at \\$${l.premium.toFixed(2)}`;
 }).join('\n');
 const legsGeneric = (s: StructDef) => s.legs.map((l) => (l.kind === 'stock' ? `${l.side > 0 ? 'long' : 'short'} ${l.qty * 100} shares` : `${l.side > 0 ? 'long' : 'short'} ${l.qty} ${l.far ? 'longer-dated ' : ''}${l.kind}${l.qty > 1 ? 's' : ''} at strike ${STRIKE_LABELS[l.k!]}`)).join(', ');
 const strikeLine = (inst: Instance) => inst.strikes.map((k, i) => `${STRIKE_LABELS[i]} = ${k}`).join(', ');
@@ -85,17 +85,18 @@ function structPool(level: number): StructDef[] {
 
 /* ----------------------------------------------------------------------------- generators */
 
-export function genOQ(type: QType, seed: number, level = 3, structId?: string): OQ {
+/** `bookInst` (optional): use a book example's exact strikes/premiums instead of a generated instance. */
+export function genOQ(type: QType, seed: number, level = 3, structId?: string, bookInst?: Instance): OQ {
   const rng = new Rng(seed);
   const id = `${type}:${structId ?? ''}:${seed}:${level}`;
   const pickStruct = () => (structId ? STRUCT_BY_ID[structId] : rng.pick(structPool(level)));
   const round = level <= 1 ? 0.5 : level <= 2 ? 0.25 : 0.05;
 
   if ((STRUCT_QTYPES as string[]).includes(type)) {
-    let s = pickStruct();
-    if (isTimeSpread(s) && !['net', 'contract-cost', 'greek-sign', 'net-delta', 'delta-gamma', 'theta-day', 'vega-point', 'identify-legs'].includes(type)) s = rng.pick(singleStructs());
-    const inst = makeInstance(s.id, rng.int(1, 1e9), { round });
-    const head = `**${s.name}** on a stock at $${inst.S.toFixed(2)}. Strikes: ${strikeLine(inst)}.\n\n${legText(inst)}`;
+    let s = bookInst ? bookInst.struct : pickStruct();
+    if (!bookInst && isTimeSpread(s) && !['net', 'contract-cost', 'greek-sign', 'net-delta', 'delta-gamma', 'theta-day', 'vega-point', 'identify-legs'].includes(type)) s = rng.pick(singleStructs());
+    const inst = bookInst ?? makeInstance(s.id, rng.int(1, 1e9), { round });
+    const head = `**${s.name}** on a stock at \\$${inst.S.toFixed(2)}. Strikes: ${strikeLine(inst)}.\n\n${legText(inst)}`;
     const base = { id, topic: type, structId: s.id, inst, level };
     const a = isTimeSpread(s) ? null : analyzeExpiry(inst);
 
@@ -114,7 +115,7 @@ export function genOQ(type: QType, seed: number, level = 3, structId?: string): 
         const sol = [...premiumSolution(inst), `At expiry each option is worth only its intrinsic value: call $\\max(S_T - K, 0)$, put $\\max(K - S_T, 0)$.`,
           ...inst.legs.map((l) => (l.kind === 'stock' ? `Stock: ${l.side > 0 ? '+' : '−'}${l.qty} × (${ST} − ${inst.S.toFixed(2)}) = ${m2(l.side * l.qty * (ST - inst.S))}` : `${l.side > 0 ? 'Long' : 'Short'} ${l.qty} × ${l.K} ${l.kind}: intrinsic ${m2(l.kind === 'call' ? Math.max(ST - l.K!, 0) : Math.max(l.K! - ST, 0))} → ${m2(l.side * l.qty * (l.kind === 'call' ? Math.max(ST - l.K!, 0) : Math.max(l.K! - ST, 0)))}`)),
           `P&L = payoff − net premium = ${m2(v + inst.net)} − (${m2(inst.net)}) = **${m2(v)}** per share.`];
-        return { ...base, prompt: `${head}\n\nAll options expire together. What is the **P&L per share** if the stock is at **$${ST}** at expiry?`, answer: { kind: 'num', value: v, tol: 0.005 }, solution: sol, rationale: 'Expiry P&L is the cleanest way to read a structure: add the intrinsic value of every leg with its sign, then subtract what you paid (or add what you received). The payoff diagram is just this calculation done for every price.' };
+        return { ...base, prompt: `${head}\n\nAll options expire together. What is the **P&L per share** if the stock is at **\\$${ST}** at expiry?`, answer: { kind: 'num', value: v, tol: 0.005 }, solution: sol, rationale: 'Expiry P&L is the cleanest way to read a structure: add the intrinsic value of every leg with its sign, then subtract what you paid (or add what you received). The payoff diagram is just this calculation done for every price.' };
       }
       case 'max-profit':
       case 'max-loss': {
@@ -123,13 +124,13 @@ export function genOQ(type: QType, seed: number, level = 3, structId?: string): 
         const unlimited = !Number.isFinite(ex.value);
         const value = unlimited ? Infinity : isP ? ex.value : -ex.value;
         const sol = [...premiumSolution(inst), 'At expiry the P&L is piecewise linear with kinks only at the strikes, so the extremes are at $S_T = 0$, at a strike, or "at infinity" if the line keeps rising/falling to the right.', expiryTable(inst),
-          `Slope to the right of the highest strike: ${a!.slopeRight} per $1 of stock.`,
+          `Slope to the right of the highest strike: ${a!.slopeRight} per \\$1 of stock.`,
           unlimited ? `The slope is ${isP ? 'positive' : 'negative'}, so the ${isP ? 'profit' : 'loss'} keeps growing as the stock rises: **unlimited**.` : `${isP ? 'Largest' : 'Smallest'} value is at ${ex.at.replace('S_T', '$S_T$')}: ${isP ? 'max profit' : 'max loss'} $= ${isP ? linTex(ex.expr!) : linTex(Object.fromEntries(Object.entries(ex.expr!).map(([k, x]) => [k, -x])))} = ${m2(value)}$ per share (× 100 = ${usd(value * 100)} per contract).`];
         return { ...base, prompt: `${head}\n\nWhat is the **maximum ${isP ? 'profit' : 'loss'} per share** at expiry? ${isP ? '' : 'Enter the loss as a positive number. '}Type \`unlimited\` if there is no cap.`, answer: { kind: 'num', value, tol: 0.005, unlimited }, solution: sol, rationale: `Knowing the worst and best case before you trade is the first rule in both books. Here $P$ is the net premium (debit +, credit −) and the letters are the strikes, so the same formula works for any prices.` };
       }
       case 'breakeven': {
         const bes = a!.breakevens;
-        if (!bes.length) return genOQ('pnl-at', seed + 1, level, structId);
+        if (!bes.length) return genOQ('pnl-at', seed + 1, level, structId, bookInst);
         const which = bes.length === 1 ? 0 : rng.int(0, bes.length - 1);
         const b = bes[which];
         const label = bes.length === 1 ? 'the breakeven' : which === 0 ? 'the **lower** breakeven' : which === bes.length - 1 ? 'the **upper** breakeven' : `breakeven #${which + 1} (from the bottom)`;
@@ -146,7 +147,7 @@ export function genOQ(type: QType, seed: number, level = 3, structId?: string): 
         const table = `| $S_T$ | ${xs.map((x) => x.toFixed(0)).join(' | ')} |\n|---|${xs.map(() => '---').join('|')}|\n| P&L | ${xs.map((x) => m2(a!.pnl(x))).join(' | ')} |`;
         const pool = singleStructs().filter((x) => x.legs.filter((l) => l.kind !== 'stock').length >= 1).map((x) => x.name);
         const ch = choices(rng, s.name, pool);
-        return { ...base, prompt: `The expiry P&L per share of a position (stock at $${inst.S.toFixed(2)}) is:\n\n${table}\n\nWhich structure produces this profile?`, answer: { kind: 'choice', choices: ch.list, correct: ch.idx }, solution: [`Read the shape: slope on each segment ${a!.slopes.join(', ')} (left to right).`, `That shape is the **${s.name}**: ${legsGeneric(s)}.`, expiryTable(inst)], rationale: 'Payoff shapes are the language of options: flat-up = long call type, V = long straddle, tent = short straddle or butterfly, ramps with a cap = verticals.' };
+        return { ...base, prompt: `The expiry P&L per share of a position (stock at \\$${inst.S.toFixed(2)}) is:\n\n${table}\n\nWhich structure produces this profile?`, answer: { kind: 'choice', choices: ch.list, correct: ch.idx }, solution: [`Read the shape: slope on each segment ${a!.slopes.join(', ')} (left to right).`, `That shape is the **${s.name}**: ${legsGeneric(s)}.`, expiryTable(inst)], rationale: 'Payoff shapes are the language of options: flat-up = long call type, V = long straddle, tent = short straddle or butterfly, ramps with a cap = verticals.' };
       }
       case 'greek-sign': {
         const g = netGreeks(inst);
@@ -197,11 +198,11 @@ function genGeneral(t: 'call' | 'put', rng: Rng, S: number, K: number, id: strin
       const intr = t === 'call' ? Math.max(S - K, 0) : Math.max(K - S, 0);
       const ask = rng.pick(['intrinsic', 'time'] as const);
       const v = ask === 'intrinsic' ? intr : prem - intr;
-      return { ...base, prompt: `A $${K} **${t}** trades at $${prem.toFixed(2)} while the stock is at $${S.toFixed(2)}. What is its **${ask} value** per share?`, answer: { kind: 'num', value: v, tol: 0.005 }, solution: [`Intrinsic value = ${t === 'call' ? '$\\max(S - K, 0)$' : '$\\max(K - S, 0)$'} = ${intr.toFixed(2)}.`, `Time (extrinsic) value = premium − intrinsic = ${prem.toFixed(2)} − ${intr.toFixed(2)} = ${(prem - intr).toFixed(2)}.`], rationale: 'Only intrinsic value survives to expiry; the time value is what decays (theta) and what implied volatility inflates or deflates. Out-of-the-money options are all time value.' };
+      return { ...base, prompt: `A \\$${K} **${t}** trades at \\$${prem.toFixed(2)} while the stock is at \\$${S.toFixed(2)}. What is its **${ask} value** per share?`, answer: { kind: 'num', value: v, tol: 0.005 }, solution: [`Intrinsic value = ${t === 'call' ? '$\\max(S - K, 0)$' : '$\\max(K - S, 0)$'} = ${intr.toFixed(2)}.`, `Time (extrinsic) value = premium − intrinsic = ${prem.toFixed(2)} − ${intr.toFixed(2)} = ${(prem - intr).toFixed(2)}.`], rationale: 'Only intrinsic value survives to expiry; the time value is what decays (theta) and what implied volatility inflates or deflates. Out-of-the-money options are all time value.' };
     }
     case 'moneyness': {
       const m = t === 'call' ? (S > K ? 0 : S === K ? 1 : 2) : S < K ? 0 : S === K ? 1 : 2;
-      return { ...base, prompt: `The stock is at $${S.toFixed(2)}. Is the $${K} **${t}** in, at or out of the money?`, answer: { kind: 'choice', choices: ['in the money (ITM)', 'at the money (ATM)', 'out of the money (OTM)'], correct: m }, solution: [t === 'call' ? 'A call is ITM when the stock is above the strike, OTM when below.' : 'A put is ITM when the stock is below the strike, OTM when above.', `Here S = ${S.toFixed(2)}, K = ${K}: ${['ITM', 'ATM', 'OTM'][m]}.`], rationale: 'Moneyness drives delta (ITM options behave more like stock), how much intrinsic value there is, and how fast the option decays.' };
+      return { ...base, prompt: `The stock is at \\$${S.toFixed(2)}. Is the \\$${K} **${t}** in, at or out of the money?`, answer: { kind: 'choice', choices: ['in the money (ITM)', 'at the money (ATM)', 'out of the money (OTM)'], correct: m }, solution: [t === 'call' ? 'A call is ITM when the stock is above the strike, OTM when below.' : 'A put is ITM when the stock is below the strike, OTM when above.', `Here S = ${S.toFixed(2)}, K = ${K}: ${['ITM', 'ATM', 'OTM'][m]}.`], rationale: 'Moneyness drives delta (ITM options behave more like stock), how much intrinsic value there is, and how fast the option decays.' };
     }
     case 'bsm-price': {
       const T = rng.pick([0.25, 0.5, 1]), r = rng.pick([0.02, 0.04, 0.05]), sig = rng.pick([0.2, 0.25, 0.3, 0.4]);
@@ -219,7 +220,7 @@ function genGeneral(t: 'call' | 'put', rng: Rng, S: number, K: number, id: strin
       const p = c - S + K * disc;
       const askPut = rng.bool();
       const pp = Math.round(p * 100) / 100;
-      return { ...base, prompt: askPut ? `European options, no dividends: $S = ${S}$, $K = ${K}$, $e^{-rT} = ${disc}$. The call trades at $${c.toFixed(2)}. What must the **put** be worth?` : `European options, no dividends: $S = ${S}$, $K = ${K}$, $e^{-rT} = ${disc}$. The put trades at $${pp.toFixed(2)}. What must the **call** be worth?`, answer: { kind: 'num', value: askPut ? p : pp + S - K * disc, tol: 0.01 }, solution: ['$C - P = S - K e^{-rT}$', askPut ? `$P = C - S + K e^{-rT} = ${c} - ${S} + ${K} \\times ${disc} = ${p.toFixed(4)}$` : `$C = P + S - K e^{-rT} = ${pp} + ${S} - ${K} \\times ${disc} = ${(pp + S - K * disc).toFixed(4)}$`], rationale: 'A long call plus a short put (same strike and expiry) is synthetic stock financed by borrowing the strike. If the prices broke parity, a conversion or reversal would lock in a riskless profit — which is why market makers keep them aligned.' };
+      return { ...base, prompt: askPut ? `European options, no dividends: $S = ${S}$, $K = ${K}$, $e^{-rT} = ${disc}$. The call trades at \\$${c.toFixed(2)}. What must the **put** be worth?` : `European options, no dividends: $S = ${S}$, $K = ${K}$, $e^{-rT} = ${disc}$. The put trades at \\$${pp.toFixed(2)}. What must the **call** be worth?`, answer: { kind: 'num', value: askPut ? p : pp + S - K * disc, tol: 0.01 }, solution: ['$C - P = S - K e^{-rT}$', askPut ? `$P = C - S + K e^{-rT} = ${c} - ${S} + ${K} \\times ${disc} = ${p.toFixed(4)}$` : `$C = P + S - K e^{-rT} = ${pp} + ${S} - ${K} \\times ${disc} = ${(pp + S - K * disc).toFixed(4)}$`], rationale: 'A long call plus a short put (same strike and expiry) is synthetic stock financed by borrowing the strike. If the prices broke parity, a conversion or reversal would lock in a riskless profit — which is why market makers keep them aligned.' };
     }
     case 'hedge': {
       const n = rng.int(1, 20), d = Math.round(rng.next() * 90 + 5) / 100, side = rng.pick([1, -1]);
@@ -232,7 +233,7 @@ function genGeneral(t: 'call' | 'put', rng: Rng, S: number, K: number, id: strin
       const move = rng.pick([0.05, 0.1, 0.15, 0.2]);
       const ST = +(S * (1 + move)).toFixed(2);
       const optRet = (Math.max(ST - Kc, 0) - c) / c;
-      return { ...base, prompt: `The stock is at $${S.toFixed(2)}. A $${Kc} call costs $${c.toFixed(2)}. At expiry the stock is at $${ST}. What is the **percentage return** on the call (enter e.g. 45 for 45%)?`, answer: { kind: 'num', value: optRet * 100, tol: 0.5 }, solution: [`Call value at expiry = max(${ST} − ${Kc}, 0) = ${Math.max(ST - Kc, 0).toFixed(2)}.`, `Return = (${Math.max(ST - Kc, 0).toFixed(2)} − ${c.toFixed(2)}) / ${c.toFixed(2)} = ${(optRet * 100).toFixed(1)}%.`, `The stock returned ${(move * 100).toFixed(0)}%.`], rationale: 'Options give leverage: a small move in the stock is a large percentage move in the option — in both directions. Cohen and Overby both warn not to let that leverage tempt you into trading more contracts than the shares you would normally hold.' };
+      return { ...base, prompt: `The stock is at \\$${S.toFixed(2)}. A \\$${Kc} call costs \\$${c.toFixed(2)}. At expiry the stock is at \\$${ST}. What is the **percentage return** on the call (enter e.g. 45 for 45%)?`, answer: { kind: 'num', value: optRet * 100, tol: 0.5 }, solution: [`Call value at expiry = max(${ST} − ${Kc}, 0) = ${Math.max(ST - Kc, 0).toFixed(2)}.`, `Return = (${Math.max(ST - Kc, 0).toFixed(2)} − ${c.toFixed(2)}) / ${c.toFixed(2)} = ${(optRet * 100).toFixed(1)}%.`, `The stock returned ${(move * 100).toFixed(0)}%.`], rationale: 'Options give leverage: a small move in the stock is a large percentage move in the option — in both directions. Cohen and Overby both warn not to let that leverage tempt you into trading more contracts than the shares you would normally hold.' };
     }
   }
   throw new Error(`unknown question type ${type}`);

@@ -5,27 +5,47 @@
 import { Fragment, type ReactNode } from 'react';
 import { Tex } from './kit';
 
+/** An escaped dollar (\\$) is a literal currency sign, not a TeX delimiter. */
+const ESC = '\uE000';
+const plain = (s: string) => s.split(ESC).join('$');
+const texOf = (s: string) => s.split(ESC).join('\\$');
+
 function inline(text: string, key = ''): ReactNode[] {
   const out: ReactNode[] = [];
   // tokens: $$…$$, $…$, **…**, *…*, `…`
   const re = /(\$\$[^$]+\$\$|\$[^$\n]+\$|\*\*[^*]+\*\*|\*[^*\s][^*]*\*|`[^`]+`)/g;
   let last = 0, m: RegExpExecArray | null, i = 0;
   while ((m = re.exec(text))) {
-    if (m.index > last) out.push(<Fragment key={`${key}t${i++}`}>{text.slice(last, m.index)}</Fragment>);
+    if (m.index > last) out.push(<Fragment key={`${key}t${i++}`}>{plain(text.slice(last, m.index))}</Fragment>);
     const t = m[0];
-    if (t.startsWith('$$')) out.push(<Tex key={`${key}m${i++}`} tex={t.slice(2, -2)} />);
-    else if (t.startsWith('$')) out.push(<Tex key={`${key}m${i++}`} tex={t.slice(1, -1)} />);
+    if (t.startsWith('$$')) out.push(<Tex key={`${key}m${i++}`} tex={texOf(t.slice(2, -2))} />);
+    else if (t.startsWith('$')) out.push(<Tex key={`${key}m${i++}`} tex={texOf(t.slice(1, -1))} />);
     else if (t.startsWith('**')) out.push(<strong key={`${key}b${i++}`}>{inline(t.slice(2, -2), `${key}b${i}`)}</strong>);
     else if (t.startsWith('`')) out.push(<code key={`${key}c${i++}`}>{t.slice(1, -1)}</code>);
     else out.push(<em key={`${key}e${i++}`}>{inline(t.slice(1, -1), `${key}e${i}`)}</em>);
     last = m.index + t.length;
   }
-  if (last < text.length) out.push(<Fragment key={`${key}t${i++}`}>{text.slice(last)}</Fragment>);
+  if (last < text.length) out.push(<Fragment key={`${key}t${i++}`}>{plain(text.slice(last))}</Fragment>);
   return out;
 }
 
+const LIST_RE = /^(\s*)([-•*]|\d+[.)])\s+(.*)$/;
+type Item = { ind: number; ord: boolean; text: string };
+/** Nested lists: deeper indentation becomes a sub-list of the previous item. */
+function renderList(items: Item[], key: string): ReactNode {
+  if (!items.length) return null;
+  const base = Math.min(...items.map((x) => x.ind));
+  const groups: { it: Item; kids: Item[] }[] = [];
+  for (const it of items) {
+    if (it.ind > base && groups.length) groups[groups.length - 1].kids.push(it);
+    else groups.push({ it, kids: [] });
+  }
+  const lis = groups.map((g, j) => <li key={j}>{inline(g.it.text, `${key}${j}`)}{g.kids.length ? renderList(g.kids, `${key}${j}_`) : null}</li>);
+  return groups[0].it.ord ? <ol>{lis}</ol> : <ul>{lis}</ul>;
+}
+
 export function Markdown({ text, className }: { text: string; className?: string }) {
-  const lines = text.replace(/\r/g, '').split('\n');
+  const lines = text.replace(/\r/g, '').replace(/\\\$/g, ESC).split('\n');
   const blocks: ReactNode[] = [];
   let i = 0, k = 0;
   while (i < lines.length) {
@@ -53,16 +73,14 @@ export function Markdown({ text, className }: { text: string; className?: string
       );
       continue;
     }
-    if (/^\s*[-•*]\s+/.test(ln)) {
-      const items: string[] = [];
-      while (i < lines.length && /^\s*[-•*]\s+/.test(lines[i])) { items.push(lines[i].replace(/^\s*[-•*]\s+/, '')); i++; }
-      blocks.push(<ul key={k++}>{items.map((t, j) => <li key={j}>{inline(t, `li${k}${j}`)}</li>)}</ul>);
-      continue;
-    }
-    if (/^\s*\d+[.)]\s+/.test(ln)) {
-      const items: string[] = [];
-      while (i < lines.length && /^\s*\d+[.)]\s+/.test(lines[i])) { items.push(lines[i].replace(/^\s*\d+[.)]\s+/, '')); i++; }
-      blocks.push(<ol key={k++}>{items.map((t, j) => <li key={j}>{inline(t, `ol${k}${j}`)}</li>)}</ol>);
+    if (LIST_RE.test(ln)) {
+      const items: { ind: number; ord: boolean; text: string }[] = [];
+      while (i < lines.length && LIST_RE.test(lines[i])) {
+        const m = LIST_RE.exec(lines[i])!;
+        items.push({ ind: m[1].replace(/\t/g, '  ').length, ord: /\d/.test(m[2]), text: m[3] });
+        i++;
+      }
+      blocks.push(<Fragment key={k++}>{renderList(items, `l${k}`)}</Fragment>);
       continue;
     }
     if (/^>\s?/.test(ln)) {
