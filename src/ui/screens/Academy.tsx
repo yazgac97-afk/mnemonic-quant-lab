@@ -170,7 +170,7 @@ function SpacingDemo() {
   return (
     <div>
       <LineChart series={stabilities.map((S, i) => ({ name: `S=${S}d`, color: ['var(--red)', 'var(--amber)', 'var(--cyan)', 'var(--green)'][i], points: pts(S, [0, 1, 4, 12][i]) }))} yMin={50} yMax={100} yFmt={(v) => `${v.toFixed(0)}%`} />
-      <p className="small muted">{t(L('FSRS forgetting curves R(t) = (1 + 19t/81S)^−0.5. Each successful review at ~90% raises stability S, flattening the next curve.', 'FSRS unutma eğrileri R(t) = (1 + 19t/81S)^−0,5. ~%90’da yapılan her başarılı tekrar S kararlılığını artırır ve sonraki eğriyi düzleştirir.'))}</p>
+      <p className="small muted">{t(L('FSRS forgetting curves R(t) = (1 + 19t/81S)^−0.5. Each successful review at ~90% raises stability S, flattening the next curve.', 'FSRS unutma eğrileri R(t) = (1 + 19t/81S)^−0.5. ~%90’da yapılan her başarılı tekrar S kararlılığını artırır ve sonraki eğriyi düzleştirir.'))}</p>
     </div>
   );
 }

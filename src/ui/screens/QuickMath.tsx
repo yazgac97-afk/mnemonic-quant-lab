@@ -115,7 +115,7 @@ export default function QuickMath({ sub, go }: ScreenProps) {
               <input className="input mono" type="number" min={0} max={20} value={customLv} onChange={(e) => setCustomLv(Math.max(0, Math.min(20, Math.round(+e.target.value || 0))))} />
             </label>
             <span className="small faint">{t(L('The session ends at whichever limit comes first.', 'Oturum hangi sınır önce gelirse orada biter.'))}</span>
-            {customLv > 10 && <span className="tiny faint">{t(L('Levels 11–20: harder numbers where the method allows, target time × 0.955…0.55, prompt hides from level 14.', 'Seviye 11–20: yöntem izin verdiğinde daha zor sayılar, hedef süre × 0,955…0,55, 14’ten itibaren soru gizlenir.'))}</span>}
+            {customLv > 10 && <span className="tiny faint">{t(L('Levels 11–20: harder numbers where the method allows, target time × 0.955…0.55, prompt hides from level 14.', 'Seviye 11–20: yöntem izin verdiğinde daha zor sayılar, hedef süre × 0.955…0.55, 14’ten itibaren soru gizlenir.'))}</span>}
           </div>
         </div>
       )}

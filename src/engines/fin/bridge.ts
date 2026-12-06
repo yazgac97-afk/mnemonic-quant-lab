@@ -31,7 +31,7 @@ export const bridges = {
       excel: `=${n(S)}*EXP(-${n(q)}*${n(T)})*NORM.S.DIST(${d1},TRUE)-${n(K)}*EXP(-${n(r)}*${n(T)})*NORM.S.DIST(${d1}-${n(s)}*SQRT(${n(T)}),TRUE)`,
       python: `${n(S)} * math.exp(-${n(q)} * ${n(T)}) * norm.cdf(${d1p}) - ${n(K)} * math.exp(-${n(r)} * ${n(T)}) * norm.cdf(${d1p} - ${n(s)} * math.sqrt(${n(T)}))`,
       value: S * Math.exp(-q * T) * Nf(dd1) - K * Math.exp(-r * T) * Nf(dd1 - sq),
-      mental: L('ATM: call ≈ 0.4·S·σ·√T.', 'ATM: alım ≈ 0,4·S·σ·√T.'),
+      mental: L('ATM: call ≈ 0.4·S·σ·√T.', 'ATM: alım ≈ 0.4·S·σ·√T.'),
     };
   },
   parametricVaR: (value: number, sigmaDaily: number, z: number, days: number): BridgeOut => ({ tex: `${n(z)}\\cdot ${n(sigmaDaily)}\\cdot\\sqrt{${n(days)}}\\cdot ${n(value)}`, excel: `=${n(z)}*${n(sigmaDaily)}*SQRT(${n(days)})*${n(value)}`, python: `${n(z)} * ${n(sigmaDaily)} * math.sqrt(${n(days)}) * ${n(value)}`, value: z * sigmaDaily * Math.sqrt(days) * value }),

@@ -379,7 +379,7 @@ function CiGame({ onExit }: { onExit: () => void }) {
           <input className="input mono" placeholder={t(L('ask', 'satış'))} value={ask} onChange={(e) => setAsk(e.target.value)} disabled={!!res} style={{ width: 160 }} />
           <button className="btn primary">{res ? t(UI.next) : t(L('Quote', 'Kote et'))}</button>
         </form>
-        <div className="small faint">{t(L('Scientific notation accepted, e.g. 1.2e18', 'Bilimsel gösterim kabul edilir, örn. 1,2e18'))}</div>
+        <div className="small faint">{t(L('Scientific notation accepted, e.g. 1.2e18', 'Bilimsel gösterim kabul edilir, örn. 1.2e18'))}</div>
         {res && <div className={`feedback ${res.hit ? 'ok' : 'bad'}`}><strong>{res.hit ? t(Lf('In the market · +{0}', 'Piyasa içinde · +{0}', res.score)) : t(L('Missed — truth outside your market', 'Kaçtı — gerçek piyasanızın dışında'))}</strong><div className="mono mt">{t(L('Truth', 'Gerçek'))}: {item.truth.toPrecision(8)}</div><div className="small muted">{t(item.hint)}</div></div>}
       </div>
     </div>

@@ -29,7 +29,7 @@ export function KellyGame({ onExit }: { onExit: () => void }) {
         <div className="row between"><h2>{t(L('Kelly betting', 'Kelly bahisleri'))}</h2><button className="btn ghost sm" onClick={onExit}>{t(UI.back)}</button></div>
         <LevelPicker level={level} max={KELLY_LEVELS.length} notes={KELLY_LEVELS.map((x) => x.note)} onPick={setLevel} />
         <div className="small muted">{t(KELLY_NOTE)}</div>
-        <div className="row"><button className="btn primary" onClick={() => start()}>{t(L('Start with 1,000', '1.000 ile başla'))}</button></div>
+        <div className="row"><button className="btn primary" onClick={() => start()}>{t(L('Start with 1,000', '1000 ile başla'))}</button></div>
       </div>
     );
   }
@@ -149,7 +149,7 @@ export function NextCardGame({ onExit }: { onExit: () => void }) {
       <div className="panel col">
         <div className="row between"><h2>{t(L('Next card: higher or lower', 'Sonraki kart: büyük mü küçük mü'))}</h2><button className="btn ghost sm" onClick={onExit}>{t(UI.back)}</button></div>
         <LevelPicker level={level} max={NC_LEVELS.length} notes={NC_LEVELS.map((x) => x.note)} onPick={setLevel} />
-        <div className="row"><button className="btn primary" onClick={() => start()}>{t(L('Start with 1,000', '1.000 ile başla'))}</button></div>
+        <div className="row"><button className="btn primary" onClick={() => start()}>{t(L('Start with 1,000', '1000 ile başla'))}</button></div>
       </div>
     );
   }

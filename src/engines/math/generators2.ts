@@ -108,7 +108,7 @@ const reciprocal = v2({
     const d = r.pick(lv >= 11 ? [23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97] : [3, 6, 7, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 24, 27, 32, 48]);
     const k = r.int(1, Math.max(1, Math.min(d - 1, 3 + lv)));
     const v = k / d;
-    return approx(Lf('{0}/{1} as a decimal, to 3 decimal places (±0.0005)', '{0}/{1} ondalık olarak, 3 basamak (±0,0005)', k, d), v, { kind: 'abs', value: 0.0005 },
+    return approx(Lf('{0}/{1} as a decimal, to 3 decimal places (±0.0005)', '{0}/{1} ondalık olarak, 3 basamak (±0.0005)', k, d), v, { kind: 'abs', value: 0.0005 },
       M(L('Anchor on known reciprocals', 'Bilinen terslere dayan'), Lf('1/{0} ≈ {1}', '1/{0} ≈ {1}', d, n(1 / d, 4)), Lf('× {0} ≈ {1}', '× {0} ≈ {1}', k, n(v, 4))),
       [M(L('Long division', 'Uzun bölme'), Lf('{0}0 ÷ {1}, carry the remainder for each digit', '{0}0 ÷ {1}, her basamakta kalanı taşıyın', k, d))], 9000);
   },
@@ -130,7 +130,7 @@ const relAbs = v2({
   make: (r: Rng, lv: number) => {
     const x = r.int(2, 30 + lv * 3), y = x + r.pick([-1, 1]) * r.int(1, Math.max(2, Math.floor(x / 2)));
     const truth = F(y - x).div(F(x)).mul(F(100));
-    return approx(Lf('A rate moves from {0}% to {1}%. Relative change in percent (±0.01)?', 'Bir oran %{0}’dan %{1}’e çıkıyor/iniyor. Göreli değişim yüzde olarak (±0,01)?', x, y), truth.toNumber(), { kind: 'abs', value: 0.01 },
+    return approx(Lf('A rate moves from {0}% to {1}%. Relative change in percent (±0.01)?', 'Bir oran %{0}’dan %{1}’e çıkıyor/iniyor. Göreli değişim yüzde olarak (±0.01)?', x, y), truth.toNumber(), { kind: 'abs', value: 0.01 },
       M(L('Relative = change ÷ starting level', 'Göreli = değişim ÷ başlangıç'), Lf('Absolute change: {0} percentage points', 'Mutlak değişim: {0} yüzde puan', y - x), Lf('Relative: {0}/{1} = {2}%', 'Göreli: {0}/{1} = %{2}', y - x, x, n(truth.toNumber(), 3))),
       [M(L('Do not mix them up', 'Karıştırmayın'), Lf('{0} pp ≠ {1}%', '{0} yp ≠ %{1}', y - x, n(truth.toNumber(), 2)))], 9000, { unit: 'pct' });
   },
@@ -175,7 +175,7 @@ const ruleOf72 = v2({
     const exactYears = Math.log(2) / Math.log(1 + rate / 100);
     return approx(Lf('At {0}% a year compounded annually, how many years to double? (±3%)', 'Yıllık %{0} yıllık bileşikle kaç yılda ikiye katlanır? (±%3)', rate), exactYears, { kind: 'rel', value: 0.03 },
       M(L('Rule of 72', '72 kuralı'), Lf('72 ÷ {0} ≈ {1} years', '72 ÷ {0} ≈ {1} yıl', rate, n(72 / rate, 2)), Lf('Exact: ln 2 / ln(1.{0}) = {1}', 'Kesin: ln 2 / ln(1,{0}) = {1}', String(rate).padStart(2, '0'), n(exactYears, 3))),
-      [M(L('Rule of 69.3 for continuous compounding', 'Sürekli bileşik için 69,3 kuralı'), Lf('69.3 ÷ {0} = {1}', '69,3 ÷ {0} = {1}', rate, n(69.3 / rate, 2)))], 6000);
+      [M(L('Rule of 69.3 for continuous compounding', 'Sürekli bileşik için 69.3 kuralı'), Lf('69.3 ÷ {0} = {1}', '69,3 ÷ {0} = {1}', rate, n(69.3 / rate, 2)))], 6000);
   },
 });
 const logDiff = v2({
@@ -183,7 +183,7 @@ const logDiff = v2({
   make: (r: Rng, lv: number) => {
     const a = r.int(50, 200), b = Math.round(a * (1 + r.pick([-1, 1]) * r.int(1, 5 + lv) / 100));
     const v = Math.log(b / a);
-    return approx(Lf('ln({0}/{1}) to 3 decimals (±0.002)', 'ln({0}/{1}), 3 basamak (±0,002)', b, a), v, { kind: 'abs', value: 0.002 },
+    return approx(Lf('ln({0}/{1}) to 3 decimals (±0.002)', 'ln({0}/{1}), 3 basamak (±0.002)', b, a), v, { kind: 'abs', value: 0.002 },
       M(L('ln(1+x) ≈ x − x²/2', 'ln(1+x) ≈ x − x²/2'), Lf('x = ({0} − {1})/{1} = {2}', 'x = ({0} − {1})/{1} = {2}', b, a, n((b - a) / a, 4)), Lf('≈ {0}', '≈ {0}', n((b - a) / a - ((b - a) / a) ** 2 / 2, 4))),
       [M(L('Symmetric version', 'Simetrik sürüm'), Lf('2(b − a)/(b + a) = {0}', '2(b − a)/(b + a) = {0}', n((2 * (b - a)) / (a + b), 4)))], 9000);
   },
@@ -216,7 +216,7 @@ const dv01Quick = v2({
     const D = r.int(10, 80 + lv * 4) / 10, P = r.int(85, 115), N = r.int(1, 20) * 1_000_000;
     const truth = fx(D).mul(fx(P)).div(F(100)).mul(fx(N)).div(F(10000));
     return exact(Lf('Modified duration {0}, price {1} per 100, notional {2}. DV01 (value change for 1 bp)?', 'Modifiye durasyon {0}, 100 başına fiyat {1}, nominal {2}. DV01 (1 bp için değer değişimi)?', n(D, 1), P, N), truth,
-      M(L('DV01 = D_mod × market value × 0.0001', 'DV01 = D_mod × piyasa değeri × 0,0001'), Lf('Market value = {0} × {1}/100 = {2}', 'Piyasa değeri = {0} × {1}/100 = {2}', N, P, n((N * P) / 100, 0)), Lf('× {0} × 0.0001 = {1}', '× {0} × 0,0001 = {1}', n(D, 1), n(truth.toNumber(), 2))), [], 12000);
+      M(L('DV01 = D_mod × market value × 0.0001', 'DV01 = D_mod × piyasa değeri × 0.0001'), Lf('Market value = {0} × {1}/100 = {2}', 'Piyasa değeri = {0} × {1}/100 = {2}', N, P, n((N * P) / 100, 0)), Lf('× {0} × 0.0001 = {1}', '× {0} × 0,0001 = {1}', n(D, 1), n(truth.toNumber(), 2))), [], 12000);
   },
 });
 const riskReward = v2({
@@ -234,7 +234,7 @@ const carryQuick = v2({
   make: (r: Rng, lv: number) => {
     const N = r.int(1, 5 + lv) * 1_000_000, ri = r.int(20, 50), rf = r.int(2, 8), d = r.pick([7, 14, 30, 31, 60, 90, 91, 182]);
     const v = (N * (ri - rf) / 100) * (d / 365);
-    return approx(Lf('{0} TRY earns {1}% and is funded at {2}% (both ACT/365 simple). Net carry over {3} days, in TRY (±0.1%)?', '{0} TRY %{1} kazanıyor, %{2} ile fonlanıyor (ikisi de ACT/365 basit). {3} günlük net taşıma, TRY (±%0,1)?', N, ri, rf, d), v, { kind: 'rel', value: 0.001 },
+    return approx(Lf('{0} TRY earns {1}% and is funded at {2}% (both ACT/365 simple). Net carry over {3} days, in TRY (±0.1%)?', '{0} TRY %{1} kazanıyor, %{2} ile fonlanıyor (ikisi de ACT/365 basit). {3} günlük net taşıma, TRY (±%0.1)?', N, ri, rf, d), v, { kind: 'rel', value: 0.001 },
       M(L('Notional × rate gap × days/365', 'Nominal × faiz farkı × gün/365'), Lf('{0} × {1}% = {2} per year', '{0} × %{1} = yılda {2}', N, ri - rf, n((N * (ri - rf)) / 100, 0)), Lf('× {0}/365 = {1}', '× {0}/365 = {1}', d, n(v, 2))), [], 12000);
   },
 });
@@ -244,7 +244,7 @@ const basisAnnual = v2({
     const S = r.int(2000, 40000) / 100, d = r.int(10, 60 + 12 * lv), y = r.int(20, 55) / 100;
     const Fp = +(S * (1 + y * d / 365)).toFixed(2);
     const v = ((Fp - S) / S) * (365 / d) * 100;
-    return approx(Lf('Spot {0} TRY, futures {1} TRY, {2} calendar days to maturity. Ignoring dividends and costs, the ACT/365 simple annualised basis yield in percent (±0.01)?', 'Spot {0} TRY, vadeli {1} TRY, vadeye {2} takvim günü. Temettü ve maliyetler hariç ACT/365 basit yıllık baz getirisi, yüzde (±0,01)?', S, Fp, d), v, { kind: 'abs', value: 0.01 },
+    return approx(Lf('Spot {0} TRY, futures {1} TRY, {2} calendar days to maturity. Ignoring dividends and costs, the ACT/365 simple annualised basis yield in percent (±0.01)?', 'Spot {0} TRY, vadeli {1} TRY, vadeye {2} takvim günü. Temettü ve maliyetler hariç ACT/365 basit yıllık baz getirisi, yüzde (±0.01)?', S, Fp, d), v, { kind: 'abs', value: 0.01 },
       M(L('(F − S)/S × 365/d', '(F − S)/S × 365/d'), Lf('({0} − {1})/{1} = {2}', '({0} − {1})/{1} = {2}', n(Fp, 2), n(S, 2), n((Fp - S) / S, 6)), Lf('× 365/{0} = {1}%', '× 365/{0} = %{1}', d, n(v, 3))),
       [M(L('Not the effective yield', 'Efektif getiri değildir'), Lf('Effective would be (F/S)^(365/d) − 1 = {0}%', 'Efektif (F/S)^(365/d) − 1 = %{0} olurdu', n((Math.pow(Fp / S, 365 / d) - 1) * 100, 3)))], 15000, { unit: 'pct' });
   },

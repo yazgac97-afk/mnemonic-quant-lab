@@ -74,7 +74,7 @@ export default function SettingsScreen({ sub }: ScreenProps) {
           </select>
         </Row>
         <div className="small faint">
-          <span className="bid-txt" style={{ fontWeight: 600 }}>{t(L('BID 101.25', 'ALIŞ 101,25'))}</span> · <span className="ask-txt" style={{ fontWeight: 600 }}>{t(L('ASK 101.30', 'SATIŞ 101,30'))}</span> — {t(L('Labels are always shown; colour never carries the meaning alone. Profit and loss use their own colours.', 'Etiketler her zaman gösterilir; anlam hiçbir zaman yalnızca renkle verilmez. Kâr ve zarar kendi renklerini kullanır.'))}
+          <span className="bid-txt" style={{ fontWeight: 600 }}>{t(L('BID 101.25', 'ALIŞ 101.25'))}</span> · <span className="ask-txt" style={{ fontWeight: 600 }}>{t(L('ASK 101.30', 'SATIŞ 101.30'))}</span> — {t(L('Labels are always shown; colour never carries the meaning alone. Profit and loss use their own colours.', 'Etiketler her zaman gösterilir; anlam hiçbir zaman yalnızca renkle verilmez. Kâr ve zarar kendi renklerini kullanır.'))}
         </div>
         <div className="theme-grid" role="radiogroup" aria-label={t(L('Theme', 'Tema'))}>
           {THEMES.map((th) => (
@@ -153,7 +153,7 @@ export default function SettingsScreen({ sub }: ScreenProps) {
         <Row label={L('Default day basis', 'Varsayılan gün bazı')}><div className="seg">{([365, 360] as const).map((d) => <button key={d} className={s.fin.dayBasis === d ? 'on' : ''} onClick={() => setFin('dayBasis', d)}>ACT/{d}</button>)}</div></Row>
         <Row label={L('Default annualization', 'Varsayılan yıllıklandırma')}><div className="seg">{(['simple', 'effective', 'continuous'] as const).map((k) => <button key={k} className={s.fin.annualization === k ? 'on' : ''} onClick={() => setFin('annualization', k)}>{t({ simple: L('Simple', 'Basit'), effective: L('Effective', 'Efektif'), continuous: L('Continuous', 'Sürekli') }[k])}</button>)}</div></Row>
         <Row label={L('Decimals shown', 'Gösterilen ondalık')}><input className="input mono" type="number" min={0} max={10} style={{ width: 70 }} value={s.fin.decimals} onChange={(e) => setFin('decimals', Math.min(10, Math.max(0, +e.target.value)))} /></Row>
-        <Row label={L('Decimal separator', 'Ondalık ayırıcı')}><div className="seg">{(['auto', '.', ','] as const).map((k) => <button key={k} className={s.fin.decimalSep === k ? 'on' : ''} onClick={() => setFin('decimalSep', k)}>{k === 'auto' ? t(L('By language', 'Dile göre')) : k}</button>)}</div></Row>
+        <Row label={L('Decimal separator', 'Ondalık ayırıcı')}><div className="seg">{(['auto', '.', ','] as const).map((k) => <button key={k} className={s.fin.decimalSep === k ? 'on' : ''} onClick={() => setFin('decimalSep', k)}>{k === 'auto' ? t(L('Default (.)', 'Varsayılan (.)')) : k}</button>)}</div></Row>
         <Row label={L('Rate changes shown as', 'Oran değişimleri')}><div className="seg"><button className={s.fin.bpFormat === 'bp' ? 'on' : ''} onClick={() => setFin('bpFormat', 'bp')}>bp</button><button className={s.fin.bpFormat === 'pct' ? 'on' : ''} onClick={() => setFin('bpFormat', 'pct')}>%</button></div></Row>
         <Row label={L('Default contract multiplier', 'Varsayılan kontrat çarpanı')}><input className="input mono" type="number" min={1} style={{ width: 100 }} value={s.fin.multiplier} onChange={(e) => setFin('multiplier', Math.max(1, +e.target.value))} /></Row>
       </>

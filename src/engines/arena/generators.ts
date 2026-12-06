@@ -139,7 +139,7 @@ const bayes: Generator = {
     return prob(
       Lf('A trading signal fires on {0}% of true breakouts and falsely on {1}% of non-breakouts. Breakouts occur {2}% of the time. P(breakout | signal)?', 'Bir alım-satım sinyali gerçek kırılımların %{0}’inde, kırılım olmayanların %{1}’inde yanlışlıkla tetikleniyor. Kırılımlar zamanın %{2}’sinde oluyor. P(kırılım | sinyal)?', sens.toNumber() * 100, +(100 - spec.toNumber() * 100).toFixed(0), pn),
       post,
-      M(L('Natural frequencies (imagine 10,000 cases)', 'Doğal frekanslar (10.000 vaka düşünün)'), Lf('True positives: 10000 × {0} × {1} = {2}', 'Doğru pozitif: 10000 × {0} × {1} = {2}', prev.toNumber(), sens.toNumber(), tp.mul(10000).toNumber()), Lf('False positives: 10000 × {0} × {1} = {2}', 'Yanlış pozitif: 10000 × {0} × {1} = {2}', fr(1).sub(prev).toNumber(), fr(1).sub(spec).toNumber(), fp.mul(10000).toNumber()), Lf('Posterior = {0} / ({0} + {1}) = {2}', 'Sonsal = {0} / ({0} + {1}) = {2}', tp.mul(10000).toNumber(), fp.mul(10000).toNumber(), post.toString())),
+      M(L('Natural frequencies (imagine 10,000 cases)', 'Doğal frekanslar (10000 vaka düşünün)'), Lf('True positives: 10000 × {0} × {1} = {2}', 'Doğru pozitif: 10000 × {0} × {1} = {2}', prev.toNumber(), sens.toNumber(), tp.mul(10000).toNumber()), Lf('False positives: 10000 × {0} × {1} = {2}', 'Yanlış pozitif: 10000 × {0} × {1} = {2}', fr(1).sub(prev).toNumber(), fr(1).sub(spec).toNumber(), fp.mul(10000).toNumber()), Lf('Posterior = {0} / ({0} + {1}) = {2}', 'Sonsal = {0} / ({0} + {1}) = {2}', tp.mul(10000).toNumber(), fp.mul(10000).toNumber(), post.toString())),
       [M(L('Formula', 'Formül'), L('P(B|S) = P(S|B)P(B) / [P(S|B)P(B) + P(S|¬B)P(¬B)]', 'P(B|S) = P(S|B)P(B) / [P(S|B)P(B) + P(S|¬B)P(¬B)]'))],
       40000
     );

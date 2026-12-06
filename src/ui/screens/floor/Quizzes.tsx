@@ -15,8 +15,8 @@ const ETF_N = 8;
 export function EtfGame({ onExit }: { onExit: () => void }) {
   const t = useT();
   const lang = useLang();
-  const fxs = (v: number) => (lang === 'tr' ? fx4(v).replace('.', ',') : fx4(v));
-  const money = (v: number) => (lang === 'tr' ? cents(v).replace('.', ',') : cents(v));
+  const fxs = (v: number) => fx4(v);
+  const money = (v: number) => cents(v); void lang;
   const [level, setLevel] = useFloorLevel('etf', ETF_LEVELS.length);
   const [seed, setSeed] = useState<number | null>(null);
   const [i, setI] = useState(0);

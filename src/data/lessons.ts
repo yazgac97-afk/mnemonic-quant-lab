@@ -64,8 +64,8 @@ export const LESSONS: Lesson[] = [
     intuition: L('0=s/z, 1=t/d, 2=n, 3=m, 4=r, 5=l, 6=j/sh (TR: c/ç/ş/j), 7=k/g, 8=f/v, 9=p/b. Vowels are free glue: 41 → r-t → “rat”.', '0=s/z, 1=t/d, 2=n, 3=m, 4=r, 5=l, 6=c/ç/ş/j, 7=k/g, 8=f/v, 9=p/b. Ünlüler serbest yapıştırıcıdır: 41 → r-t → “rota”.'),
     demo: 'major',
     examples: [
-      L('3.1415 → m-t-r · t-l → “meter” + “tile”: a meter stick smashing a tile.', '3,1415 → m-t-r · t-l → “metre” + “tel”: bir metre uzunluğunda kıvılcım saçan tel.'),
-      L('A 4.85% yield → r-f-l → “rifle”.', '%4,85 getiri → r-v-l → “ravyoli”: tabakta dev bir ravyoli.'),
+      L('3.1415 → m-t-r · t-l → “meter” + “tile”: a meter stick smashing a tile.', '3.1415 → m-t-r · t-l → “metre” + “tel”: bir metre uzunluğunda kıvılcım saçan tel.'),
+      L('A 4.85% yield → r-f-l → “rifle”.', '%4.85 getiri → r-v-l → “ravyoli”: tabakta dev bir ravyoli.'),
     ],
     guided: [
       L('Learn the 10 sound groups (use the table and the decoder demo).', '10 ses grubunu öğrenin (tabloyu ve çözücü demoyu kullanın).'),
@@ -93,7 +93,7 @@ export const LESSONS: Lesson[] = [
     sources: ['Miller, G. A. (1956). The magical number seven, plus or minus two. Psychological Review, 63(2), 81–97.', 'Cowan, N. (2001). The magical number 4 in short-term memory. Behavioral and Brain Sciences, 24(1), 87–114.'],
     intuition: L('1 9 8 9 2 0 0 8 1 9 2 9 is hard. 1989 · 2008 · 1929 (three years) is easy.', '1 9 8 9 2 0 0 8 1 9 2 9 zordur. 1989 · 2008 · 1929 (üç yıl) kolaydır.'),
     demo: 'chunking',
-    examples: [L('Phone numbers: 0532 · 418 · 27 · 90.', 'Telefon numaraları: 0532 · 418 · 27 · 90.'), L('Prices: 101.25 / 101.50 → “quarter / half” above 101.', 'Fiyatlar: 101,25 / 101,50 → 101’in üstünde “çeyrek / yarım”.')],
+    examples: [L('Phone numbers: 0532 · 418 · 27 · 90.', 'Telefon numaraları: 0532 · 418 · 27 · 90.'), L('Prices: 101.25 / 101.50 → “quarter / half” above 101.', 'Fiyatlar: 101.25 / 101.50 → 101’in üstünde “çeyrek / yarım”.')],
     guided: [L('In Digit Span, group digits in threes or fours as they appear.', 'Rakam Dizisi’nde rakamları göründükçe üçlü veya dörtlü gruplayın.'), L('Attach meaning to each chunk (a year, a price, a score).', 'Her gruba anlam yükleyin (bir yıl, bir fiyat, bir skor).'), L('Raise the length by 2 when you are ≥ 80% accurate.', '%80 ve üzeri doğrulukta uzunluğu 2 artırın.')],
     exercise: { game: 'digit-span', level: 4 },
     mastery: { game: 'digit-span', level: 6, threshold: 0.85 },

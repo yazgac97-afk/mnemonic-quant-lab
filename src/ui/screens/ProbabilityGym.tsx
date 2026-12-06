@@ -40,7 +40,7 @@ export default function ProbabilityGym({ sub, go }: ScreenProps) {
       <StrategyPanel gameKey="prob" gameName={STRATEGY_GAME_NAME.prob} />
       <Games20Strip go={go as never} ids={['g20:prob', 'g20:bidask']} />
       <div className="panel">
-        <div className="panel-head"><h2>{t(L('Mode', 'Mod'))}</h2><span className="small faint">{t(L('Answers are exact fractions; a decimal within ±0.0005 is also accepted.', 'Cevaplar kesin kesirlerdir; ±0,0005 içindeki ondalık da kabul edilir.'))}</span></div>
+        <div className="panel-head"><h2>{t(L('Mode', 'Mod'))}</h2><span className="small faint">{t(L('Answers are exact fractions; a decimal within ±0.0005 is also accepted.', 'Cevaplar kesin kesirlerdir; ±0.0005 içindeki ondalık da kabul edilir.'))}</span></div>
         <div className="seg">{MODES.map((m) => <button key={m} className={mode === m ? 'on' : ''} onClick={() => setMode(m)}>{t(MODE_INFO[m as keyof typeof MODE_INFO].name)}</button>)}</div>
         <div className="small muted mt">{t(MODE_INFO[mode as keyof typeof MODE_INFO].desc)}</div>
       </div>

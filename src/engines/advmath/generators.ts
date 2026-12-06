@@ -85,7 +85,7 @@ export const zscore: Generator = {
       exact: null, value: v, answerText: Lf('{0}', '{0}', +v.toFixed(4)), unit: 'plain', tolerance: { kind: 'abs', value: 0.006 }, nature: 'approximation',
       fastest: M(L('Standardise, then use anchors', 'Standartlaştırın, sonra referans değerleri kullanın'), Lf('z = ({0} − {1})/{2} = {3}', 'z = ({0} − {1})/{2} = {3}', +x.toFixed(3), mu, sd, z), L('Anchors: Φ(0.5)≈.691, Φ(1)≈.841, Φ(1.5)≈.933, Φ(1.645)≈.95, Φ(1.96)≈.975, Φ(2)≈.977, Φ(2.33)≈.99; Φ(−z)=1−Φ(z)', 'Referanslar: Φ(0,5)≈,691, Φ(1)≈,841, Φ(1,5)≈,933, Φ(1,645)≈,95, Φ(1,96)≈,975, Φ(2)≈,977, Φ(2,33)≈,99; Φ(−z)=1−Φ(z)')),
       alternatives: [M(L('No closed form', 'Kapalı formu yok'), L('Φ has no elementary closed form: exact values require numerical methods (here: a rational erfc approximation).', 'Φ’nin temel kapalı formu yoktur: kesin değerler sayısal yöntem gerektirir (burada: rasyonel erfc yaklaşımı).'))],
-      targetMs: 12000, inputHint: L('±0.006 accepted', '±0,006 kabul edilir'),
+      targetMs: 12000, inputHint: L('±0.006 accepted', '±0.006 kabul edilir'),
     };
   },
 };

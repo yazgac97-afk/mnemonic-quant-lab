@@ -1,7 +1,7 @@
 /** Interactive lesson runner (intuition → explanation → small exercises) and the glossary. */
 import { useMemo, useRef, useState } from 'react';
 import { recordSession, useAppState } from '../../../core/store';
-import { L, Lf, useLang, useT } from '../../../i18n';
+import { L, Lf, useT } from '../../../i18n';
 import { RichText } from '../../components/kit';
 import { checkNum, GLOSSARY, INTUITION, type Lesson, type Step } from '../../../engines/floor/lessons';
 
@@ -13,7 +13,7 @@ export function useLessonDone(id: string): boolean {
 
 export function LessonRunner({ lesson, onDone, onPlay }: { lesson: Lesson; onDone: () => void; onPlay?: () => void }) {
   const t = useT();
-  const dec = useLang() === 'tr' ? ',' : '.';
+  const dec = '.';
   const steps: RunStep[] = useMemo(() => [...(INTUITION[lesson.id] ?? []).map((x) => ({ kind: 'idea' as const, ...x })), ...lesson.steps], [lesson]);
   const [i, setI] = useState(0);
   const [input, setInput] = useState('');

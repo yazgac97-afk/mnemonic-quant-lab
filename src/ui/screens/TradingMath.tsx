@@ -25,7 +25,7 @@ type Tab = 'firms' | 'sprint' | 'formats' | 'modes' | 'custom' | 'history';
 const DIFF_N: Record<Diff, number> = { easy: 1, medium: 2, hard: 3 };
 
 /** Turkish decimal comma for display only. */
-const loc = (s: string, lang: string) => (lang === 'tr' ? s.replace(/(\d)\.(\d)/g, '$1,$2') : s);
+const loc = (s: string, _lang: string) => s; // decimals always shown with a point
 const mins = (s: number) => (s % 60 === 0 ? `${s / 60}` : (s / 60).toFixed(1));
 
 function scoringLabel(t: TMTest): string {
@@ -441,7 +441,7 @@ function Runner({ test, onExit, onDone }: { test: TMTest; onExit: () => void; on
   const keypad = settings.keypad === 'always' || (settings.keypad === 'auto' && touch);
 
   return (
-    <div className="col fade-in" ref={topRef}>
+    <div className="col fade-in" ref={topRef} style={{ scrollMarginTop: 72 }}>
       <div className="row between">
         <div className="col gap-s">
           <strong>{t(test.name)}</strong>
@@ -472,7 +472,7 @@ function Runner({ test, onExit, onDone }: { test: TMTest; onExit: () => void; on
         {mode === 'mc' ? (
           <div className="grid g2" style={{ width: '100%', maxWidth: 560 }}>
             {options.map((o, k) => (
-              <button key={o + k} className="btn" style={{ justifyContent: 'flex-start', fontSize: '1.15em', padding: '14px 16px' }} onClick={() => submit(o)}>
+              <button key={o + k} className="btn" style={{ justifyContent: 'flex-start', fontSize: '1.05em', padding: '10px 14px' }} onClick={() => submit(o)}>
                 <span className="kbd" style={{ marginRight: 10 }}>{k + 1}</span><span className="mono">{loc(o, lang)}</span>
               </button>
             ))}
@@ -494,7 +494,7 @@ function Runner({ test, onExit, onDone }: { test: TMTest; onExit: () => void; on
             />
           </form>
         )}
-        {mode === 'typed' && keypad && <NumPad value={input} onChange={(v) => { setInput(v); if (test.autoSubmit && v.trim() && checkTM(q, v)) submit(v); }} onEnter={() => submit(input)} extra={[lang === 'tr' ? ',' : '.', '-', '/']} />}
+        {mode === 'typed' && keypad && <NumPad value={input} onChange={(v) => { setInput(v); if (test.autoSubmit && v.trim() && checkTM(q, v)) submit(v); }} onEnter={() => submit(input)} extra={['.', '-', '/']} />}
         <div className="row gap-s">
           {test.canSkip && <button className="btn sm ghost" onClick={skip}><SkipForward size={15} /> {t(L('Skip', 'Atla'))}</button>}
           <span className="tiny faint">{mode === 'mc' ? t(L('Keys 1–4 choose · Esc ends', '1–4 tuşları seçer · Esc bitirir')) : test.autoSubmit ? t(L('Accepted the moment it is right · Esc ends', 'Doğru olduğu anda kabul edilir · Esc bitirir')) : t(L('Enter submits · Esc ends', 'Enter gönderir · Esc bitirir'))}</span>

@@ -32,9 +32,9 @@ export function parseNum(raw: string): number | null {
 }
 
 export function useFmt() {
-  const lang = useAppState((s) => s.settings.lang);
+  // decimal separator: point unless the user picked a comma in Settings
   const fin = useAppState((s) => s.settings.fin);
-  const locale = fin.decimalSep === ',' ? 'tr-TR' : fin.decimalSep === '.' ? 'en-US' : lang === 'tr' ? 'tr-TR' : 'en-US';
+  const locale = fin.decimalSep === ',' ? 'tr-TR' : 'en-US'; // 'auto' = point
   return useMemo(() => {
     const nf = (d: number) => new Intl.NumberFormat(locale, { minimumFractionDigits: d, maximumFractionDigits: d });
     const num = (x: number | null | undefined, d = fin.decimals) => (x == null || !Number.isFinite(x) ? '—' : nf(d).format(x));

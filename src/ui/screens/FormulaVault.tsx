@@ -185,7 +185,7 @@ function FormulaPractice({ f }: { f: FormulaEntry }) {
   };
   return (
     <div className="panel">
-      <div className="panel-head"><h3>{t(L('Practice (numerical problem-solving, ±0.5%)', 'Alıştırma (sayısal problem çözme, ±%0,5)'))}</h3><span className="tag amber">{t(L('calculator allowed', 'hesap makinesi serbest'))}</span></div>
+      <div className="panel-head"><h3>{t(L('Practice (numerical problem-solving, ±0.5%)', 'Alıştırma (sayısal problem çözme, ±%0.5)'))}</h3><span className="tag amber">{t(L('calculator allowed', 'hesap makinesi serbest'))}</span></div>
       <p className="mono">{Object.entries(vars).map(([k, x]) => `${k} = ${fmtNum(x, lang, 6)}`).join(',  ')}</p>
       <form className="row" onSubmit={(e) => { e.preventDefault(); res == null ? check() : (setRes(null), setV(''), setSeed(Rng.freshSeed()), setStartedAt(performance.now())); }}>
         <span><Tex tex={f.result.tex} /> =</span>

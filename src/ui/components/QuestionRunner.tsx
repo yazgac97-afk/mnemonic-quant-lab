@@ -364,7 +364,7 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
           {q.holdMs && !held && !feedback && !paused && !helpOpen && <div className="tiny faint" style={{ textAlign: 'center' }}>{t(Lf('Memorise: the prompt hides after {0} s.', 'Ezberleyin: soru {0} sn sonra gizlenir.', +(q.holdMs / 1000).toFixed(1)))}</div>}
           {q.exhibit && !paused && !helpOpen && <Exhibit ex={q.exhibit} />}
           {q.inputHint && <div className="small faint" style={{ marginTop: 8 }}>{t(q.inputHint)}</div>}
-          {q.unit !== 'plain' && <div className="unit-req" style={{ marginTop: 6 }}>{t(q.unit === 'pct' ? L('Answer unit: percent — type 7.5 for 7.5%', 'Cevap birimi: yüzde — %7,5 için 7,5 yazın') : L('Answer unit: basis points — type 25 for 25 bp', 'Cevap birimi: baz puan — 25 bp için 25 yazın'))}</div>}
+          {q.unit !== 'plain' && <div className="unit-req" style={{ marginTop: 6 }}>{t(q.unit === 'pct' ? L('Answer unit: percent — type 7.5 for 7.5%', 'Cevap birimi: yüzde — %7.5 için 7.5 yazın') : L('Answer unit: basis points — type 25 for 25 bp', 'Cevap birimi: baz puan — 25 bp için 25 yazın'))}</div>}
         </div>
         {!feedback || timed ? (
           <form
@@ -400,8 +400,8 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
 }
 
 /** Keys adapted to the question: decimal mark by language, minus only when sign matters, fraction bar for fraction answers. */
-export function keypadKeys(q: MathQuestion, lang: 'en' | 'tr'): string[] {
-  const dec = lang === 'tr' ? ',' : '.';
+export function keypadKeys(q: MathQuestion, _lang: 'en' | 'tr'): string[] {
+  const dec = '.'; // decimals always with a point
   const neg = q.value < 0 || /[−-]\s*\d/.test(q.prompt.en) || q.category === 'arithmetic';
   const frac = !!q.requireLowestTerms || (q.category === 'fractions' && q.tolerance.kind === 'exact');
   return [dec, neg ? '-' : '', frac ? '/' : ''];

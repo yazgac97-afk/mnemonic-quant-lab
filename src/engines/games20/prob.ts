@@ -9,7 +9,7 @@ import type { Game20, LevelSpec, Q } from './types';
 
 const P = (en: string, tr: string, ...a: (number | string | L)[]) => Lf(en, tr, ...a);
 const fr = (a: number | bigint, b: number | bigint = 1) => new Fraction(BigInt(a), BigInt(b));
-const HINT = L('Fraction a/b, or a decimal within ±0.0005', 'Kesir a/b veya ±0,0005 içinde ondalık');
+const HINT = L('Fraction a/b, or a decimal within ±0.0005', 'Kesir a/b veya ±0.0005 içinde ondalık');
 const ans = (prompt: L, truth: Fraction, how: L[], title: L, ms: number, variant: string, exhibit?: ExhibitData): Q =>
   exact(prompt, truth, M(title, ...how), [], ms, { decimalFallback: 0.0005, inputHint: HINT, variant, exhibit });
 const C = (n: number, k: number): bigint => { if (k < 0 || k > n) return 0n; let x = 1n; for (let i = 1; i <= k; i++) x = (x * BigInt(n - k + i)) / BigInt(i); return x; };
@@ -70,10 +70,10 @@ export const PROB20: Game20 = {
   levels: LV.map((x) => x.spec),
   make: (r, level) => LV[Math.max(1, Math.min(20, level)) - 1].make(r),
   guide: {
-    overview: L('Each question states its assumptions (fairness, independence). Answer with an exact fraction or a decimal within ±0.0005.', 'Her soru varsayımlarını belirtir (hilesizlik, bağımsızlık). Kesin kesir veya ±0,0005 içinde ondalıkla cevaplayın.'),
+    overview: L('Each question states its assumptions (fairness, independence). Answer with an exact fraction or a decimal within ±0.0005.', 'Her soru varsayımlarını belirtir (hilesizlik, bağımsızlık). Kesin kesir veya ±0.0005 içinde ondalıkla cevaplayın.'),
     trains: [L('Counting and conditioning', 'Sayma ve koşullama'), L('Bayesian updating', 'Bayesçi güncelleme'), L('Expectation and decisions', 'Beklenen değer ve kararlar')],
     objective: L('Give the probability or expected value asked for.', 'İstenen olasılığı veya beklenen değeri verin.'),
-    rules: [L('Independence is used only when the question says so.', 'Bağımsızlık yalnızca soru söylüyorsa kullanılır.'), L('Fractions need not be in lowest terms here; decimals are accepted within ±0.0005.', 'Burada kesirlerin en sade olması gerekmez; ondalıklar ±0,0005 içinde kabul edilir.')],
+    rules: [L('Independence is used only when the question says so.', 'Bağımsızlık yalnızca soru söylüyorsa kullanılır.'), L('Fractions need not be in lowest terms here; decimals are accepted within ±0.0005.', 'Burada kesirlerin en sade olması gerekmez; ondalıklar ±0.0005 içinde kabul edilir.')],
     steps: [L('Write the sample space or the hypotheses.', 'Örnek uzayı veya hipotezleri yazın.'), L('Apply the rule the structure needs (complement, product, Bayes, expectation).', 'Yapının gerektirdiği kuralı uygulayın (tümleyen, çarpım, Bayes, beklenen değer).'), L('Simplify and type the result.', 'Sadeleştirip sonucu yazın.')],
     scoring: [L('One point per correct answer; accuracy and time per level are recorded.', 'Doğru cevap başına bir puan; seviye başına doğruluk ve süre kaydedilir.')],
     mistakes: [L('Assuming independence that was not given.', 'Verilmeyen bir bağımsızlığı varsaymak.'), L('Forgetting the base rate in Bayes.', 'Bayes’te taban oranı unutmak.'), L('Conditioning on “the first die” when the question says “at least one”.', 'Soru “en az biri” derken “ilk zar”a koşullamak.')],

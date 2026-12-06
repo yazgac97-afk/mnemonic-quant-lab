@@ -60,7 +60,7 @@ export default function VolLab(_: ScreenProps) {
           <label className="numfield"><span className="nf-label">{t(L('Prices (oldest first)', 'Fiyatlar (en eski önce)'))}</span><textarea className="input mono" rows={4} value={prices} onChange={(e) => setPrices(e.target.value)} /></label>
           <Fields>
             <Choice label={L('Periods per year', 'Yıldaki dönem')} value={ppy} onChange={setPpy} options={[{ v: 252, label: L('252 (daily trading days)', '252 (günlük işlem günü)') }, { v: 52, label: '52' }, { v: 12, label: '12' }]} />
-            <NumField label={L('EWMA λ', 'EWMA λ')} value={lambda} onChange={setLambda} min={0.5} max={0.999} hint={L('RiskMetrics used 0.94 for daily data', 'RiskMetrics günlük veride 0,94 kullandı')} />
+            <NumField label={L('EWMA λ', 'EWMA λ')} value={lambda} onChange={setLambda} min={0.5} max={0.999} hint={L('RiskMetrics used 0.94 for daily data', 'RiskMetrics günlük veride 0.94 kullandı')} />
           </Fields>
           <ErrorNote err={hv.err} />
           {hv.v && (

@@ -64,8 +64,8 @@ export const MEM_OPTIONS: Record<string, OptDef[]> = {
     { key: 'similar', label: L('Wrong options', 'Yanlış seçenekler'), choices: YESNO(L('close variants (same family)', 'yakın varyantlar (aynı aile)'), L('other topics (easier)', 'başka konular (daha kolay)')) },
   ],
   orderbook: [
-    { key: 'qtyDigits', label: L('Quantity digits', 'Adet basamak sayısı'), hint: L('Every size in the book has this many digits.', 'Defterdeki her miktar bu kadar basamaklı olur.'), choices: [{ v: 1, label: L('1 digit (1–9)', '1 basamak (1–9)') }, { v: 2, label: L('2 digits (10–99)', '2 basamak (10–99)') }, { v: 3, label: L('3 digits (100–999)', '3 basamak (100–999)') }, { v: 4, label: L('4 digits (1,000–9,999)', '4 basamak (1.000–9.999)') }] },
-    { key: 'priceDigits', label: L('Price size', 'Fiyat büyüklüğü'), choices: [{ v: 2, label: L('2 digits (10–99)', '2 basamak (10–99)') }, { v: 3, label: L('3 digits (100–999)', '3 basamak (100–999)') }, { v: 4, label: L('4 digits (1,000–9,999)', '4 basamak (1.000–9.999)') }] },
+    { key: 'qtyDigits', label: L('Quantity digits', 'Adet basamak sayısı'), hint: L('Every size in the book has this many digits.', 'Defterdeki her miktar bu kadar basamaklı olur.'), choices: [{ v: 1, label: L('1 digit (1–9)', '1 basamak (1–9)') }, { v: 2, label: L('2 digits (10–99)', '2 basamak (10–99)') }, { v: 3, label: L('3 digits (100–999)', '3 basamak (100–999)') }, { v: 4, label: L('4 digits (1,000–9,999)', '4 basamak (1000–9999)') }] },
+    { key: 'priceDigits', label: L('Price size', 'Fiyat büyüklüğü'), choices: [{ v: 2, label: L('2 digits (10–99)', '2 basamak (10–99)') }, { v: 3, label: L('3 digits (100–999)', '3 basamak (100–999)') }, { v: 4, label: L('4 digits (1,000–9,999)', '4 basamak (1000–9999)') }] },
     { key: 'depth', label: L('Levels per side', 'Taraf başına kademe'), choices: nums([1, 2, 3, 4, 5, 6, 8, 10]) },
     { key: 'irregular', label: L('Sizes', 'Miktarlar'), choices: YESNO(L('irregular (any number)', 'düzensiz (her sayı)'), L('round (steps of 5/25/250)', 'yuvarlak (5/25/250 adım)')) },
     { key: 'tick', label: L('Tick (price step)', 'Fiyat adımı'), choices: [1, 0.25, 0.1, 0.05, 0.01].map((n) => ({ v: n, label: Lf('{0}', '{0}', n) })) },
@@ -76,7 +76,7 @@ export const MEM_OPTIONS: Record<string, OptDef[]> = {
   ],
   watchlist: [
     { key: 'n', label: L('Number of tickers', 'Sembol sayısı'), choices: nums([2, 3, 4, 5, 6, 8, 10, 12]) },
-    { key: 'priceDigits', label: L('Price size', 'Fiyat büyüklüğü'), choices: [{ v: 1, label: L('1 digit (1–9.99)', '1 basamak (1–9,99)') }, { v: 2, label: L('2 digits', '2 basamak') }, { v: 3, label: L('3 digits', '3 basamak') }, { v: 4, label: L('4 digits', '4 basamak') }] },
+    { key: 'priceDigits', label: L('Price size', 'Fiyat büyüklüğü'), choices: [{ v: 1, label: L('1 digit (1–9.99)', '1 basamak (1–9.99)') }, { v: 2, label: L('2 digits', '2 basamak') }, { v: 3, label: L('3 digits', '3 basamak') }, { v: 4, label: L('4 digits', '4 basamak') }] },
     DISTRACT,
   ],
 };

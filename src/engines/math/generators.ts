@@ -420,7 +420,7 @@ const complement: Generator = {
 const fastDiv: Generator = {
   id: 'fastDiv',
   category: 'shortcuts',
-  name: L('Fast division (÷5, ÷25, ÷125, ÷0.25)', 'Hızlı bölme (÷5, ÷25, ÷125, ÷0,25)'),
+  name: L('Fast division (÷5, ÷25, ÷125, ÷0.25)', 'Hızlı bölme (÷5, ÷25, ÷125, ÷0.25)'),
   minLevel: 2,
   make(rng, level) {
     const d = rng.pick(level >= 11 ? ['5', '25', '125', '0.25', '0.125', '625', '0.0625', '0.2'] : level >= 5 ? ['5', '25', '125', '0.25', '0.125'] : ['5', '25', '0.5']);
@@ -497,7 +497,7 @@ const pctChange: Generator = {
       M(L('Change ÷ start', 'Değişim ÷ başlangıç'), Lf('Δ = {0} − {1} = {2}', 'Δ = {0} − {1} = {2}', newV.toNumber(), base, newV.sub(base).toNumber()), Lf('{0} ÷ {1} = {2}%', '{0} ÷ {1} = %{2}', newV.sub(base).toNumber(), base, pct.toNumber())),
       [M(L('Ratio minus one', 'Oran eksi bir'), Lf('{0}/{1} = {2} → {3}%', '{0}/{1} = {2} → %{3}', newV.toNumber(), base, newV.div(base).toNumber(), pct.toNumber()))],
       level >= 11 ? 7500 : 5000,
-      { unit: 'pct', answerText: Lf('{0}%', '%{0}', pct.toNumber()), inputHint: L('Enter in percent, e.g. -12.5', 'Yüzde olarak girin, örn. -12,5') }
+      { unit: 'pct', answerText: Lf('{0}%', '%{0}', pct.toNumber()), inputHint: L('Enter in percent, e.g. -12.5', 'Yüzde olarak girin, örn. -12.5') }
     );
   },
 };
@@ -540,7 +540,7 @@ const bps: Generator = {
     const notional = (level >= 11 ? rng.pick([3.5, 7.5, 12.5, 37.5, 62.5, 140, 275]) : rng.pick([1, 2, 5, 10, 25, 50, 100])) * 1_000_000;
     const b = rng.int(1, level >= 11 ? 250 : 40);
     const v = F(notional).mul(b).div(10000);
-    return exact(Lf('Value of {0} bp on a notional of {1}?', '{1} nominal üzerinde {0} bp’nin değeri?', b, notional), v, M(L('1 bp = notional / 10,000', '1 bp = nominal / 10.000'), Lf('1 bp on {0} = {1}', '{0} üzerinde 1 bp = {1}', notional, notional / 10000), Lf('× {0} = {1}', '× {0} = {1}', b, v.toNumber())), [], 4000);
+    return exact(Lf('Value of {0} bp on a notional of {1}?', '{1} nominal üzerinde {0} bp’nin değeri?', b, notional), v, M(L('1 bp = notional / 10,000', '1 bp = nominal / 10000'), Lf('1 bp on {0} = {1}', '{0} üzerinde 1 bp = {1}', notional, notional / 10000), Lf('× {0} = {1}', '× {0} = {1}', b, v.toNumber())), [], 4000);
   },
 };
 
@@ -625,7 +625,7 @@ const fracToDec: Generator = {
       Lf('{0}/{1} as a decimal', '{0}/{1} ondalık olarak', n, d),
       f,
       M(L('Unit fraction × numerator', 'Birim kesir × pay'), Lf('1/{0} = {1}', '1/{0} = {1}', d, UNIT_FRACS[d] ?? (1 / d).toFixed(4)), Lf('× {0} = {1}', '× {0} = {1}', n, +f.toNumber().toFixed(6))),
-      d === 7 ? [M(L('Sevenths cycle', 'Yedide birlerin döngüsü'), L('All n/7 use the digits 142857 in rotation: 2/7 = 0.285714…, 3/7 = 0.428571…', 'Tüm n/7 kesirleri 142857 rakamlarını döndürerek kullanır: 2/7 = 0,285714…, 3/7 = 0,428571…'))] : [],
+      d === 7 ? [M(L('Sevenths cycle', 'Yedide birlerin döngüsü'), L('All n/7 use the digits 142857 in rotation: 2/7 = 0.285714…, 3/7 = 0.428571…', 'Tüm n/7 kesirleri 142857 rakamlarını döndürerek kullanır: 2/7 = 0.285714…, 3/7 = 0.428571…'))] : [],
       3500,
       extra
     );
@@ -734,7 +734,7 @@ const roots: Generator = {
       M(L('One Newton step from the nearest square', 'En yakın kareden tek Newton adımı'), Lf('Nearest square: {0}² = {1}', 'En yakın kare: {0}² = {1}', a, a * a), Lf('√N ≈ a + (N − a²)/(2a) = {0} + {1}/{2} ≈ {3}', '√N ≈ a + (N − a²)/(2a) = {0} + {1}/{2} ≈ {3}', a, N - a * a, 2 * a, +est.toFixed(3)), L('Newton overestimates slightly; trim the last digit if needed.', 'Newton hafifçe fazla tahmin eder; gerekirse son basamağı düşürün.')),
       [],
       8000,
-      { inputHint: L('±0.02 accepted', '±0,02 kabul edilir') }
+      { inputHint: L('±0.02 accepted', '±0.02 kabul edilir') }
     );
   },
 };
@@ -752,7 +752,7 @@ const sciNotation: Generator = {
     const truth = F(a).mul(F(b)).mul(F(10).pow(m + n));
     const coef = F(a).mul(F(b));
     return exact(
-      Lf('({0} × 10^{1}) × ({2} × 10^{3})  — enter as e-notation, e.g. 3.2e7', '({0} × 10^{1}) × ({2} × 10^{3})  — e-gösterimiyle girin, örn. 3,2e7', a, m, b, n),
+      Lf('({0} × 10^{1}) × ({2} × 10^{3})  — enter as e-notation, e.g. 3.2e7', '({0} × 10^{1}) × ({2} × 10^{3})  — e-gösterimiyle girin, örn. 3.2e7', a, m, b, n),
       truth,
       M(L('Multiply mantissas, add exponents', 'Mantisleri çarpın, üsleri toplayın'), Lf('{0} × {1} = {2}', '{0} × {1} = {2}', a, b, coef.toNumber()), Lf('10^({0} + {1}) = 10^{2}', '10^({0} + {1}) = 10^{2}', m, n, m + n), Lf('= {0}e{1}', '= {0}e{1}', coef.toNumber(), m + n)),
       [],
@@ -776,8 +776,8 @@ const logs: Generator = {
     const e10 = rng.int(-2, 4);
     const N = 2 ** p2 * 3 ** p3 * 7 ** p7 * 10 ** e10 || 2;
     const l10 = p2 * LOG10[2] + p3 * LOG10[3] + p7 * LOG10[7] + e10;
-    const steps = [Lf('{0} = 2^{1} · 3^{2} · 7^{3} · 10^{4}', '{0} = 2^{1} · 3^{2} · 7^{3} · 10^{4}', N, p2, p3, p7, e10), L('log 2 ≈ 0.3010, log 3 ≈ 0.4771, log 7 ≈ 0.8451', 'log 2 ≈ 0,3010, log 3 ≈ 0,4771, log 7 ≈ 0,8451'), Lf('log₁₀ N ≈ {0}', 'log₁₀ N ≈ {0}', +l10.toFixed(4))];
-    if (useLn) steps.push(Lf('ln N = log₁₀ N × ln 10 ≈ {0} × 2.3026 ≈ {1}', 'ln N = log₁₀ N × ln 10 ≈ {0} × 2,3026 ≈ {1}', +l10.toFixed(4), +(l10 * Math.LN10).toFixed(4)));
+    const steps = [Lf('{0} = 2^{1} · 3^{2} · 7^{3} · 10^{4}', '{0} = 2^{1} · 3^{2} · 7^{3} · 10^{4}', N, p2, p3, p7, e10), L('log 2 ≈ 0.3010, log 3 ≈ 0.4771, log 7 ≈ 0.8451', 'log 2 ≈ 0.3010, log 3 ≈ 0.4771, log 7 ≈ 0.8451'), Lf('log₁₀ N ≈ {0}', 'log₁₀ N ≈ {0}', +l10.toFixed(4))];
+    if (useLn) steps.push(Lf('ln N = log₁₀ N × ln 10 ≈ {0} × 2.3026 ≈ {1}', 'ln N = log₁₀ N × ln 10 ≈ {0} × 2.3026 ≈ {1}', +l10.toFixed(4), +(l10 * Math.LN10).toFixed(4)));
     return approx(
       Lf('{0}({1}) to 3 decimals', '{0}({1}) (3 ondalık)', useLn ? 'ln' : 'log₁₀', N),
       useLn ? Math.log(N) : Math.log10(N),
@@ -785,7 +785,7 @@ const logs: Generator = {
       M(L('Factorise into known logs', 'Bilinen logaritmalara ayrıştırın'), ...steps),
       [],
       9000,
-      { inputHint: L('±0.006 accepted', '±0,006 kabul edilir') }
+      { inputHint: L('±0.006 accepted', '±0.006 kabul edilir') }
     );
   },
 };
@@ -859,7 +859,7 @@ const cagr: Generator = {
     const v = ((B / A) ** (1 / n) - 1) * 100;
     const lnApprox = (Math.log(B / A) / n) * 100;
     return approx(
-      Lf('Grows from {0} to {1} in {2} years. CAGR in % (±0.3)?', '{2} yılda {0} değerinden {1} değerine çıkıyor. CAGR % (±0,3)?', A, B, n),
+      Lf('Grows from {0} to {1} in {2} years. CAGR in % (±0.3)?', '{2} yılda {0} değerinden {1} değerine çıkıyor. CAGR % (±0.3)?', A, B, n),
       v,
       { kind: 'abs', value: 0.3 },
       M(L('Log approximation', 'Logaritma yaklaşımı'), Lf('ln({0}/{1}) / {2} ≈ {3}% (continuous rate)', 'ln({0}/{1}) / {2} ≈ %{3} (sürekli oran)', B, A, n, +lnApprox.toFixed(2)), Lf('Convert: e^{0} − 1 ≈ {1}%', 'Dönüştürün: e^{0} − 1 ≈ %{1}', +(lnApprox / 100).toFixed(4), +v.toFixed(2))),
@@ -925,8 +925,8 @@ const forwardPoints: Generator = {
     const S = F(rng.int(10500, 12500)).div(10000);
     const pts = rng.int(-150, 150);
     const Fw = S.add(F(pts).div(10000));
-    if (rng.bool()) return exact(Lf('Spot {0}, forward {1} (4-dp pair). Forward points?', 'Spot {0}, forward {1} (4 ondalık parite). Forward puanı?', S.toNumber(), Fw.toNumber()), F(pts), M(L('(F − S) × 10,000', '(F − S) × 10.000'), Lf('{0} − {1} = {2} → {3} pips', '{0} − {1} = {2} → {3} pip', Fw.toNumber(), S.toNumber(), Fw.sub(S).toNumber(), pts)), [], 5000);
-    return exact(Lf('Spot {0}, forward points {1}. Outright forward?', 'Spot {0}, forward puanı {1}. Outright forward?', S.toNumber(), pts), Fw, M(L('S + points/10,000', 'S + puan/10.000'), Lf('{0} + {1} = {2}', '{0} + {1} = {2}', S.toNumber(), pts / 10000, Fw.toNumber())), [], 5000);
+    if (rng.bool()) return exact(Lf('Spot {0}, forward {1} (4-dp pair). Forward points?', 'Spot {0}, forward {1} (4 ondalık parite). Forward puanı?', S.toNumber(), Fw.toNumber()), F(pts), M(L('(F − S) × 10,000', '(F − S) × 10000'), Lf('{0} − {1} = {2} → {3} pips', '{0} − {1} = {2} → {3} pip', Fw.toNumber(), S.toNumber(), Fw.sub(S).toNumber(), pts)), [], 5000);
+    return exact(Lf('Spot {0}, forward points {1}. Outright forward?', 'Spot {0}, forward puanı {1}. Outright forward?', S.toNumber(), pts), Fw, M(L('S + points/10,000', 'S + puan/10000'), Lf('{0} + {1} = {2}', '{0} + {1} = {2}', S.toNumber(), pts / 10000, Fw.toNumber())), [], 5000);
   },
 };
 

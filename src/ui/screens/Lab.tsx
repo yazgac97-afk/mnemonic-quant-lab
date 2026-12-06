@@ -201,7 +201,7 @@ function OptionsTool() {
         ) : (
           <table className="t mt"><tbody><tr><td>price</td><td className="num">{b.c.price.toFixed(5)}</td><td className="num">{b.p.price.toFixed(5)}</td></tr><tr><td>delta</td><td className="num">{b.c.delta.toFixed(5)}</td><td className="num">{b.p.delta.toFixed(5)}</td></tr></tbody></table>
         )}
-        <p className="small faint mt">{t(L('Put–call parity residual', 'Alım–satım paritesi kalıntısı'))}: <span className="mono">{fin.parityResidual(c.price, p.price, S.v, K.v, r.v, q.v, T.v).toExponential(2)}</span> · {t(L('ATM straddle ≈ 0.8·S·σ·√T', 'ATM straddle ≈ 0,8·S·σ·√T'))} = {fin.atmStraddleApprox(S.v, sig.v, T.v).toFixed(3)} ({t(L('exact', 'kesin'))} {(c.price + p.price).toFixed(3)})</p>
+        <p className="small faint mt">{t(L('Put–call parity residual', 'Alım–satım paritesi kalıntısı'))}: <span className="mono">{fin.parityResidual(c.price, p.price, S.v, K.v, r.v, q.v, T.v).toExponential(2)}</span> · {t(L('ATM straddle ≈ 0.8·S·σ·√T', 'ATM straddle ≈ 0.8·S·σ·√T'))} = {fin.atmStraddleApprox(S.v, sig.v, T.v).toFixed(3)} ({t(L('exact', 'kesin'))} {(c.price + p.price).toFixed(3)})</p>
       </div>
       <div className="panel">
         <h3>{t(L('Implied vol & delta hedge', 'Zımni vol ve delta hedge'))}</h3>

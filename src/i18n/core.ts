@@ -15,7 +15,8 @@ export function tx(v: L | string, lang: Lang): string {
 /** Locale-aware number formatting. EN: 12,500.25  TR: 12.500,25 */
 export function fmtNum(x: number, lang: Lang, maxFrac = 6, minFrac = 0): string {
   if (!Number.isFinite(x)) return String(x);
-  return x.toLocaleString(lang === 'tr' ? 'tr-TR' : 'en-US', { maximumFractionDigits: maxFrac, minimumFractionDigits: minFrac });
+  void lang; // decimals always with a point (user preference)
+  return x.toLocaleString('en-US', { maximumFractionDigits: maxFrac, minimumFractionDigits: minFrac });
 }
 
 /** Bilingual template: Lf('Add {0} and {1}', '{0} ile {1} toplayın', 12, 3.5) — numbers are

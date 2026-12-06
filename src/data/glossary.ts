@@ -9,7 +9,7 @@ export interface GlossaryEntry {
 }
 
 export const GLOSSARY: GlossaryEntry[] = [
-  { term: 'Basis point (bp)', tr: 'Baz puan', cat: 'rates', def: L('One hundredth of a percent: 0.01% = 0.0001.', 'Yüzdenin yüzde biri: %0,01 = 0,0001.') },
+  { term: 'Basis point (bp)', tr: 'Baz puan', cat: 'rates', def: L('One hundredth of a percent: 0.01% = 0.0001.', 'Yüzdenin yüzde biri: %0.01 = 0.0001.') },
   { term: 'Percentage point (pp)', tr: 'Yüzde puan', cat: 'math', def: L('Arithmetic difference between two percentages (4% → 5% is +1 pp, a 25% relative rise).', 'İki yüzde arasındaki aritmetik fark (%4 → %5 = +1 puan, %25 göreli artış).') },
   { term: 'Basis', tr: 'Baz', cat: 'derivatives', def: L('Futures price minus spot price (F − S); sometimes quoted the other way — always state the sign convention.', 'Vadeli fiyat eksi spot fiyat (F − S); bazen ters kote edilir — işaret konvansiyonunu her zaman belirtin.') },
   { term: 'Carry', tr: 'Taşıma (carry)', cat: 'fx', def: L('Return from holding a position over time: income received minus funding cost.', 'Bir pozisyonu zaman içinde tutmanın getirisi: alınan gelir eksi fonlama maliyeti.') },

@@ -4,8 +4,8 @@ import { L, useLang, useT } from '../../i18n';
 
 export function Exhibit({ ex }: { ex: ExhibitData }) {
   const t = useT();
-  const lang = useLang();
-  const f = (x: number, d: number) => x.toLocaleString(lang === 'tr' ? 'tr-TR' : 'en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  useLang(); // re-render on language change
+  const f = (x: number, d: number) => x.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
   if (ex.kind === 'table') {
     return (
       <div className="exhibit" style={{ overflowX: 'auto' }}>
@@ -28,10 +28,10 @@ export function Exhibit({ ex }: { ex: ExhibitData }) {
                 const bd = b.bids[i], ak = b.asks[i];
                 return (
                   <tr key={i}>
-                    <td className="bid-qty" style={bd ? { ['--w' as string]: `${(bd[1] / max) * 100}%` } : undefined}>{bd ? bd[1].toLocaleString(lang === 'tr' ? 'tr-TR' : 'en-US') : ''}</td>
+                    <td className="bid-qty" style={bd ? { ['--w' as string]: `${(bd[1] / max) * 100}%` } : undefined}>{bd ? bd[1].toLocaleString('en-US') : ''}</td>
                     <td className="bid-px">{bd ? f(bd[0], b.decimals) : ''}</td>
                     <td className="ask-px">{ak ? f(ak[0], b.decimals) : ''}</td>
-                    <td className="ask-qty" style={ak ? { ['--w' as string]: `${(ak[1] / max) * 100}%` } : undefined}>{ak ? ak[1].toLocaleString(lang === 'tr' ? 'tr-TR' : 'en-US') : ''}</td>
+                    <td className="ask-qty" style={ak ? { ['--w' as string]: `${(ak[1] / max) * 100}%` } : undefined}>{ak ? ak[1].toLocaleString('en-US') : ''}</td>
                   </tr>
                 );
               })}</tbody>

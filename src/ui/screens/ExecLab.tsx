@@ -96,7 +96,7 @@ function BookTab() {
           <Fields>
             <Choice label={L('Side', 'Yön')} value={side} onChange={setSide} options={[{ v: 'buy', label: L('Buy', 'Al') }, { v: 'sell', label: L('Sell', 'Sat') }]} />
             <Choice label={L('Type', 'Tür')} value={type} onChange={setType} options={[{ v: 'limit', label: L('Limit', 'Limit') }, { v: 'market', label: L('Market', 'Piyasa') }]} />
-            {type === 'limit' && <NumField label={L('Price', 'Fiyat')} value={px} onChange={setPx} hint={L('tick 0.01', 'adım 0,01')} />}
+            {type === 'limit' && <NumField label={L('Price', 'Fiyat')} value={px} onChange={setPx} hint={L('tick 0.01', 'adım 0.01')} />}
             <NumField label={L('Quantity', 'Adet')} value={qty} onChange={setQty} min={1} />
           </Fields>
           <button className="btn primary" onClick={submit}>{t(L('Send', 'Gönder'))}</button>

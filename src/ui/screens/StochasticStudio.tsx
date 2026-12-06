@@ -79,7 +79,7 @@ function Paths() {
               ['q05 / q50 / q95', `${f.num(v.quantiles.q05, 2)} / ${f.num(v.quantiles.q50, 2)} / ${f.num(v.quantiles.q95, 2)}`],
             ]} />
             {model === 'gbm' && <p className="small muted">{t(Lf('Median {0} is below the mean {1}: under GBM the median is X₀e^((μ−σ²/2)T) = {2}.', 'Medyan {0} ortalama {1}’in altında: GBM’de medyan X₀e^((μ−σ²/2)T) = {2}.', f.num(v.quantiles.q50, 2), f.num(v.sample.mean, 2), f.num(x0 * Math.exp((mu - sigma * sigma / 2) * T), 2)))}</p>}
-            <p className="small faint">{t(L('“±” is a 95% Monte Carlo band (1.96 standard errors). A different seed gives a different sample.', '“±” %95 Monte Carlo bandıdır (1,96 standart hata). Farklı tohum farklı örneklem verir.'))}</p>
+            <p className="small faint">{t(L('“±” is a 95% Monte Carlo band (1.96 standard errors). A different seed gives a different sample.', '“±” %95 Monte Carlo bandıdır (1.96 standart hata). Farklı tohum farklı örneklem verir.'))}</p>
           </Section>
         </div>
       )}
@@ -107,7 +107,7 @@ function Ito() {
       {r.v ? (
         <Section title={L('Identity, theory, estimate', 'Özdeşlik, teori, tahmin')}>
           <table className="table small">
-            <thead><tr><th>{t(L('Identity', 'Özdeşlik'))}</th><th>{t(L('Theory', 'Teori'))}</th><th>{t(L('Estimate ± 1.96 SE', 'Tahmin ± 1,96 SH'))}</th><th>z</th></tr></thead>
+            <thead><tr><th>{t(L('Identity', 'Özdeşlik'))}</th><th>{t(L('Theory', 'Teori'))}</th><th>{t(L('Estimate ± 1.96 SE', 'Tahmin ± 1.96 SH'))}</th><th>z</th></tr></thead>
             <tbody>{r.v.map((x) => (
               <tr key={x.id}>
                 <td><div>{t(x.name)}</div><Tex tex={x.tex} /></td>
@@ -136,7 +136,7 @@ function Mc() {
           <NumField label="S" value={S} onChange={setS} min={0} />
           <NumField label="K" value={K} onChange={setK} min={0} />
           <NumField label="T" value={T} onChange={setT} unit="years" min={0} />
-          <NumField label="r" value={r} onChange={setR} hint={L('continuous, decimal (0.30 = 30%)', 'sürekli, ondalık (0,30 = %30)')} />
+          <NumField label="r" value={r} onChange={setR} hint={L('continuous, decimal (0.30 = 30%)', 'sürekli, ondalık (0.30 = %30)')} />
           <NumField label="σ" value={sigma} onChange={setSigma} min={0} hint={L('decimal', 'ondalık')} />
           <NumField label={L('Simulations', 'Simülasyon')} value={n} onChange={setN} min={10} max={500000} />
         </Fields>

@@ -45,7 +45,7 @@ export const FIRMS: Firm[] = [
         ],
         bands: [{ min: 49, label: L('Excellent', 'Mükemmel') }, { min: 41, label: L('Strong', 'Güçlü') }, { min: 26, label: L('Developing', 'Gelişiyor') }, { min: -999, label: L('Keep practising', 'Çalışmaya devam') }],
         goal: { score: 55, note: L('Tradermath states a score of at least 55 is needed.', 'Tradermath en az 55 puan gerektiğini belirtiyor.') } },
-      { ...base, id: 'flow-75in10', firm: 'flow', name: L('Flow Traders Math Test — classic 75 in 10', 'Flow Traders Math Test — klasik 75’te 10'), desc: L('Older reported format: 30 easy (e.g. 12 × 7), 30 harder (e.g. 88 × 0.0625), 15 estimates with options (e.g. 17455 × 0.13). +1 / −1.', 'Eski bildirilen format: 30 kolay (ör. 12 × 7), 30 zor (ör. 88 × 0,0625), seçenekli 15 tahmin (ör. 17455 × 0,13). +1 / −1.'), questions: 75, seconds: 600, answer: 'typed', right: 1, wrong: -1,
+      { ...base, id: 'flow-75in10', firm: 'flow', name: L('Flow Traders Math Test — classic 75 in 10', 'Flow Traders Math Test — klasik 75’te 10'), desc: L('Older reported format: 30 easy (e.g. 12 × 7), 30 harder (e.g. 88 × 0.0625), 15 estimates with options (e.g. 17455 × 0.13). +1 / −1.', 'Eski bildirilen format: 30 kolay (ör. 12 × 7), 30 zor (ör. 88 × 0.0625), seçenekli 15 tahmin (ör. 17455 × 0.13). +1 / −1.'), questions: 75, seconds: 600, answer: 'typed', right: 1, wrong: -1,
         sections: [
           { from: 0, to: 30, kinds: ['int-add', 'int-sub', 'int-mul', 'int-div'], diff: 'easy', answer: 'typed' },
           { from: 30, to: 60, kinds: ['dec-mul', 'dec-div', 'frac-of', 'pct-of', 'dec-add'], diff: 'hard', answer: 'typed' },

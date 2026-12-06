@@ -82,3 +82,23 @@ table.t td { padding: 8px 10px; }
 .recs ul { margin: 0; padding-left: 18px; line-height: 1.6; }
 .focus-chip { border: 1px dashed var(--line-2); border-radius: 8px; padding: 6px 10px; margin: 6px 0; color: var(--text-2); }
 .strategy-row { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 10px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+
+/* Compact phone layout: smaller type, tighter spacing (users found the phone UI too large). Text size can
+   still be raised in Settings → Text size. */
+@media (max-width: 860px) {
+  body { font-size: calc(14px * var(--fs)); line-height: 1.5; }
+  .content { padding: 12px 10px 84px; }
+  .panel { padding: 12px; }
+  .panel-head h2, .panel h2 { font-size: 1.1em; }
+  .panel h3 { font-size: 1em; }
+  .stat .v { font-size: 1.2em; }
+  .stage { min-height: 0; gap: 12px; padding: 10px 4px; }
+  .stage-screen { padding: 18px 12px; }
+  .stage-screen .prompt, .question-big { font-size: calc(1.7rem * var(--fs-q)); }
+  .stage-screen .prompt.text { font-size: calc(1rem * var(--fs-q)); }
+  .hud-bar { gap: 14px; }
+  .input.big { font-size: 1.3em; padding: 8px 12px; }
+  .topbar { padding: 8px 10px; }
+  .list-item { padding: 10px 12px; }
+  .tag { font-size: 0.78em; }
+}

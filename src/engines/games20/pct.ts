@@ -8,7 +8,7 @@ import type { Game20, LevelSpec, Q } from './types';
 const P = (en: string, tr: string, ...a: (number | string | L)[]) => Lf(en, tr, ...(a as (number | string)[]));
 const n = (x: number, d = 4) => ({ en: fmtNum(x, 'en', d), tr: fmtNum(x, 'tr', d) }) as unknown as string;
 const pct = { unit: 'pct' as const };
-const PCT2 = L('Answer in percent to 2 decimal places (e.g. 12.35 for 12.35%).', 'Cevabı 2 ondalıklı yüzde olarak verin (örn. %12,35 için 12,35).');
+const PCT2 = L('Answer in percent to 2 decimal places (e.g. 12.35 for 12.35%).', 'Cevabı 2 ondalıklı yüzde olarak verin (örn. %12.35 için 12.35).');
 /** exact when the percentage terminates within 4 dp, else ±0.005 percentage points */
 function pctAns(prompt: L, truthPct: Fraction, how: L[], title: L, ms: number, variant: string, alt: L[] = []): Q {
   const terminates = truthPct.terminates() && truthPct.toDecimalString(6).replace(/0+$/, '').split('.')[1]?.length <= 4;
@@ -59,7 +59,7 @@ const LV: { spec: LevelSpec; make: (r: Rng) => Q }[] = [
       if (r.bool()) return val(P('A rate goes from {0}% to {1}%. Change in percentage points?', 'Bir oran %{0}’dan %{1}’e gidiyor. Yüzde puan değişimi?', a, b), F(String(b)).sub(F(String(a))), [P('{0} − {1} = {2} pp', '{0} − {1} = {2} yp', b, a, b - a)], L('Points = difference', 'Puan = fark'), 6000, 'pp');
       return pctAns(P('A rate goes from {0}% to {1}%. Relative change?', 'Bir oran %{0}’dan %{1}’e gidiyor. Göreli değişim?', a, b), F(String(b)).sub(F(String(a))).div(F(String(a))).mul(F(100)), [P('({0} − {1})/{1}', '({0} − {1})/{1}', b, a)], L('Relative = difference ÷ start', 'Göreli = fark ÷ başlangıç'), 8000, 'relative');
     } },
-  { spec: { changes: [L('Basis points: apply bp moves to yields and bp of notional', 'Baz puan: getirilere bp hareketi ve nominalin bp’si'), L('1 bp = 0.01 percentage point', '1 bp = 0,01 yüzde puan')] },
+  { spec: { changes: [L('Basis points: apply bp moves to yields and bp of notional', 'Baz puan: getirilere bp hareketi ve nominalin bp’si'), L('1 bp = 0.01 percentage point', '1 bp = 0.01 yüzde puan')] },
     make: (r) => {
       if (r.bool()) { const y = r.int(150, 4500) / 100, bp = r.pick([-1, 1]) * r.int(3, 175); return val(P('A yield of {0}% moves by {1} bp. New yield in percent?', '%{0} getiri {1} bp hareket ediyor. Yeni getiri yüzde olarak?', y, bp > 0 ? `+${bp}` : bp), F(String(y)).add(F(bp).div(F(100))), [P('{0} bp = {1} pp', '{0} bp = {1} yp', bp, bp / 100), P('{0} + {1}', '{0} + {1}', y, bp / 100)], L('bp → percentage points', 'bp → yüzde puan'), 7000, 'bp-yield'); }
       const N = r.int(1, 50) * 1_000_000, bp = r.pick([0.5, 1.5, 2, 3.5, 7, 12, 25]); return val(P('{0} bp of a {1} TRY notional, in TRY?', '{1} TRY nominalin {0} bp’si, TRY olarak?', bp, N), F(N).mul(F(String(bp))).div(F(10000)), [P('1 bp = {0} ÷ 10 000 = {1}', '1 bp = {0} ÷ 10 000 = {1}', N, N / 1e4), P('× {0}', '× {0}', bp)], L('Notional ÷ 10 000', 'Nominal ÷ 10 000'), 7000, 'bp-notional');
@@ -116,7 +116,7 @@ export const PCT20: Game20 = {
     overview: L('Each question names the quantity and the answer format. Percent answers are typed as percent numbers.', 'Her soru büyüklüğü ve cevap biçimini belirtir. Yüzde cevaplar yüzde sayısı olarak yazılır.'),
     trains: [L('Choosing the right base for a percentage', 'Yüzde için doğru tabanı seçmek'), L('Multiplying factors instead of adding percentages', 'Yüzdeleri toplamak yerine çarpanları çarpmak'), L('Points versus percent; basis points', 'Puan ile yüzde; baz puan')],
     objective: L('Type the requested number in the stated format.', 'İstenen sayıyı belirtilen biçimde yazın.'),
-    rules: [L('“In percent”: type 12.5 for 12.5%. A typed % sign is accepted.', '“Yüzde olarak”: %12,5 için 12,5 yazın. % işareti kabul edilir.'), L('A decimal such as 0.125 is NOT read as 12.5% — it is marked as a convention error.', '0,125 gibi bir ondalık %12,5 olarak OKUNMAZ — konvansiyon hatası sayılır.'), L('When the exact value does not terminate, ±0.005 is accepted and the question says so.', 'Kesin değer sonlanmıyorsa ±0,005 kabul edilir ve soru bunu belirtir.')],
+    rules: [L('“In percent”: type 12.5 for 12.5%. A typed % sign is accepted.', '“Yüzde olarak”: %12.5 için 12.5 yazın. % işareti kabul edilir.'), L('A decimal such as 0.125 is NOT read as 12.5% — it is marked as a convention error.', '0.125 gibi bir ondalık %12.5 olarak OKUNMAZ — konvansiyon hatası sayılır.'), L('When the exact value does not terminate, ±0.005 is accepted and the question says so.', 'Kesin değer sonlanmıyorsa ±0.005 kabul edilir ve soru bunu belirtir.')],
     steps: [L('Identify the base (what is 100%).', 'Tabanı belirleyin (%100 nedir).'), L('Write the multipliers for each step.', 'Her adımın çarpanını yazın.'), L('Combine, subtract 1 if a change is asked, convert to the requested unit.', 'Birleştirin, değişim soruluyorsa 1 çıkarın, istenen birime çevirin.')],
     scoring: [L('One point per correct answer; per-level accuracy and median time are recorded.', 'Doğru cevap başına bir puan; seviye başına doğruluk ve medyan süre kaydedilir.')],
     mistakes: [L('Adding successive percentages.', 'Ardışık yüzdeleri toplamak.'), L('Using the end value as the base for a change.', 'Değişim için son değeri taban almak.'), L('Confusing percentage points with percent.', 'Yüzde puanı yüzdeyle karıştırmak.')],

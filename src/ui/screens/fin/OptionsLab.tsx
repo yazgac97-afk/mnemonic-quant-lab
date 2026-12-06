@@ -89,7 +89,7 @@ function Strategy() {
             <KV rows={[
               [t(L('Value (model)', 'Değer (model)')), f.num(res.v.greeks.value, 2)],
               ['Delta', f.num(res.v.greeks.delta, 2), t(L('underlying units (shares) equivalent', 'dayanak birimi (hisse) eşdeğeri'))],
-              ['Gamma', f.num(res.v.greeks.gamma, 4), t(L('change in delta per 1.00 move in the underlying', 'dayanakta 1,00 hareket başına delta değişimi'))],
+              ['Gamma', f.num(res.v.greeks.gamma, 4), t(L('change in delta per 1.00 move in the underlying', 'dayanakta 1.00 hareket başına delta değişimi'))],
               ['Vega', f.num(res.v.greeks.vegaPerPoint, 2), t(L('per +1 volatility point', '+1 volatilite puanı başına'))],
               ['Theta', f.num(res.v.greeks.thetaPerDay, 2), t(L('per calendar day', 'takvim günü başına'))],
               ['Rho', f.num(res.v.greeks.rhoPerPoint, 2), t(L('per +1 percentage point in r', 'r’de +1 yüzde puan başına'))],

@@ -38,7 +38,7 @@ export default function Calibration(_: ScreenProps) {
 
 function Intervals() {
   const t = useT();
-  const lang = useLang();
+  useLang();
   const rng = useMemo(() => new Rng(), []);
   const [round, setRound] = useState(0);
   const [q, setQ] = useState<IntervalQ>(() => intervalQuestion(rng));
@@ -48,7 +48,7 @@ function Intervals() {
   const [shown, setShown] = useState<Done | null>(null);
   const started = useRef(Date.now());
   const shownAt = useRef(activeNow());
-  const fmt = (x: number) => x.toLocaleString(lang === 'tr' ? 'tr-TR' : 'en-US', { maximumSignificantDigits: 6 });
+  const fmt = (x: number) => x.toLocaleString('en-US', { maximumSignificantDigits: 6 });
   const l = parseNum(lo), h = parseNum(hi);
   const valid = l != null && h != null && h >= l;
   const finished = done.length >= ROUND;
@@ -154,7 +154,7 @@ function Forecasts() {
           {b ? (
             <>
               <div className="mono" style={{ fontSize: '1.6em' }}>{b.score.toFixed(3)}</div>
-              <div className="small muted">{t(Lf('Brier score over {0} resolved forecasts (0 = perfect, 0.25 = always saying 50%).', '{0} sonuçlanmış tahmin üzerinden Brier skoru (0 = mükemmel, 0,25 = hep %50 demek).', b.n))}</div>
+              <div className="small muted">{t(Lf('Brier score over {0} resolved forecasts (0 = perfect, 0.25 = always saying 50%).', '{0} sonuçlanmış tahmin üzerinden Brier skoru (0 = mükemmel, 0.25 = hep %50 demek).', b.n))}</div>
             </>
           ) : <div className="empty">{t(L('No resolved forecasts yet — no score is shown until there is one.', 'Henüz sonuçlanmış tahmin yok — en az bir tane olana kadar skor gösterilmez.'))}</div>}
         </div>

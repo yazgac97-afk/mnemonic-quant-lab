@@ -24,5 +24,11 @@ public class MainActivity extends BridgeActivity {
             // never block start-up
         }
         super.onCreate(savedInstanceState);
+        // Keep the app's own type sizes: do not let the system font scale enlarge the whole web UI
+        // (text size is adjustable inside the app, Settings → Text size).
+        try {
+            if (getBridge() != null && getBridge().getWebView() != null) getBridge().getWebView().getSettings().setTextZoom(100);
+        } catch (Exception ignored) {
+        }
     }
 }
