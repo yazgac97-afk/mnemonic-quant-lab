@@ -167,3 +167,70 @@ The names have nothing to do with where the options trade; both are listed in th
 **Tip:** indexes are popular for neutral trades such as condors, because component moves partly cancel and keep index volatility lower than many single stocks.`,
   },
 ];
+
+OVERBY_BACK.push(
+  {
+    id: 'ob-history', title: 'A brief history of options',
+    md: `### Dutch tulip mania (1600s)
+- Tulips were an aristocratic status symbol, and prices soared as demand went international.
+- **Hedging:** wholesalers bought **calls** against a bad harvest; growers bought **puts** to protect their profits.
+- **Speculation:** as bulb prices rose, a public secondary market in those contracts grew, and some families staked their whole fortunes on it.
+- **The crash:** in **1638** the economy slipped into recession and tulip prices collapsed. Many sellers of puts could not or would not pay, and the market was completely unregulated, so the government could not make them.
+- **The legacy:** thousands lost everything, and options carried a bad reputation for almost three centuries.
+
+### The US over-the-counter era
+- The **NYSE opened in 1791**, and an informal options market soon followed. Contracts were traded **over the counter**, with broker-dealers matching buyers and sellers and every term (underlying, strike, expiry, price) negotiated separately.
+- **Late 1800s:** brokers placed **adverts** in financial journals, the ancestor of the option quote page. The **Put and Call Brokers and Dealers Association** later improved matching, but prices were still not standardised.
+- **Overby's 1895 sketch:** you phone a broker about "Acme Buggy Whips" at 21 3/8, which becomes the strike (most options started ATM). You agree an expiry about three weeks out and haggle the price from \\$1 against \\$2 down to 1 5/8. The broker finds a seller or takes the trade himself, and you sign.
+- **The problems:** there was **no liquidity** (to exit you waited, asked the broker to buy it back, or advertised again) and **counterparty risk**, with no easy way to make a seller pay up.
+
+### Listed options
+- **After the 1929 crash:** the **SEC** was created under the Securities Exchange Act of 1934.
+- **1935:** the SEC licensed the **CBOT** as a national securities exchange. The licence never expired, which helped, because the CBOT didn't use it for over three decades.
+- **1968:** weak commodity volume pushed the CBOT to build an open-outcry stock-option exchange modelled on futures trading. The **CBOE** was spun off, with **standardised** contract sizes, strikes and expiries and **central clearing**.
+- **1973:**
+  - Black and Scholes published *The Pricing of Options and Corporate Liabilities*. The formula, rooted in an equation from thermodynamics, became the market standard and later won a Nobel Prize.
+  - The **Options Clearing Corporation (OCC)** was formed to guarantee that obligations are met.
+  - The **CBOE opened on 26 April 1973**, in the CBOT's former smokers' lounge, during one of the worst bear markets on record and amid doubts that "grain traders in Chicago" could sell such a complicated product. Calls only, on 16 stocks; 911 contracts traded on day one. Within a month its daily volume beat the OTC market's, and it passed 20,000 contracts a day by June 1974.
+- **1975:** the Philadelphia and American stock exchanges opened option floors.
+- **1977:** 43 stocks, and **puts** on a few.
+- **1977–1980:** the SEC reviewed the whole options market and froze new listings. It added surveillance, customer-protection and compliance rules, then lifted the freeze, and the CBOE added 25 stocks.
+- **1983:** **index options** arrived: the CBOE 100 (later the S&P 100, **OEX**), then the **S&P 500 (SPX)** four months later. By the book's writing there were more than 50 index option products and over a billion contracts traded since.
+- **1990:** **LEAPS** (Long-term Equity AnticiPation Securities), with lives of up to three years. By the book's writing they were listed on more than 2,500 securities.
+- **Mid-1990s:** online trading put options in everyone's hands.
+
+### "Today" (as the book was written)
+- **Exchanges:** Boston Stock Exchange, CBOE, ISE, NASDAQ OMX PHLX, NASDAQ, NYSE Amex and NYSE Arca.
+- **Volume:** more than 11 million contracts a day on over 3,000 securities.
+- Overby jokes that the broker's own 2005 launch was the most important event in options history.`,
+  },
+  {
+    id: 'ob-margin', title: 'Appendix A: margin requirements (per contract, as stated in the book)',
+    md: `The book lists the **initial margin** for plays that need more than the cost of the trade. Maintenance margin can then rise or fall as the options move.
+- Requirements can change.
+- They are **per contract**, so multiply by the number of contracts.
+- Premiums received can usually be applied to the initial requirement.
+
+| Position | Initial margin (the greater of …) |
+|---|---|
+| Short call | 25% of the underlying − OTM amount + premium; **or** 10% of the underlying + premium |
+| Short put | 25% of the underlying − OTM amount + premium; **or** 10% of the **strike** + premium |
+| Cash-secured put | enough cash to buy the stock at the strike |
+| Short call / put spread | the strike width |
+| Short straddle / strangle | the larger of the short-call or short-put requirement, plus the premium from the other side |
+| Long combination | the short-put requirement |
+| Short combination | the short-call requirement |
+| Front spread (calls / puts) | the requirement for the **uncovered** short call / put |
+| Back spread (calls / puts) | the width of the embedded short spread |
+| Diagonal (calls / puts) | the strike width (if closed at front-month expiry) |
+| Iron butterfly / iron condor | the larger of the short call spread and short put spread requirements |
+| Skip-strike and inverse skip-strike butterflies | the width of the embedded short spread |
+| Double diagonal | the larger of the call-diagonal and put-diagonal requirements (if closed at front-month expiry) |
+
+**Worked example (the engine can generate these):**
+- Short a 55 call for 1.20 with the stock at 50, so the call is 5 OTM.
+- First test: $0.25 \\times 50 - 5 + 1.20 = 8.70$.
+- Second test: $0.10 \\times 50 + 1.20 = 6.20$.
+- The requirement is **8.70 per share**, or \\$870 per contract.`,
+  },
+);

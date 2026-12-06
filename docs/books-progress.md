@@ -18,4 +18,8 @@ E. Dittmar lessons + poker engine -> src/data/books/gambling/dittmar*.ts
 F. UI: Options module + Gambling module (lesson reader, exercise runner with solution / rationale / Ask AI)
 
 Status: (update as you go)
-- B Cohen: DONE all chapters + intro + tax (cohen*.ts, merged in cohen.ts; COHEN_CHAPTERS). Cohen glossary (Appendix B, line ~12740) not yet. Next: Overby (overby.txt).
+- A engine: DONE (src/engines/optstruct: catalog, analyze, questions; tests/optstruct.test.ts)
+- B Cohen: DONE all 8 chapters + intro + tax (src/data/books/options/cohen*.ts -> cohen.ts COHEN_NOTES, COHEN_CHAPTERS). Book example inputs in note.ex (bookInstance). Verified vs book numbers (/tmp/chk.ts).
+- B Overby: DONE 40 plays (overby1..6.ts -> overby.ts OVERBY_NOTES) + front lessons (overbyFront.ts OVERBY_FRONT) + back lessons (overbyBack.ts OVERBY_BACK: players, rolling, position delta, early exercise, mistakes, index options, history, margin).
+- TODO glossary: combined options glossary (Cohen App. B ~line 12740 cohen_ocr.txt; Overby App. B ~line 8380 overby.txt) - write own short definitions.
+- NEXT: F UI for options module (ship release), then C Passarelli, D Bollman, E Dittmar.
