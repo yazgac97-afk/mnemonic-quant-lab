@@ -59,6 +59,7 @@ export const SCREENS: Record<Route, Lazy> = {
   tmtests: lazy(() => import('./screens/TradingMath')),
   floor: lazy(() => import('./screens/Floor')),
   optlab: lazy(() => import('./screens/OptLab')),
+  gamble: lazy(() => import('./screens/Gamble')),
 };
 
 /** A navigation entry: a route, optionally with a sub-route (e.g. academy/major). */
@@ -95,6 +96,7 @@ export const NAV_ENTRIES: NavEntry[] = [
   e('methods', 'math', undefined, undefined, 'method shortcut technique trick yöntem kısayol'),
   e('advmath', 'math', undefined, undefined, 'calculus linear algebra bayes stochastic'),
   e('probgym', 'math', undefined, undefined, 'probability dice coins ruin waiting expectation olasılık'),
+  e('gamble', 'math', undefined, undefined, 'gambling casino roulette craps baccarat blackjack poker holdem omaha odds house advantage card counting martingale bollman dittmar kumar rulet zar bakara'),
   e('stoch', 'math', undefined, undefined, 'brownian ito gbm ou monte carlo paths stochastic'),
   e('calibration', 'intel', undefined, undefined, 'estimation fermi confidence interval forecast brier calibration'),
   e('vault', 'finance', undefined, undefined, 'formulas formula vault'),

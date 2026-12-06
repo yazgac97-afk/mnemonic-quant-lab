@@ -4,6 +4,7 @@
  * ./math, so the library is unlimited and always correct. Text is English (the books' language).
  */
 import { Rng } from '../../core/rng';
+import { DITTMAR_TABLES } from '../../data/books/gambling/dittmar';
 import {
   nCr, frac, pct, ways2d6, ROULETTE_BETS, evBet, pointWin, passWin, passRolls, trueOdds, passWithOddsHA,
   bacEV, baccarat, bankerDraws, dealerDist, pNatural, HILO, basicStrategy, pHit, oddsAgainst, type BJAction,
@@ -29,8 +30,8 @@ export type GTopic =
   | 'cr-point' | 'cr-pass' | 'cr-odds' | 'cr-place' | 'cr-prop' | 'cr-hard' | 'cr-field' | 'cr-rolls'
   | 'bac-total' | 'bac-draw' | 'bac-ha'
   | 'bj-natural' | 'bj-insurance' | 'bj-count' | 'bj-strategy' | 'bj-bust' | 'bj-65'
-  | 'pk-start' | 'pk-combos' | 'pk-flop' | 'pk-outs' | 'pk-turn' | 'pk-two' | 'pk-river' | 'pk-rule' | 'pk-potodds' | 'pk-ev' | 'pk-runner'
-  | 'om-start' | 'om-outs';
+  | 'pk-start' | 'pk-combos' | 'pk-flop' | 'pk-outs' | 'pk-turn' | 'pk-two' | 'pk-river' | 'pk-rule' | 'pk-potodds' | 'pk-ev' | 'pk-runner' | 'pk-convert' | 'pk-table'
+  | 'om-start' | 'om-outs' | 'om-table';
 
 export interface TopicDef { id: GTopic; en: string; tr: string; group: GGroup }
 export type GGroup = 'prob' | 'roulette' | 'craps' | 'baccarat' | 'blackjack' | 'holdem' | 'omaha';
@@ -61,8 +62,10 @@ export const TOPICS: TopicDef[] = [
   T('pk-turn', 'holdem', 'Hitting on the turn', 'Turn’de tutturma'), T('pk-two', 'holdem', 'Two cards to come', 'İki kart kala'),
   T('pk-river', 'holdem', 'Last card (river)', 'Son kart (river)'), T('pk-rule', 'holdem', 'Rule of 2 and 4 vs exact', '2 ve 4 kuralı ile kesin değer'),
   T('pk-potodds', 'holdem', 'Pot odds: call or fold', 'Pot oranı: call mı fold mu'), T('pk-ev', 'holdem', 'Expectation of a call', 'Call’un beklenen değeri'),
-  T('pk-runner', 'holdem', 'Runner-runner draws', 'Runner-runner'),
+  T('pk-runner', 'holdem', 'Runner-runner draws', 'Runner-runner'), T('pk-convert', 'holdem', 'Odds ⇄ probability', 'Oran ⇄ olasılık'),
+  T('pk-table', 'holdem', 'Dittmar’s Hold’em odds tables', 'Dittmar’ın Hold’em oran tabloları'),
   T('om-start', 'omaha', 'Omaha starting hands', 'Omaha başlangıç elleri'), T('om-outs', 'omaha', 'Omaha outs', 'Omaha out’ları'),
+  T('om-table', 'omaha', 'Dittmar’s Omaha odds tables', 'Dittmar’ın Omaha oran tabloları'),
 ];
 export const TOPIC_BY_ID = Object.fromEntries(TOPICS.map((x) => [x.id, x])) as Record<GTopic, TopicDef>;
 
@@ -167,8 +170,9 @@ const GENS: Record<GTopic, Gen> = {
       rationale: 'Probability = favourable / total when all hands are equally likely.' };
   },
   ev: (rng, lv) => {
-    const N = rng.pick([36, 37, 38, 20, 52, 13]), k = rng.int(1, Math.floor(N / 2)), fair = (N - k) / k;
-    const pays = Math.max(1, Math.floor(fair - rng.pick([0, 0.5, 1, 2]) * (lv >= 3 ? 1 : 0)) || 1);
+    const N = rng.pick([36, 37, 38, 20, 52, 13]), k = rng.int(1, Math.floor(N / 3)), fair = (N - k) / k;
+    let pays = Math.max(1, Math.floor(fair - 1e-9));
+    if (lv >= 4 && pays > 2 && rng.bool()) pays -= 1;
     const e = evBet(k, N, pays);
     return { prompt: `A bet wins with probability ${frac(k, N)} and pays **${pays} to 1**; otherwise the 1-unit stake is lost. What is the **house advantage** (in %)? (Negative EV for the player → positive HA.)`, answer: pctA(-e),
       solution: [`$E = ${pays}\\cdot ${frac(k, N)} - 1\\cdot ${frac(N - k, N)} = \\frac{${pays * k} - ${N - k}}{${N}} = ${f4(e)}$`, `HA $= -E = ${pct(-e)}$`],
@@ -377,10 +381,10 @@ const GENS: Record<GTopic, Gen> = {
     const up = rng.int(1, 10), a = basicStrategy(c1, c2, up);
     const pool: BJAction[] = ['Hit', 'Stand', 'Double', 'Split'];
     const isPair = c1 === c2;
-    return { prompt: `Multi-deck, dealer stands on soft 17, double after split allowed. You hold **${bjName(c1)}, ${bjName(c2)}** against a dealer **${bjName(up)}**. Basic-strategy play?`,
+    return { prompt: `Six decks, dealer stands on soft 17, double on any two cards, no double after split. You hold **${bjName(c1)}, ${bjName(c2)}** against a dealer **${bjName(up)}**. Basic-strategy play?`,
       answer: choice(rng, a, isPair ? pool : pool.filter((x) => x !== 'Split')),
       solution: [`Hand type: ${isPair ? `pair of ${bjName(c1)}s` : c1 === 1 || c2 === 1 ? `soft ${11 + (c1 === 1 ? c2 : c1)}` : `hard ${c1 + c2}`}; dealer ${bjName(up)}.`, `Table entry → **${a}**.`],
-      rationale: 'Basic strategy is the play with the highest expected value for each player hand vs each upcard, computed by exhaustive analysis. Dealer 2–6 are “bust cards” (stand more, double more); 7–A are strong (hit more).' };
+      rationale: 'Basic strategy (Bollman Table 5.2) is the highest-EV play for each hand vs each upcard. Two goals: get more money on the table (double, split) when the dealer is weak, and let a weak dealer (4–6 especially) take the bust risk on your stiff hands. Against 7–A, hit hard hands below 17. Always split aces and 8s; never split 4s, 5s or 10s.' };
   },
   'bj-bust': (rng) => {
     const up = rng.int(1, 10), d = dealerDist(up);
@@ -484,11 +488,26 @@ const GENS: Record<GTopic, Gen> = {
     const L: [string, number, string][] = [
       ['You flop a **backdoor flush draw** (three of a suit including your two). Probability turn and river are both your suit?', nCr(10, 2) / nCr(47, 2), '$\\binom{10}{2}/\\binom{47}{2}$'],
       ['You hold one card of a suit and the flop has two of it (three total). Probability of runner-runner flush?', nCr(10, 2) / nCr(47, 2), '$\\binom{10}{2}/\\binom{47}{2}$'],
+      ['You have an **open three-straight** (three connected ranks between 3 and K, e.g. 8-9-T) after the flop. Probability the turn and river complete a straight (no other help)?', 48 / nCr(47, 2), '3 rank pairs (e.g. 6-7, 7-J, J-Q) × 4 × 4 suits = 48 runouts; $48/\\binom{47}{2}$'],
     ];
     const [q, p, how] = rng.pick(L);
     return { prompt: q, answer: prob(p), solution: [`Turn-river pairs: $\\binom{47}{2} = 1081$.`, `${how} $= ${f4(p)}$ (≈ ${oddsAgainst(p).toFixed(0)} to 1)`],
       rationale: 'Runner-runner draws need two specific cards in a row — individually weak (≈4%), but they add a little equity to a hand that has other reasons to continue.' };
   },
+  'pk-convert': (rng) => {
+    if (rng.bool()) {
+      const a = rng.pick([1.5, 2, 3, 3.25, 4, 4.75, 4.9, 5.9, 7.5, 10.75, 12, 16, 22, 220]), p = 1 / (a + 1);
+      return { prompt: `Dittmar quotes odds as WILLNOTs : WILLs. The odds against an event are **${a} : 1**. What is its probability?`, answer: prob(p),
+        solution: [`${a} : 1 means ${a} WILLNOTs for every 1 WILL, so ${a + 1} in total.`, `$P = \\frac{1}{${a} + 1} = ${f4(p)}$`],
+        rationale: 'Odds and probability carry the same information. Odds against a:1 ↔ P = 1/(a+1); P ↔ odds (1−P)/P : 1.' };
+    }
+    const w = rng.int(1, 15), N = rng.pick([46, 47, 45, 44, 52]), o = (N - w) / w;
+    return { prompt: `${w} of ${N} unseen cards complete your hand. What are the **odds against** (x : 1)? Give x.`, answer: num(o, 0.02),
+      solution: [`WILLs ${w}, WILLNOTs ${N} − ${w} = ${N - w}.`, `Odds $= ${N - w} : ${w} = ${o.toFixed(2)} : 1$`],
+      rationale: 'Divide WILLNOTs by WILLs to reduce to “x to 1”. Compare it with the money odds (pot : call): call when the pot pays more than x to 1.' };
+  },
+  'pk-table': (rng) => tableQ(rng, 'holdem'),
+  'om-table': (rng) => tableQ(rng, 'omaha'),
   'om-start': (rng) => {
     const L: [string, number][] = [
       ['How many different 4-card Omaha starting hands are there?', nCr(52, 4)],
@@ -509,10 +528,27 @@ const GENS: Record<GTopic, Gen> = {
   },
 };
 
+function tableQ(rng: Rng, game: 'holdem' | 'omaha'): Omit<GQ, 'id' | 'topic' | 'level'> {
+  const rows = DITTMAR_TABLES.filter((r) => r.game === game);
+  const r = rng.pick(rows);
+  const pool = rows.filter((x) => x.odds !== r.odds).map((x) => x.odds);
+  const when: Record<string, string> = { 'starting hand': 'being dealt', flop: 'flopping', turn: 'making on the turn', 'turn + river': 'making by the river (two cards to come)', 'runner-runner': 'making runner-runner', river: 'making on the river' };
+  const what = r.target === 'dealt' ? `being dealt **${r.hand}**` : `**${r.hand}** ${when[r.round]} **${r.target}**`;
+  return { prompt: `${game === 'omaha' ? 'Omaha Hi-Lo' : 'Texas Hold’em'} — from Dittmar’s consolidated tables: what are the odds against ${what}?`, answer: choice(rng, r.odds, pool),
+    solution: [`Dittmar’s table (${r.round}): **${r.odds}** against.`, `As a probability: $\\approx ${f4(1 / (1 + Number(r.odds.split(':')[0].replace(/,/g, '').trim())))}$.`],
+    rationale: 'These are the reference numbers a player should know by heart; each is WILLNOTs : WILLs from a count of unseen cards (47 after the Hold’em flop, 46 on the turn; 45 / 44 in Omaha).' };
+}
+
+/** Wrap bare \\frac / \\binom that sit outside $…$ so Markdown renders them as math. */
+function texify(s: string): string {
+  const parts = s.split(/(?<!\\)\$/);
+  return parts.map((seg, i) => (i % 2 === 0 ? seg.replace(/\\(frac|binom)\{[^{}]*\}\{[^{}]*\}/g, (m) => `$${m}$`) : seg)).join('$');
+}
+
 export function genGQ(topic: GTopic, seed: number, level = 3): GQ {
   const rng = new Rng(seed);
   const q = GENS[topic](rng, level);
-  return { id: `${topic}-${seed}`, topic, level, ...q };
+  return { id: `${topic}-${seed}`, topic, level, ...q, prompt: texify(q.prompt), solution: q.solution.map(texify), rationale: texify(q.rationale) };
 }
 
 export function checkGQ(q: GQ, raw: string | number): boolean {
