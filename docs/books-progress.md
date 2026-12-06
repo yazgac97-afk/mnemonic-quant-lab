@@ -18,3 +18,4 @@ E. Dittmar lessons + poker engine -> src/data/books/gambling/dittmar*.ts
 F. UI: Options module + Gambling module (lesson reader, exercise runner with solution / rationale / Ask AI)
 
 Status: (update as you go)
+- B (Cohen notes): done 1.1–1.4, ch2 intro + 2.1–2.13, ch3 intro + 3.1–3.8, ch4 intro + 4.1–4.6 (files src/data/books/options/cohen*.ts). Next: 4.7 (line 6791 of cohen_ocr.txt) onward. Condenser: /tmp/cond2.py file a b (drops OCR greek charts & boilerplate repeated >12x).
