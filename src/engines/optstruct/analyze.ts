@@ -159,7 +159,11 @@ export function analyzeExpiry(inst: Instance): ExpiryAnalysis {
   const near0 = (x: number) => Math.abs(x) < 1e-9;
   for (let i = 0; i < points.length; i++) {
     const a = points[i];
-    if (near0(a.pnlV) && i > 0) { breakevens.push({ value: a.atV, expr: a.at }); continue; }
+    if (near0(a.pnlV) && i > 0) {
+      // a zero at a kink is a breakeven unless the P&L is flat zero on both sides (e.g. a box)
+      if (!(Math.abs(slopes[i - 1]) < 1e-12 && Math.abs(slopes[i]) < 1e-12)) breakevens.push({ value: a.atV, expr: a.at });
+      continue;
+    }
     const slope = slopes[i];
     if (Math.abs(slope) < 1e-12) continue;
     const right = i + 1 < points.length ? points[i + 1] : null;
