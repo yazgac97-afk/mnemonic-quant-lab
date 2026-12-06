@@ -24,3 +24,4 @@ Status: (update as you go)
 - TODO glossary: combined options glossary (Cohen App. B ~line 12740 cohen_ocr.txt; Overby App. B ~line 8380 overby.txt) - write own short definitions.
 - F (options UI): DONE src/ui/screens/OptLab.tsx + optlab/{Detail,Runner,charts}.tsx, AskAI component, route optlab (finance). Markdown: escaped \$ + nested lists.
 - NEXT: C Passarelli lessons (passarelli_ocr.txt), then D Bollman, E Dittmar + gambling UI (reuse Runner pattern + AskAI).
+- C Passarelli: ch1 (passarelli1.ts, PassChapter type + examples), ch2 (passarelli2.ts) DONE. Next ch3 at line 1043 of passarelli_ocr.txt (/tmp/pas.py a b condenser). Plan: passarelli.ts index -> PASS_CHAPTERS; add to OptLab Learn tab group "Passarelli — Trading Option Greeks"; extra question generators (trader parity with interest/dividend, delta-gamma estimates, theta/vega P&L) later.
