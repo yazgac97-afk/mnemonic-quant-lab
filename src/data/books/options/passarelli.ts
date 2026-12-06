@@ -8,6 +8,7 @@ import { PASS_6 } from './passarelli6';
 import { PASS_7 } from './passarelli7';
 import { PASS_8 } from './passarelli8';
 import { PASS_9 } from './passarelli9';
+import { PASS_10 } from './passarelli10';
 
 export type { PassChapter };
-export const PASS_CHAPTERS: PassChapter[] = [PASS_1, PASS_2, PASS_3, PASS_4, PASS_5, PASS_6, PASS_7, PASS_8, PASS_9];
+export const PASS_CHAPTERS: PassChapter[] = [PASS_1, PASS_2, PASS_3, PASS_4, PASS_5, PASS_6, PASS_7, PASS_8, PASS_9, PASS_10];
