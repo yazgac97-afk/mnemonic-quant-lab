@@ -283,3 +283,208 @@ The credit is $7.98 + 3.35 - 2 \\times 5.28 = 0.77$ and the max risk is 4.23, so
     ex: { S: 50, K: [45, 50, 55], prem: [7.98, 5.28, 3.35], note: 'ABCD at $50.00 on 17 May 2004; sell Aug 45 call 7.98, buy two Aug 50 calls at 5.28, sell Aug 55 call 3.35 (book max ROI 18.20%).', days: 95 },
   },
 };
+
+const SHORT_FLY_COMMON = `### Why Cohen calls these unpopular
+Short butterflies and condors are breakout trades, the opposite of the range-bound long versions.
+- They pay very little compared with straddles and strangles, while carrying only slightly less risk.
+- The reward is tightly capped and dwarfed by the loss if the stock stays put.
+- **Enter** on a pennant or consolidation pattern that may be about to break out.
+- **Time decay:** harmful while you wait, helpful once the trade is profitable. Use at least three months, trading time against the credit (or debit) and the profit potential. One expiry for all legs.
+- **Exiting:** unwind all the legs. Advanced traders may leg out partially to create other risk profiles.`;
+
+/** Cohen ch. 4 — volatility strategies, part 2 (4.7 – 4.11). */
+export const COHEN_4B: Record<string, CohenNote> = {
+  'short-put-butterfly': {
+    profile: 'Intermediate · Neutral · Long volatility · Risk capped · Reward capped · Capital gain',
+    md: `### Idea
+The put twin of the Short Call Butterfly and the opposite of the range-bound Long Put Butterfly.
+1. Sell a low-strike (OTM) put.
+2. Buy two ATM puts.
+3. Sell a high-strike (ITM) put.
+
+All puts, equally spaced strikes. It earns a **net credit** and profits on a big move either way. The **maximum loss** is with the stock at the middle strike.
+
+${SHORT_FLY_COMMON}
+
+### Context
+- **Outlook:** neutral; you expect large volatility.
+- **Net position:** credit.
+  - Max risk = width − credit.
+  - Max reward = credit, earned if the stock ends outside the outer strikes.
+- **Strikes:**
+  - Lower: below the stock.
+  - Middle: ATM, where you think the stock will *not* finish.
+  - Upper: the same distance above.
+
+### Risk profile
+- Max risk $= (B-A) - \\text{credit}$.
+- Max reward $= \\text{credit}$.
+- Breakevens: $A + \\text{credit}$ and $C - \\text{credit}$.
+
+### Pros and cons
+- **Pros:** no capital outlay; capped risk; a reasonable chance of profit on an explosive move.
+- **Cons:** wider strikes are needed for more profit; the loss far exceeds the gain.
+
+### The book's example
+The credit is $2.57 + 7.85 - 2 \\times 4.83 = 0.76$ and the max risk is 4.24, so the max ROI is about 17.92% if the stock ends below 45 or above 55.`,
+    ex: { S: 50, K: [45, 50, 55], prem: [2.57, 4.83, 7.85], note: 'ABCD at $50.00 on 17 May 2004; sell Aug 45 put 2.57, buy two Aug 50 puts at 4.83, sell Aug 55 put 7.85 (book max ROI 17.92%).', days: 95 },
+  },
+  'short-call-condor': {
+    profile: 'Advanced · Neutral · Long volatility · Risk capped · Reward capped · Capital gain',
+    md: `### Idea
+A short butterfly whose two bought middle options have **different strikes**. It is the opposite of the range-bound Long Call Condor.
+1. Sell a low-strike (ITM) call.
+2. Buy a lower-middle (ITM) call.
+3. Buy a higher-middle (OTM) call.
+4. Sell a high-strike (OTM) call.
+
+All calls, equally spaced strikes. The **maximum loss** is anywhere between the middle strikes.
+
+${SHORT_FLY_COMMON}
+
+### Context
+- **Net position:** credit.
+  - Max risk = width − credit.
+  - Max reward = credit, earned if the stock ends outside the outer strikes.
+- **Strikes:**
+  - Lowest: at least two strikes below the stock.
+  - Lower-middle: at least one strike below.
+  - Upper-middle: at least one strike above.
+  - Highest: at least two strikes above.
+
+### Risk profile
+- Max risk $= (B-A) - \\text{credit}$.
+- Max reward $= \\text{credit}$.
+- Breakevens: $A + \\text{credit}$ and $D - \\text{credit}$.
+
+### Pros and cons
+- **Pros:** no capital outlay; capped risk.
+- **Cons:** more profit needs wider middle strikes; the loss far exceeds the gain.
+
+### The book's example
+The credit is $10.16 + 3.02 - 7.05 - 4.70 = 1.43$ and the max risk is 3.57, so the max ROI is about 40.06% if the stock ends below 45 or above 60.`,
+    ex: { S: 52.87, K: [45, 50, 55, 60], prem: [10.16, 7.05, 4.7, 3.02], note: 'ABCD at $52.87 on 17 May 2004; sell Aug 45 call 10.16, buy Aug 50 call 7.05, buy Aug 55 call 4.70, sell Aug 60 call 3.02 (book max ROI 40.06%).', days: 95 },
+  },
+  'short-put-condor': {
+    profile: 'Advanced · Neutral · Long volatility · Risk capped · Reward capped · Capital gain',
+    md: `### Idea
+The put version of the Short Call Condor and the opposite of the Long Put Condor.
+1. Sell a low (OTM) put.
+2. Buy a lower-middle (OTM) put.
+3. Buy a higher-middle (ITM) put.
+4. Sell a high (ITM) put.
+
+All puts, equally spaced strikes. The maximum loss is between the middle strikes.
+
+${SHORT_FLY_COMMON}
+
+### Context
+- **Net position:** credit.
+  - Max risk = width − credit.
+  - Max reward = credit.
+- **Strikes:** at least two strikes below, one below, one above and two above the stock.
+
+### Risk profile
+- Max risk $= (B-A) - \\text{credit}$.
+- Max reward $= \\text{credit}$.
+- Breakevens: $A + \\text{credit}$ and $D - \\text{credit}$.
+
+### Pros and cons
+- **Pros:** no capital outlay; capped risk.
+- **Cons:** the profit needs wide strikes; the loss far exceeds the gain.
+
+### The book's example
+The book prints the trade but no summary table. The engine computes: credit $1.88 + 9.60 - 3.73 - 6.33 = 1.42$, max risk 3.58.`,
+    ex: { S: 52.87, K: [45, 50, 55, 60], prem: [1.88, 3.73, 6.33, 9.6], note: 'ABCD at $52.87 on 17 May 2004; sell Aug 45 put 1.88, buy Aug 50 put 3.73, buy Aug 55 put 6.33, sell Aug 60 put 9.60.', days: 95 },
+  },
+  'short-iron-butterfly': {
+    profile: 'Advanced · Neutral · Long volatility · Risk capped · Reward capped · Capital gain',
+    md: `### Idea
+The opposite of the range-bound Long Iron Butterfly: a **Bear Put Spread plus a Bull Call Spread** whose long legs share the middle strike.
+- It costs a **net debit**.
+- It profits on a big move either way, but the reward is small next to straddles and strangles while the risk is only slightly lower. Hence its unpopularity.
+
+### How to put it on
+1. Sell one lower (OTM) put.
+2. Buy one middle (ATM) put.
+3. Buy one middle (ATM) call.
+4. Sell one higher (OTM) call.
+
+Calls and puts; equally spaced strikes. It can be unwound in two-leg chunks. Enter on a pennant or consolidation pattern.
+
+### Context
+- **Outlook:** neutral; you expect rising volatility.
+- **Why:** a cheap, capped-yield trade that pays most if the stock ends outside the outer strikes.
+- **Net position:** debit.
+  - Max risk = debit.
+  - Max reward = width − debit.
+- **Time decay:** harmful until the trade is profitable. Use at least three months and exit before the final month.
+- **Strikes:**
+  - Lower: below the stock.
+  - Middle: ATM, where you think the stock will *not* be.
+  - Upper: the same distance above.
+
+### Risk profile
+- Max risk $= \\text{debit}$.
+- Max reward $= (B-A) - \\text{debit}$.
+- Breakevens: $B \\pm \\text{debit}$.
+
+### Pros and cons
+- **Pros:** profits from a volatile stock with little capital; capped risk; a reasonable chance of profit if the stock moves.
+- **Cons:** needs wider strikes for more profit; the loss far exceeds the gain; complicated for intermediate traders.
+
+### The book's example
+The debit is $3.73 + 7.03 - 1.88 - 4.67 = 4.21$ and the max reward is 0.79, so the max ROI is about 18.76% if the stock ends below 45 or above 55.`,
+    ex: { S: 52.87, K: [45, 50, 55], prem: [1.88, 3.73, 7.03, 4.67], note: 'ABCD at $52.87 on 17 May 2004; sell Aug 45 put 1.88, buy Aug 50 put 3.73, buy Aug 50 call 7.03, sell Aug 55 call 4.67 (book max ROI 18.76%).', days: 95 },
+  },
+  'short-iron-condor': {
+    profile: 'Advanced · Neutral · Long volatility · Risk capped · Reward capped · Capital gain',
+    md: `### Idea
+The opposite of the Long Iron Condor: a Bear Put Spread plus a **higher** Bull Call Spread. The long put strike sits below the long call strike, so the middle strikes are separated.
+- Net debit.
+- It profits on a big move either way, but the reward is small next to straddles and strangles.
+
+### How to put it on
+1. Sell one lower (OTM) put.
+2. Buy one middle (OTM) put.
+3. Buy one middle (OTM) call.
+4. Sell one higher (OTM) call.
+
+Equally spaced strikes. It can be unwound in two-leg chunks. Enter on a consolidation pattern.
+
+### Context
+- **Outlook:** neutral; you expect rising volatility.
+- **Net position:** debit.
+  - Max risk = debit.
+  - Max reward = width − debit.
+- **Time decay:** harmful until the trade is profitable. Use at least three months and exit before the final month.
+- **Strikes:** the puts below the stock, the calls above it.
+
+### Risk profile
+- Max risk $= \\text{debit}$.
+- Max reward $= (B-A) - \\text{debit}$.
+- Breakevens: $B - \\text{debit}$ and $C + \\text{debit}$.
+
+### Pros and cons
+- **Pros:** profits from a volatile stock with little capital; capped risk; a reasonable chance of profit if the stock moves.
+- **Cons:** more profit needs wider strikes; the loss far exceeds the gain; complicated for intermediate traders.
+
+### The book's example
+The debit is $3.73 + 4.70 - 1.88 - 3.02 = 3.53$ and the max reward is 1.47, so the max ROI is about 41.64% if the stock ends below 45 or above 60.`,
+    ex: { S: 52.87, K: [45, 50, 55, 60], prem: [1.88, 3.73, 4.7, 3.02], note: 'ABCD at $52.87 on 17 May 2004; sell Aug 45 put 1.88, buy Aug 50 put 3.73, buy Aug 55 call 4.70, sell Aug 60 call 3.02 (book max ROI 41.64%).', days: 95 },
+  },
+};
+
+/** Cohen ch. 5 introduction — sideways strategies. */
+export const COHEN_5_INTRO = `### What a sideways strategy is
+A trade that profits as long as the stock stays **range-bound**. You want a stock that will drift in a tight channel between clear support and resistance, not explode.
+- **Never put one on right before news** such as earnings. Let the news pass first; then the stock is more likely to drift.
+- **They are psychologically tough.** When the stock touches support or resistance, you don't know whether the level will hold.
+- **Beginners should avoid the uncapped-risk versions**: the short straddle, short strangle and short guts, which are the exact opposites of the chapter-4 trades. The chapter covers those first, then shows how adding bought wings creates better-balanced risk/reward.
+
+### The sideways staircase
+- Short straddle + a wider long strangle → **Long Iron Butterfly** (equivalently, bull put + bear call).
+- Short strangle + wider long options → **Long Iron Condor**.
+- Use calls only → **Long Call Butterfly** or **Condor**; use puts only → **Long Put Butterfly** or **Condor**.
+- Separate the middle strikes → a condor instead of a butterfly.
+- New strategies are built simply by adding or removing legs.`;
