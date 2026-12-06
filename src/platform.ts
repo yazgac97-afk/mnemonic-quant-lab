@@ -1,8 +1,26 @@
 /** Platform services: offline service worker, notifications, speech. Each degrades gracefully. */
 import type { Lang } from './i18n/core';
 
+/** true inside the Capacitor Android app */
+export function isNativeApp(): boolean {
+  const cap = (globalThis as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
+  return !!cap?.isNativePlatform?.();
+}
+
+/** Native app: remove any service worker and its caches left by older builds, then reload once. */
+async function cleanNativeServiceWorkers() {
+  try {
+    const regs = await navigator.serviceWorker.getRegistrations();
+    if (!regs.length) return;
+    await Promise.all(regs.map((r) => r.unregister()));
+    if ('caches' in globalThis) for (const k of await caches.keys()) await caches.delete(k);
+    if (!sessionStorage.getItem('mql-sw-cleaned')) { sessionStorage.setItem('mql-sw-cleaned', '1'); location.reload(); }
+  } catch { /* nothing to clean */ }
+}
+
 export function registerServiceWorker() {
   if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+  if (isNativeApp()) { void cleanNativeServiceWorkers(); return; }
   if (!/^https?:$/.test(location.protocol) || location.hostname.endsWith('claudeusercontent.com')) return;
   window.addEventListener('load', () => {
     navigator.serviceWorker
@@ -15,7 +33,7 @@ export function registerServiceWorker() {
 
 /** Subscribe to "a new release has been downloaded" notices from the service worker. */
 export function onAppUpdate(cb: () => void): () => void {
-  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return () => {};
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator) || isNativeApp()) return () => {};
   const h = (e: MessageEvent) => { if (e.data?.type === 'mql-update-available') cb(); };
   navigator.serviceWorker.addEventListener('message', h);
   navigator.serviceWorker.startMessages();
