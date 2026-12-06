@@ -24,4 +24,4 @@ Status: (update as you go)
 - TODO glossary: combined options glossary (Cohen App. B ~line 12740 cohen_ocr.txt; Overby App. B ~line 8380 overby.txt) - write own short definitions.
 - F (options UI): DONE src/ui/screens/OptLab.tsx + optlab/{Detail,Runner,charts}.tsx, AskAI component, route optlab (finance). Markdown: escaped \$ + nested lists.
 - NEXT: C Passarelli lessons (passarelli_ocr.txt), then D Bollman, E Dittmar + gambling UI (reuse Runner pattern + AskAI).
-- C Passarelli: ch1-4 DONE (passarelli1..4.ts). Next ch5 at line 1812 (/tmp/pas.py a b).
+- C Passarelli: ch1-5 DONE (passarelli1..5.ts). Next ch6 at line 2119 (/tmp/pas.py a b).
