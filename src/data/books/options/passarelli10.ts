@@ -54,7 +54,7 @@ export const PASS_10: PassChapter = {
   - About a year later the DJX was roughly 50% lower. Unexpected volatility happens.
 - **About one standard deviation:** treat IV as an annualised σ (10% IV on \\$100 gives a ±1σ range of 90–110 over a year, about 68%). De-annualise to expiry:
 
-$$\\sigma_{\\$} \\approx \\frac{IV}{\\sqrt{256}} \\times \\sqrt{\\text{trading days to expiry}} \\times S$$
+$$\\sigma_{\\text{price}} \\approx \\frac{IV}{\\sqrt{256}} \\times \\sqrt{\\text{trading days to expiry}} \\times S$$
 
   - **SPX 1241, IV 23.2%, 50 calendar days = 35 trading days:** $\\frac{0.232}{16}\\sqrt{35} \\times 1241 \\approx 106.45$.
   - The ±1σ range is **1134.55–1347.45** (≈ 68%), so sell the **1135 puts and the 1350 calls** for about a two-thirds chance.
