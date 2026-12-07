@@ -226,3 +226,10 @@ table.t tr.click:hover td { background: var(--tv-hover); }
 .gl-note { color: var(--amber); }
 @media (max-width: 860px) { .search-trigger { background: transparent; } .search-trigger:hover { background: var(--tv-hover); } }
 .lab-banner-stats { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+
+/* home entry card */
+.bx-home { display: flex; align-items: center; gap: 14px; padding: 14px 16px; text-align: left; width: 100%; cursor: pointer; border: 1px solid var(--accent-primary); background: color-mix(in srgb, var(--accent-primary) 10%, var(--background-surface)); border-radius: var(--r-sm, 4px); color: var(--foreground-primary); }
+.bx-home:hover { background: color-mix(in srgb, var(--accent-primary) 18%, var(--background-surface)); }
+.bx-home .bx-home-t { font-weight: 700; font-size: 15px; }
+.bx-home .bx-home-s { font-size: 13px; color: var(--foreground-secondary); }
+.bx-home .bx-home-cta { margin-left: auto; background: var(--accent-primary); color: #fff; padding: 8px 12px; border-radius: 4px; font-weight: 600; font-size: 14px; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; }

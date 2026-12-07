@@ -60,6 +60,7 @@ export const SCREENS: Record<Route, Lazy> = {
   floor: lazy(() => import('./screens/Floor')),
   optlab: lazy(() => import('./screens/OptLab')),
   gamble: lazy(() => import('./screens/Gamble')),
+  basics: lazy(() => import('./screens/Basics')),
 };
 
 /** A navigation entry: a route, optionally with a sub-route (e.g. academy/major). */
@@ -84,6 +85,7 @@ const e = (route: Route, ws: WorkspaceId, sub?: string, label?: L, keywords?: st
 /** Order inside each workspace = sidebar order. Every v0.2 module is present. */
 export const NAV_ENTRIES: NavEntry[] = [
   e('dashboard', 'today', undefined, L('Command Center', 'Komuta Merkezi'), 'dashboard panel home today plan'),
+  e('basics', 'today', undefined, undefined, 'probability basics beginner course start from scratch olasılık sıfırdan başlangıç kurs ders'),
   e('srs', 'today', 'review', L('Due Reviews', 'Vadesi Gelen Tekrarlar'), 'flashcards fsrs due'),
   e('academy', 'memory', undefined, undefined, 'lessons loci major pao'),
   e('memory', 'memory', undefined, undefined, 'games digit span names faces cards order book'),

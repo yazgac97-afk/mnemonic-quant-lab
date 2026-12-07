@@ -6,7 +6,7 @@ import { L } from '../i18n/core';
 
 export type ModuleId = 'dashboard' | 'academy' | 'memory' | 'math' | 'advmath' | 'vault' | 'arena' | 'lab' | 'coach' | 'srs' | 'analytics' | 'settings'
   | 'annual' | 'fxcarry' | 'futures' | 'indexlab' | 'options' | 'vol' | 'fixed' | 'risk'
-  | 'mistakes' | 'probgym' | 'methods' | 'calibration' | 'stoch' | 'execlab' | 'games' | 'performance' | 'strategies' | 'tmtests' | 'floor' | 'optlab' | 'gamble';
+  | 'mistakes' | 'probgym' | 'methods' | 'calibration' | 'stoch' | 'execlab' | 'games' | 'performance' | 'strategies' | 'tmtests' | 'floor' | 'optlab' | 'gamble' | 'basics';
 
 export interface ModuleIdentity {
   icon: LucideIcon;
@@ -35,6 +35,7 @@ export const MODULES: Record<ModuleId, ModuleIdentity> = {
   options: { icon: Spline, accent: '#f28fa6', label: L('Options & Greeks', 'Opsiyonlar ve Greekler'), short: L('Options', 'Opsiyon'), tagline: L('Strategies, pricing models with stated assumptions, hedging', 'Stratejiler, varsayımları açık fiyatlama modelleri, hedge') },
   vol: { icon: Waves, accent: '#6fc3e8', label: L('Volatility Lab', 'Volatilite Lab'), short: L('Vol', 'Vol'), tagline: L('Historical, EWMA, term structure, forward variance, skew', 'Tarihsel, EWMA, vade yapısı, forward varyans, çarpıklık') },
   fixed: { icon: Landmark, accent: '#d8c27a', label: L('Fixed Income', 'Sabit Getiri'), short: L('Bonds', 'Tahvil'), tagline: L('Dated cash flows, clean/dirty, duration, curves and swaps', 'Tarihli nakit akışları, temiz/kirli, durasyon, eğriler ve swaplar') },
+  basics: { icon: GraduationCap, accent: '#2962ff', label: L('Probability from scratch', 'Sıfırdan Olasılık'), short: L('Basics', 'Temel'), tagline: L('A step-by-step beginner course: one idea per screen, one easy question after each', 'Adım adım başlangıç kursu: her ekranda tek fikir, her fikirden sonra tek kolay soru') },
   probgym: { icon: Dices, accent: '#7fd38a', label: L('Probability Gym', 'Olasılık Spor Salonu'), short: L('Probability', 'Olasılık'), tagline: L('Exact-answer probability: waiting times, ruin, conditioning, order statistics', 'Kesin cevaplı olasılık: bekleme süreleri, iflas, koşullama, sıra istatistikleri') },
   methods: { icon: BookOpenCheck, accent: '#9fb7ff', label: L('Mental Method Academy', 'Zihinsel Yöntem Akademisi'), short: L('Methods', 'Yöntemler'), tagline: L('Every drill’s fastest method, alternatives and a worked example', 'Her alıştırmanın en hızlı yöntemi, alternatifleri ve çözümlü örneği') },
   calibration: { icon: Gauge, accent: '#e7c26b', label: L('Estimation & Calibration', 'Tahmin ve Kalibrasyon'), short: L('Calibration', 'Kalibrasyon'), tagline: L('90% intervals on computable quantities, and a forecast log scored only when resolved', 'Hesaplanabilir büyüklüklerde %90 aralıklar ve yalnızca sonuçlandığında puanlanan tahmin günlüğü') },

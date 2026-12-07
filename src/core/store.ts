@@ -202,6 +202,8 @@ export interface AppState {
   majorAlt: Record<string, string[]>;
   records: Record<string, number>; // personal bests, key → value
   aiLog: { t: number; role: 'user' | 'assistant'; text: string; mode: string }[];
+  /** "Probability from scratch" course progress per lesson */
+  course?: Record<string, { step: number; done?: boolean; right: number; asked: number; t?: number }>;
 }
 
 /**

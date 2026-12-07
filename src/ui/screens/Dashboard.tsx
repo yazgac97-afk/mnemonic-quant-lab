@@ -11,7 +11,8 @@ import { Radar } from '../components/visual';
 import { TRANSFER_NOTE } from '../../data/lessons';
 import { MODULES } from '../modules';
 import { GAMES } from './MemoryGym';
-import { Flame, Clock, ChevronRight, Play, SlidersHorizontal, NotebookPen, Repeat2, Eye, EyeOff } from 'lucide-react';
+import { Flame, Clock, ChevronRight, Play, SlidersHorizontal, NotebookPen, Repeat2, Eye, EyeOff, GraduationCap } from 'lucide-react';
+import { COURSE } from '../../data/course/probability';
 import type { Route, ScreenProps } from '../App';
 
 const BLOCKS: Record<string, { label: L; route: Route; modules: string[] }> = {
@@ -30,6 +31,7 @@ export default function Dashboard({ go }: ScreenProps) {
   const plan = useAppState((s) => s.settings.dailyPlan);
   const cards = useAppState((s) => s.cards);
   const skills = useAppState((s) => s.skills);
+  const course = useAppState((s) => s.course);
   const lessonsDone = useAppState((s) => s.lessonsDone);
   const settings = useAppState((s) => s.settings);
   const mistakes = useAppState((s) => s.mistakes);
@@ -131,6 +133,22 @@ export default function Dashboard({ go }: ScreenProps) {
           <button onClick={() => go('mistakes')}><span className="k">{t(L('Open mistakes', 'Açık hata'))}</span><span className="v mono">{openMistakes}</span></button>
         </div>
       </header>
+
+      {(() => {
+        const i = COURSE.findIndex((l) => !course?.[l.id]?.done);
+        if (i < 0) return null;
+        const started = !!course?.[COURSE[i].id]?.step || i > 0;
+        return (
+          <button className="bx-home" onClick={() => go('basics')}>
+            <GraduationCap size={26} color="var(--accent-primary)" />
+            <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+              <span className="bx-home-t">{t(L('Probability from scratch', 'Sıfırdan Olasılık'))} · {i + 1}/{COURSE.length}</span>
+              <span className="bx-home-s">{t(COURSE[i].title)}</span>
+            </span>
+            <span className="bx-home-cta">{started ? t(L('Continue', 'Devam et')) : t(L('Start', 'Başla'))}<ChevronRight size={16} /></span>
+          </button>
+        );
+      })()}
 
       {editing && <div className="panel tight small muted">{t(L('Choose which widgets the Command Center shows. Hidden widgets keep their data; nothing is deleted.', 'Komuta Merkezi’nin hangi bileşenleri göstereceğini seçin. Gizlenen bileşenlerin verisi korunur; hiçbir şey silinmez.'))}</div>}
 
