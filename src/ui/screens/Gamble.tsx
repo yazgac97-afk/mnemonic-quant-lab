@@ -12,12 +12,14 @@ import { useAppState } from '../../core/store';
 import type { ScreenProps } from '../routes';
 import { BOLLMAN, type GLesson } from '../../data/books/gambling/bollman';
 import { DITTMAR, DITTMAR_TABLES } from '../../data/books/gambling/dittmar';
+import { BOLLMAN_VAR } from '../../data/books/gambling/bollmanVar';
 import { TOPICS, TOPIC_BY_ID, GROUP_NAME, genGQ, checkGQ, gAnswerText, type GTopic, type GGroup, type GQ } from '../../engines/gamble/questions';
 import { baccarat, bacEV, dealerDist, pHit, oddsAgainst, ways2d6, passWin, passWithOddsHA, pNatural } from '../../engines/gamble/math';
 import { Runner } from './optlab/Runner';
 
 type Tab = 'learn' | 'practice' | 'test' | 'tools';
-const LESSONS: GLesson[] = [...BOLLMAN, ...DITTMAR];
+/** Bollman's chapter overviews, each followed by its section-by-section variation lessons, then Dittmar. */
+const LESSONS: GLesson[] = [...BOLLMAN.flatMap((l) => [l, ...BOLLMAN_VAR.filter((v) => v.after === l.id)]), ...DITTMAR];
 const GROUPS: GGroup[] = ['prob', 'roulette', 'craps', 'baccarat', 'blackjack', 'holdem', 'omaha'];
 const ALL = TOPICS.map((x) => x.id);
 const pc = (x: number, d = 2) => `${(100 * x).toFixed(d)}%`;

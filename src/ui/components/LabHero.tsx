@@ -24,9 +24,11 @@ export function LabHero({ id, sub, stats, about, accuracy, theme = 'chart' }: {
           <h1>{t(m.label)}</h1>
           <div className="sub">{sub}</div>
         </div>
-        <Ring value={accuracy ?? 0} size={58} stroke={5} color={m.accent}><span className="mono" style={{ fontSize: 13, fontWeight: 700 }}>{accuracy == null ? '—' : `${Math.round(accuracy * 100)}%`}</span></Ring>
       </div>
-      <div className="lab-banner-stats">{stats.map((s, i) => <div key={i}><b className="mono">{s.v}</b><span>{s.k}</span></div>)}</div>
+      <div className="lab-banner-stats">
+        <div><b className="mono" style={{ color: accuracy == null ? undefined : accuracy >= 0.7 ? 'var(--green)' : accuracy < 0.5 ? 'var(--red)' : undefined }}>{accuracy == null ? '—' : `${Math.round(accuracy * 100)}%`}</b><span>{t(L('Accuracy', 'Doğruluk'))}</span></div>
+        {stats.map((s, i) => <div key={i}><b className="mono">{s.v}</b><span>{s.k}</span></div>)}
+      </div>
       {about && <details className="about"><summary>{t(L('About the sources', 'Kaynaklar hakkında'))}</summary>{about}</details>}
     </div>
   );

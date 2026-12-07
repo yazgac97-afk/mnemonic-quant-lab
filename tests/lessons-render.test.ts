@@ -6,6 +6,8 @@ import { act, createElement } from 'react';
 import { Markdown } from '../src/ui/components/Markdown';
 import { BOLLMAN } from '../src/data/books/gambling/bollman';
 import { DITTMAR } from '../src/data/books/gambling/dittmar';
+import { BOLLMAN_VAR } from '../src/data/books/gambling/bollmanVar';
+import { TOPIC_BY_ID } from '../src/engines/gamble/questions';
 import { PASS_CHAPTERS } from '../src/data/books/options/passarelli';
 import { COHEN_CHAPTERS, COHEN_NOTES } from '../src/data/books/options/cohen';
 import { OVERBY_BACK, OVERBY_FRONT, OVERBY_NOTES } from '../src/data/books/options/overby';
@@ -13,7 +15,7 @@ import { OVERBY_BACK, OVERBY_FRONT, OVERBY_NOTES } from '../src/data/books/optio
 it('all book lessons render without stalling', async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const texts = [
-    ...BOLLMAN.map((l) => l.md), ...DITTMAR.map((l) => l.md), ...PASS_CHAPTERS.map((l) => l.md),
+    ...BOLLMAN.map((l) => l.md), ...BOLLMAN_VAR.map((l) => l.md), ...DITTMAR.map((l) => l.md), ...PASS_CHAPTERS.map((l) => l.md),
     ...COHEN_CHAPTERS.map((c) => c.intro).filter(Boolean), ...OVERBY_FRONT.map((x) => x.md), ...OVERBY_BACK.map((x) => x.md),
     ...Object.values(COHEN_NOTES).map((n) => n.md), ...Object.values(OVERBY_NOTES).map((n) => n.md),
   ] as string[];
@@ -41,3 +43,8 @@ it('new question types render without KaTeX errors', async () => {
     expect(el.querySelectorAll('.katex-error').length, md.slice(0, 80)).toBe(0);
   }
 }, 120000);
+
+it('every lesson practice link points to a real drill topic', () => {
+  const bad = [...BOLLMAN, ...BOLLMAN_VAR, ...DITTMAR].flatMap((l) => (l.practice ?? []).filter((p) => !TOPIC_BY_ID[p as never]).map((p) => `${l.id}:${p}`));
+  expect(bad).toEqual([]);
+});
