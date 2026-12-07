@@ -1,0 +1,190 @@
+/**
+ * Every worked "Total Possibilities − WILLs = WILLNOTs" calculation in Dittmar, *Practical Poker Math*,
+ * chapter 3 (Texas Hold'em) and chapter 5 (Omaha Hi-Lo), one row each, as drill data.
+ * Labels are ours; the counts are the book's. Where an exact count differs from the book's method,
+ * `note` says so (checked by brute-force enumeration — see tests/dittmar-worked.test.ts).
+ */
+export type WStage = 'starting' | 'flop' | 'turn' | 'two' | 'rr' | 'river';
+export interface WorkedRow {
+  game: 'holdem' | 'omaha';
+  stage: WStage;
+  hand: string; // what you hold
+  target: string; // what you want
+  total: number; // Total Possibilities
+  wills: number; // WILLs
+  book: string; // odds printed in the book, WILLNOTs : WILLs
+  how: string; // how the WILLs are counted (our words)
+  note?: string;
+}
+
+const H = (stage: WStage, hand: string, target: string, total: number, wills: number, book: string, how: string, note?: string): WorkedRow => ({ game: 'holdem', stage, hand, target, total, wills, book, how, note });
+const O = (stage: WStage, hand: string, target: string, total: number, wills: number, book: string, how: string, note?: string): WorkedRow => ({ game: 'omaha', stage, hand, target, total, wills, book, how, note });
+
+export const STAGE_TEXT: Record<WStage, string> = {
+  starting: 'being dealt it',
+  flop: 'on the flop',
+  turn: 'on the turn (one card)',
+  two: 'by the river, with two cards to come',
+  rr: 'runner-runner (needs both turn and river)',
+  river: 'on the river (one card)',
+};
+
+export const DITTMAR_WORKED: WorkedRow[] = [
+  // ---------------- Chapter 3 — Texas Hold'em: starting hands (1,326 two-card hands)
+  H('starting', 'any two cards', 'a specific pair, e.g. AA', 1326, 6, '220 : 1', '$\\binom42 = 6$ ways to pair one rank'),
+  H('starting', 'any two cards', 'any pocket pair', 1326, 78, '16 : 1', '13 ranks × $\\binom42$ = 78'),
+  H('starting', 'any two cards', 'JJ or better', 1326, 24, '54.25 : 1', '4 ranks × 6 = 24'),
+  H('starting', 'any two cards', 'a pair from 22 to TT', 1326, 54, '23.6 : 1', '9 ranks × 6 = 54'),
+  H('starting', 'any two cards', 'suited connectors 45 to TJ', 1326, 28, '46.4 : 1', '7 connected rank pairs × 4 suits = 28'),
+  H('starting', 'any two cards', 'a suited ace (Axs)', 1326, 48, '26.6 : 1', '12 kickers × 4 suits = 48'),
+  H('starting', 'one card already dealt', 'a second card of the same suit', 51, 12, '3.25 : 1', '12 cards of that suit remain among 51'),
+  H('starting', 'any two cards', 'any two suited cards', 1326, 312, '3.25 : 1', '$4\\binom{13}{2} = 312$'),
+  H('starting', 'any two cards', 'any AK', 1326, 16, '81.9 : 1', '4 aces × 4 kings = 16'),
+  H('starting', 'any two cards', 'AK suited', 1326, 4, '330.5 : 1', 'one AK per suit = 4'),
+  H('starting', 'any two cards', 'two unpaired big cards (J or higher)', 1326, 96, '12.8 : 1', '$\\frac{16 \\cdot 12}{2} = 96$ (16 big cards; the second must not pair the first)'),
+  H('starting', 'any two cards', 'an ace with a non-ace', 1326, 192, '5.9 : 1', '4 aces × 48 non-aces = 192', 'AA is not included; "any ace" including AA is 198 hands (5.7 : 1).'),
+  H('starting', 'any two cards', 'rags (none of the 250 listed non-rag hands)', 1326, 1076, '0.23 : 1', '1,326 − 250 non-rag hands = 1,076', 'Here the WILLs are the rags, so the odds are odds *for* rags: 250 : 1,076.'),
+  // ---------------- Hold'em: before the flop (19,600 three-card flops)
+  H('flop', 'a pocket pair', 'a set only', 19600, 2112, '8.28 : 1', '2 cards of your rank × $\\left[\\binom{48}{2} - 72\\right]$ non-paired others = 2,112'),
+  H('flop', 'a pocket pair', 'a set or a full house', 19600, 2304, '7.5 : 1', 'set only 2,112 + full houses 192'),
+  H('flop', 'a pocket pair', 'a full house', 19600, 192, '101.1 : 1', 'set + board pair: 2 × 72 = 144; board trips: 12 × 4 = 48'),
+  H('flop', 'a pocket pair', 'quads', 19600, 48, '407.3 : 1', 'both remaining cards of your rank + any of 48 others'),
+  H('flop', 'a pocket pair', 'a set or better', 19600, 2352, '7.3 : 1', '2,112 + 192 + 48'),
+  H('flop', 'a pocket pair', 'two pair (a pair on board)', 19600, 3168, '5.19 : 1', '12 ranks × 6 pairs × 44 third cards = 3,168'),
+  H('flop', 'two suited cards', 'a flush draw (exactly two of your suit)', 19600, 2145, '8.14 : 1', '$\\binom{11}{2} \\cdot 39 = 2{,}145$'),
+  H('flop', 'two suited cards', 'a flush', 19600, 165, '117.8 : 1', '$\\binom{11}{3} = 165$'),
+  H('flop', 'suited connectors (e.g. 7♥8♥)', 'an open-ended straight draw', 19600, 1920, '9.2 : 1', '3 rank pairs × 16 suit combos × 40 blanks = 1,920'),
+  H('flop', 'suited connectors', 'a straight', 19600, 256, '75.56 : 1', '4 rank triples × $4^3$ = 256'),
+  H('flop', 'suited connectors', 'an open-ended straight flush draw', 19600, 138, '141 : 1', '3 two-card draws × 46 third cards = 138'),
+  H('flop', 'suited connectors', 'a straight flush', 19600, 4, '4,899 : 1', '4 suited rank triples'),
+  H('flop', 'two suited royal cards', 'a royal flush draw', 19600, 141, '138 : 1', '3 two-card draws × 47 third cards = 141'),
+  H('flop', 'two suited royal cards', 'a royal flush', 19600, 1, '19,599 : 1', 'exactly one flop completes it'),
+  H('flop', 'AJ (two unpaired cards)', 'a pair of aces', 19600, 3243, '5 : 1', '3 aces × $\\binom{47}{2}$ = 3,243', 'This counts flops with exactly one ace; "at least one ace" adds 141 two-ace flops and 1 three-ace flop: 3,385 (4.79 : 1).'),
+  H('flop', 'two unpaired cards', 'a pair to either hole card', 19600, 5676, '2.45 : 1', '6 matching cards, counted as in the book'),
+  H('flop', 'two unpaired cards', 'pairs to both hole cards', 19600, 396, '48.49 : 1', '3 × 3 × 44 = 396'),
+  H('flop', 'two unpaired cards', 'a set to either hole card', 19600, 264, '73.24 : 1', '2 ranks × $\\binom32$ × 44 = 264'),
+  // ---------------- Hold'em: the turn (47 unseen)
+  H('turn', 'a pair', 'a set', 47, 2, '22.5 : 1', '2 outs'),
+  H('turn', 'a four-flush', 'a flush', 47, 9, '4.22 : 1', '9 outs'),
+  H('turn', 'an open-ended straight draw', 'a straight', 47, 8, '4.9 : 1', '8 outs'),
+  H('turn', 'a gutshot', 'a straight', 47, 4, '10.75 : 1', '4 outs'),
+  H('turn', 'an open-ender plus a four-flush', 'a straight or a flush', 47, 15, '2.1 : 1', '8 + 9 − 2 shared = 15'),
+  H('turn', 'a pair plus an open-ender', 'a set or a straight', 47, 10, '3.7 : 1', '2 + 8 = 10'),
+  H('turn', 'a pair plus a four-flush', 'a set or a flush', 47, 11, '3.3 : 1', '2 + 9 = 11'),
+  H('turn', 'two pair', 'a full house', 47, 4, '10.75 : 1', '2 + 2 = 4 outs'),
+  H('turn', 'a set', 'a full house or better', 47, 7, '5.7 : 1', '1 for quads + 6 that pair the board'),
+  H('turn', 'two unpaired hole cards', 'a pair to a hole card', 47, 6, '6.83 : 1', '3 + 3 = 6'),
+  // ---------------- Hold'em: two cards to come (1,081 turn–river pairs)
+  H('two', 'a pair', 'a set or better', 1081, 100, '9.8 : 1', 'as counted in the book (sets, boats and quads)'),
+  H('two', 'a four-flush', 'a flush', 1081, 378, '1.86 : 1', '$1081 - \\binom{38}{2} = 1081 - 703$'),
+  H('two', 'an open-ended straight draw', 'a straight', 1081, 340, '2.18 : 1', '$1081 - \\binom{39}{2} = 1081 - 741$'),
+  H('two', 'a gutshot', 'a straight', 1081, 178, '5.07 : 1', '$1081 - \\binom{43}{2} = 1081 - 903$'),
+  H('two', 'an open-ender plus a four-flush', 'a straight or a flush', 1081, 585, '0.85 : 1', '$1081 - \\binom{32}{2} = 1081 - 496$'),
+  H('two', 'an open-ender plus a pair', 'a straight, a set or better', 1081, 424, '1.55 : 1', '$1081 - 657$ non-improving pairs'),
+  H('two', 'a four-flush plus a pair', 'a flush, a set or better', 1081, 460, '1.35 : 1', '$1081 - 621$'),
+  H('two', 'two pair', 'a full house or better', 1081, 177, '5.1 : 1', '$1081 - 904$'),
+  H('two', 'a set', 'a full house or better', 1081, 367, '1.95 : 1', '$1081 - 714$'),
+  // ---------------- Hold'em: runner-runner (1,081)
+  H('rr', 'one pair', 'a full house or quads', 1081, 28, '37.6 : 1', 'trips-and-pair and quads combos, as listed in the book'),
+  H('rr', 'one pair', 'quads', 1081, 1, '1,080 : 1', 'only the last two cards of your rank'),
+  H('rr', 'two pair', 'quads', 1081, 2, '539.5 : 1', 'both cards of either rank'),
+  H('rr', 'an open three-straight (e.g. 6-7-8)', 'a straight', 1081, 48, '21.52 : 1', '3 rank pairs × 16 = 48'),
+  H('rr', 'a one-gap three-straight', 'a straight', 1081, 32, '32.8 : 1', '2 rank pairs × 16 = 32'),
+  H('rr', 'a two-gap three-straight', 'a straight', 1081, 16, '66.56 : 1', '1 rank pair × 16'),
+  H('rr', 'a backdoor flush draw', 'a flush', 1081, 45, '23 : 1', '$\\binom{10}{2} = 45$'),
+  H('rr', 'two unpaired hole cards', 'a set to either hole card', 1081, 6, '179.2 : 1', '2 ranks × $\\binom32$ = 6'),
+  H('rr', 'two unpaired hole cards', 'pairs to both hole cards', 1081, 9, '119.5 : 1', '3 × 3 = 9', 'The book gets 119.5 from the rounded probability .0083; exactly it is 1,072 : 9 = 119.1 : 1.'),
+  H('rr', 'an open backdoor three-straight flush', 'a straight flush', 1081, 3, '359.3 : 1', '3 suited rank pairs'),
+  // ---------------- Hold'em: the river (46 unseen)
+  H('river', 'a pair', 'two pair', 46, 12, '2.8 : 1', '3 cards of each of the 4 unpaired board/hole ranks'),
+  H('river', 'a pair', 'a set', 46, 2, '22 : 1', '2 outs'),
+  H('river', 'two pair', 'a full house', 46, 4, '10.5 : 1', '4 outs'),
+  H('river', 'a set', 'quads', 46, 1, '45 : 1', '1 out'),
+  H('river', 'an open-ended straight draw', 'a straight', 46, 8, '4.75 : 1', '8 outs'),
+  H('river', 'a gutshot', 'a straight', 46, 4, '10.75 : 1', '4 outs', 'With 46 unseen cards the odds are 42 : 4 = 10.5 : 1; 10.75 : 1 is the turn figure (43 : 4).'),
+  H('river', 'a four-flush', 'a flush', 46, 9, '4.11 : 1', '9 outs'),
+  H('river', 'an open-ender plus a four-flush', 'a straight or a flush', 46, 15, '2.06 : 1', '15 outs'),
+  H('river', 'a pair plus an open-ender', 'a set or a straight', 46, 10, '3.6 : 1', '10 outs'),
+  H('river', 'a pair plus a four-flush', 'a set or a flush', 46, 11, '3.18 : 1', '11 outs'),
+  H('river', 'an open-ended straight flush draw', 'a straight flush', 46, 2, '22 : 1', '2 outs'),
+  H('river', 'two unpaired hole cards', 'a pair', 46, 6, '6.67 : 1', '6 outs'),
+  // ---------------- Chapter 5 — Omaha Hi-Lo: starting hands (270,725 four-card hands)
+  O('starting', 'any four cards', 'exactly one pair of aces', 270725, 6768, '39 : 1', '$\\binom42\\binom{48}{2} = 6 \\cdot 1128$'),
+  O('starting', 'any four cards', 'A2 in the hand', 270725, 19600, '12.8 : 1', '$16 \\cdot \\binom{50}{2} = 16 \\cdot 1225$', 'This method counts some hands twice (e.g. AA2x). Exactly 17,316 hands hold at least one ace and one deuce: 14.6 : 1.'),
+  O('starting', 'any four cards', 'A2 with the ace suited', 270725, 7296, '36.1 : 1', 'as counted in the book'),
+  O('starting', 'any four cards', 'A23 in the hand', 270725, 3136, '85.3 : 1', '$4^3 \\cdot 49$', 'Counts duplicates (the book says so). Exactly 2,848 hands: 94.1 : 1.'),
+  O('starting', 'any four cards', 'A23 with the ace suited', 270725, 768, '351.5 : 1', 'as counted in the book'),
+  O('starting', 'any four cards', 'AA2x', 270725, 1128, '239 : 1', '$6 \\cdot 4 \\cdot 47$', 'Counts AA22 twice. Exactly two aces with at least one deuce: 1,092 hands (246.9 : 1).'),
+  O('starting', 'any four cards', 'AA2x single suited', 270725, 576, '469 : 1', 'as counted in the book'),
+  O('starting', 'any four cards', 'AA2x double suited', 270725, 144, '1,879 : 1', 'as counted in the book'),
+  O('starting', 'any four cards', 'AA23', 270725, 96, '2,819.1 : 1', '$\\binom42 \\cdot 4 \\cdot 4 = 96$'),
+  O('starting', 'any four cards', 'AA23 with an ace suited to the 2 or 3', 270725, 48, '5,639.1 : 1', '48 such hands (adding a suited 2-3 instead gives 60)'),
+  O('starting', 'any four cards', 'AA23 double suited', 270725, 12, '22,559.4 : 1', '12 hands'),
+  O('starting', 'any four cards', 'two pair', 270725, 5616, '47.2 : 1', '$78 \\cdot 72$', 'This counts each two-pair hand twice (pair 1 then pair 2, and the reverse). Exactly $\\binom{13}{2}\\binom42^2 = 2{,}808$ hands: 95.4 : 1.'),
+  // ---------------- Omaha: the flop (17,296 three-card flops)
+  O('flop', 'AA23', 'a nut low draw or better', 17296, 12800, '0.35 : 1', 'as counted in the book'),
+  O('flop', 'AA23', 'a nut low or trip aces', 17296, 3200, '4.4 : 1', 'as counted in the book'),
+  O('flop', 'AA23', 'a wheel or aces full', 17296, 262, '65 : 1', 'as counted in the book'),
+  O('flop', 'AA23 double suited', 'a nut flush draw or better', 17296, 5060, '2.4 : 1', 'as counted in the book'),
+  O('flop', 'AA23', 'a counterfeited A, 2 or 3', 17296, 9024, '0.92 : 1', 'as counted in the book'),
+  O('flop', 'AA2x', 'a nut low draw', 17296, 9840, '0.76 : 1', 'as counted in the book'),
+  O('flop', 'AA2x', 'a nut low or aces full', 17296, 3980, '3.3 : 1', 'as counted in the book'),
+  O('flop', 'AA2x single suited', 'an ace-high flush, a nut low or aces full', 17296, 4145, '3.2 : 1', '3,980 + $\\binom{11}{3}$ = 4,145'),
+  O('flop', 'A23x', 'a nut low draw', 17296, 6400, '1.7 : 1', 'as counted in the book'),
+  O('flop', 'A23x', 'a nut low', 17296, 3360, '4.1 : 1', 'as counted in the book'),
+  O('flop', 'A23x single suited', 'a nut low or an ace-high flush', 17296, 3525, '3.9 : 1', '3,360 + 165'),
+  O('flop', 'A2xx', 'a nut low draw', 17296, 9600, '0.8 : 1', 'as counted in the book'),
+  O('flop', 'A2xx', 'a nut low', 17296, 3840, '3.5 : 1', 'as counted in the book'),
+  O('flop', 'A2xx', 'a wheel (3-4-5 on board)', 17296, 64, '269.3 : 1', '$4^3 = 64$'),
+  O('flop', 'A2xx with a suited ace', 'a nut low or an ace-high flush', 17296, 4005, '3.3 : 1', '3,840 + 165'),
+  O('flop', 'A2xx', 'a counterfeit of the ace, the deuce or both', 17296, 6768, '1.6 : 1', 'as counted in the book'),
+  O('flop', 'A3xx', 'a nut low draw', 17296, 3200, '4.4 : 1', 'as counted in the book'),
+  O('flop', 'A3xx', 'a nut low', 17296, 640, '26 : 1', 'as counted in the book'),
+  // ---------------- Omaha: the turn (45 unseen)
+  O('turn', 'a low draw', 'a low', 45, 16, '1.8 : 1', '4 ranks × 4 = 16 outs'),
+  O('turn', 'a low draw with a backup low card in the hand', 'a low', 45, 21, '1.1 : 1', '16 + 5 = 21 outs'),
+  O('turn', 'a wheel draw', 'a wheel', 45, 4, '10.3 : 1', '4 outs'),
+  O('turn', 'a low draw or made low', 'a counterfeit of a low hole card', 45, 6, '6.5 : 1', '3 + 3 = 6'),
+  O('turn', 'a low draw plus a flush draw', 'a low or a flush', 45, 21, '1.1 : 1', '16 + 9 − 4 shared = 21'),
+  O('turn', 'a flush draw', 'a flush', 45, 9, '4 : 1', '9 outs'),
+  O('turn', 'an open-ended straight draw', 'a straight', 45, 8, '4.6 : 1', '8 outs'),
+  O('turn', 'a gutshot', 'a straight', 45, 4, '10.3 : 1', '4 outs'),
+  O('turn', 'low, flush and open-ended straight draws', 'a low, a flush or a straight', 45, 27, '0.67 : 1', '27 outs'),
+  O('turn', 'two pair', 'a full house', 45, 4, '10.3 : 1', '4 outs'),
+  O('turn', 'a set', 'a full house or quads', 45, 7, '5.4 : 1', '1 + 6 = 7'),
+  O('turn', 'a set', 'the board pairing', 45, 9, '4 : 1', '9 cards pair the board'),
+  // ---------------- Omaha: two cards to come (990)
+  O('two', 'a low draw', 'a low', 990, 488, '1.03 : 1', '$16 \\cdot 23 + \\binom{16}{2} = 368 + 120$'),
+  O('two', 'a low draw with a backup low card', 'a low', 990, 687, '0.4 : 1', 'as counted in the book'),
+  O('two', 'a wheel draw', 'a wheel', 990, 170, '4.8 : 1', 'as counted in the book'),
+  O('two', 'a low draw', 'a counterfeit of one or more low hole cards', 990, 249, '3 : 1', 'as counted in the book'),
+  O('two', 'a flush draw', 'a flush', 990, 360, '1.75 : 1', '$\\binom{9}{2} + 9 \\cdot 36 = 36 + 324$'),
+  O('two', 'a flush draw plus a low draw', 'a flush or a low', 990, 714, '0.4 : 1', 'as counted in the book'),
+  O('two', 'a flush draw plus a low draw', 'both a flush and a low', 990, 108, '8.2 : 1', 'as counted in the book'),
+  O('two', 'an open-ended straight draw', 'a straight', 990, 324, '2.1 : 1', '$8 \\cdot 37 + \\binom82 = 296 + 28$', 'The book’s heading for this box says "Flush" — it is the straight.'),
+  O('two', 'a gutshot', 'a straight', 990, 170, '4.8 : 1', '$4 \\cdot 41 + \\binom42 = 164 + 6$'),
+  O('two', 'two pair', 'a full house or quads', 990, 178, '4.6 : 1', 'as counted in the book'),
+  O('two', 'a set', 'a full house or quads', 990, 341, '1.9 : 1', 'as counted in the book'),
+  O('two', 'unpaired hole cards', 'the board pairing', 990, 417, '1.4 : 1', 'as counted in the book'),
+  // ---------------- Omaha: runner-runner (990)
+  O('rr', 'a backdoor low draw', 'a low', 990, 160, '5.2 : 1', '$\\binom{20}{2} - 30 = 160$'),
+  O('rr', 'a backdoor wheel draw', 'a wheel', 990, 16, '60.9 : 1', '4 × 4 = 16'),
+  O('rr', 'a backdoor flush draw', 'a flush', 990, 36, '26.5 : 1', '$\\binom92 = 36$'),
+  O('rr', 'an open backdoor three-straight', 'a straight', 990, 48, '19.6 : 1', '3 rank pairs × 16'),
+  O('rr', 'four unpaired hole cards', 'a set', 990, 12, '81.5 : 1', '4 ranks × $\\binom32$ = 12'),
+  O('rr', 'four unpaired hole cards', 'two pair (pairing two hole cards)', 990, 66, '14 : 1', 'as counted in the book'),
+  O('rr', 'two pair in the hand', 'quads', 990, 2, '494 : 1', '2 ways'),
+  O('rr', 'an open backdoor three-straight flush', 'a straight flush', 990, 3, '329 : 1', '3 ways'),
+  // ---------------- Omaha: the river (44 unseen)
+  O('river', 'a low draw', 'a low', 44, 16, '1.75 : 1', '16 outs'),
+  O('river', 'a low draw with a backup low card', 'a low', 44, 21, '1.1 : 1', '21 outs'),
+  O('river', 'a low draw plus a flush draw', 'a low or a flush', 44, 21, '1.1 : 1', '16 + 9 − 4 = 21'),
+  O('river', 'two pair', 'a full house', 44, 4, '10 : 1', '4 outs'),
+  O('river', 'an open-ended straight draw', 'a straight', 44, 8, '4.5 : 1', '8 outs'),
+  O('river', 'a gutshot', 'a straight', 44, 4, '10 : 1', '4 outs'),
+  O('river', 'a flush draw', 'a flush', 44, 9, '3.9 : 1', '9 outs'),
+  O('river', 'an open-ender plus a flush draw', 'a straight or a flush', 44, 15, '1.9 : 1', '15 outs'),
+  O('river', 'one pair plus a flush draw', 'a flush or a set', 44, 11, '3 : 1', '9 + 2 = 11'),
+  O('river', 'an open-ended straight flush draw', 'a straight flush', 44, 2, '21 : 1', '2 outs'),
+  O('river', 'four unpaired hole cards', 'a pair to a hole card', 44, 12, '2.7 : 1', '4 × 3 = 12'),
+];

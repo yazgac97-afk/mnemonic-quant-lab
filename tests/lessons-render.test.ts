@@ -34,7 +34,7 @@ it('new question types render without KaTeX errors', async () => {
   const { BOLLMAN_EX } = await import('../src/data/books/gambling/bollmanEx');
   const texts: string[] = [];
   for (const t of TRADER_QTYPES) for (let i = 1; i < 25; i++) { const q = genOQ(t, i); texts.push(q.prompt, ...q.solution, q.rationale); }
-  for (const t of ['ex-roulette', 'ex-craps', 'ex-bj'] as const) for (let i = 1; i < 40; i++) { const q = genGQ(t, i); texts.push(q.prompt, ...q.solution, q.rationale); }
+  for (const t of ['ex-roulette', 'ex-craps', 'ex-bac', 'ex-bj', 'pk-worked', 'om-worked'] as const) for (let i = 1; i < 120; i++) { const q = genGQ(t, i); texts.push(q.prompt, ...q.solution, q.rationale); }
   for (const e of BOLLMAN_EX) texts.push(e.prompt, ...e.solution);
   const el = document.createElement('div'); document.body.appendChild(el);
   const root = createRoot(el);

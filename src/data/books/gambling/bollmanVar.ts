@@ -644,7 +644,7 @@ A valid pair uses only 1–6, can't tie, gives each die a 50% chance of being hi
 - Casinos hand out scorecards and two-colour pens because the "patterns" players chart have no predictive value. Side bets are another matter (4.4).`,
   },
   {
-    id: 'v4-3', after: 'b4b', group: G4, title: '4.3 Baccarat variations — commission-free, 3-card, 7 Up, Scarney, Great 8, card rooms', practice: ['bac-ha', 'cards-draw', 'ev'],
+    id: 'v4-3', after: 'b4b', group: G4, title: '4.3 Baccarat variations — commission-free, 3-card, 7 Up, Scarney, Great 8, card rooms', practice: ['ex-bac', 'bac-ha', 'cards-draw', 'ev'],
     md: String.raw`### Commission-free baccarat
 Without the 5% commission the Banker bet would favour the player. Collecting the commission is also slow, so several games change a rule instead.
 - **EZ Baccarat / Dai Bacc:** a Banker win with a **3-card 7** pushes (the "Dragon 7").
@@ -715,7 +715,7 @@ Without the 5% commission the Banker bet would favour the player. Collecting the
 - **Hustler Casino version:** 8 decks plus 8 wild jokers. One joker makes 9; two jokers make a natural 9 ($\frac{8\cdot7}{424\cdot423} \approx \frac{1}{3203}$). With no bonus for it, counting jokers gains nothing.`,
   },
   {
-    id: 'v4-4', after: 'b4b', group: G4, title: '4.4 Baccarat side bets — and which ones can be counted', practice: ['bac-ha', 'cards-draw'],
+    id: 'v4-4', after: 'b4b', group: G4, title: '4.4 Baccarat side bets — and which ones can be counted', practice: ['ex-bac', 'bac-ha', 'cards-draw'],
     md: String.raw`Stanley Roberts called baccarat "very, very boring": a coin toss with no decisions. Side bets add action — and, unlike the main bets, several of them **can** be beaten by counting.
 
 ### Natural 9 and Natural 8 (and Thorp's raid)

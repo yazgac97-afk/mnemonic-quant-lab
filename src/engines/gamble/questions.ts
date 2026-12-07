@@ -6,6 +6,7 @@
 import { Rng } from '../../core/rng';
 import { DITTMAR_TABLES } from '../../data/books/gambling/dittmar';
 import { BOLLMAN_EX, type BookEx } from '../../data/books/gambling/bollmanEx';
+import { DITTMAR_WORKED, STAGE_TEXT } from '../../data/books/gambling/dittmarWorked';
 import {
   nCr, frac, pct, ways2d6, ROULETTE_BETS, evBet, pointWin, passWin, passRolls, trueOdds, passWithOddsHA,
   bacEV, baccarat, bankerDraws, dealerDist, pNatural, HILO, basicStrategy, pHit, oddsAgainst, type BJAction,
@@ -32,8 +33,8 @@ export type GTopic =
   | 'bac-total' | 'bac-draw' | 'bac-ha'
   | 'bj-natural' | 'bj-insurance' | 'bj-count' | 'bj-strategy' | 'bj-bust' | 'bj-65'
   | 'pk-start' | 'pk-combos' | 'pk-flop' | 'pk-outs' | 'pk-turn' | 'pk-two' | 'pk-river' | 'pk-rule' | 'pk-potodds' | 'pk-ev' | 'pk-runner' | 'pk-convert' | 'pk-table'
-  | 'om-start' | 'om-outs' | 'om-table'
-  | 'ex-roulette' | 'ex-craps' | 'ex-bj';
+  | 'om-start' | 'om-outs' | 'om-table' | 'pk-worked' | 'om-worked'
+  | 'ex-roulette' | 'ex-craps' | 'ex-bac' | 'ex-bj';
 
 export interface TopicDef { id: GTopic; en: string; tr: string; group: GGroup }
 export type GGroup = 'prob' | 'roulette' | 'craps' | 'baccarat' | 'blackjack' | 'holdem' | 'omaha';
@@ -68,7 +69,10 @@ export const TOPICS: TopicDef[] = [
   T('pk-table', 'holdem', 'Dittmar’s Hold’em odds tables', 'Dittmar’ın Hold’em oran tabloları'),
   T('om-start', 'omaha', 'Omaha starting hands', 'Omaha başlangıç elleri'), T('om-outs', 'omaha', 'Omaha outs', 'Omaha out’ları'),
   T('ex-roulette', 'roulette', 'Bollman’s exercises (ch. 2)', 'Bollman alıştırmaları (2. bölüm)'), T('ex-craps', 'craps', 'Bollman’s exercises (ch. 3)', 'Bollman alıştırmaları (3. bölüm)'),
+  T('ex-bac', 'baccarat', 'Bollman’s exercises (ch. 4)', 'Bollman alıştırmaları (4. bölüm)'),
   T('ex-bj', 'blackjack', 'Bollman’s exercises (ch. 5)', 'Bollman alıştırmaları (5. bölüm)'),
+  T('pk-worked', 'holdem', 'Dittmar’s worked calculations (ch. 3)', 'Dittmar’ın çözümlü hesapları (3. bölüm)'),
+  T('om-worked', 'omaha', 'Dittmar’s worked calculations (ch. 5)', 'Dittmar’ın çözümlü hesapları (5. bölüm)'),
   T('om-table', 'omaha', 'Dittmar’s Omaha odds tables', 'Dittmar’ın Omaha oran tabloları'),
 ];
 export const TOPIC_BY_ID = Object.fromEntries(TOPICS.map((x) => [x.id, x])) as Record<GTopic, TopicDef>;
@@ -511,9 +515,12 @@ const GENS: Record<GTopic, Gen> = {
       rationale: 'Divide WILLNOTs by WILLs to reduce to “x to 1”. Compare it with the money odds (pot : call): call when the pot pays more than x to 1.' };
   },
   'pk-table': (rng) => tableQ(rng, 'holdem'),
+  'pk-worked': (rng) => workedQ(rng, 'holdem'),
+  'om-worked': (rng) => workedQ(rng, 'omaha'),
   'om-table': (rng) => tableQ(rng, 'omaha'),
   'ex-roulette': (rng) => exQ(rng, 'roulette'),
   'ex-craps': (rng) => exQ(rng, 'craps'),
+  'ex-bac': (rng) => exQ(rng, 'baccarat'),
   'ex-bj': (rng) => exQ(rng, 'blackjack'),
   'om-start': (rng) => {
     const L: [string, number][] = [
@@ -544,6 +551,29 @@ function tableQ(rng: Rng, game: 'holdem' | 'omaha'): Omit<GQ, 'id' | 'topic' | '
   return { prompt: `${game === 'omaha' ? 'Omaha Hi-Lo' : 'Texas Hold’em'} — from Dittmar’s consolidated tables: what are the odds against ${what}?`, answer: choice(rng, r.odds, pool),
     solution: [`Dittmar’s table (${r.round}): **${r.odds}** against.`, `As a probability: $\\approx ${f4(1 / (1 + Number(r.odds.split(':')[0].replace(/,/g, '').trim())))}$.`],
     rationale: 'These are the reference numbers a player should know by heart; each is WILLNOTs : WILLs from a count of unseen cards (47 after the Hold’em flop, 46 on the turn; 45 / 44 in Omaha).' };
+}
+
+/** One worked row from Dittmar ch. 3 / ch. 5: count → WILLNOTs → odds → probability. */
+function workedQ(rng: Rng, game: 'holdem' | 'omaha'): Omit<GQ, 'id' | 'topic' | 'level'> {
+  const r = rng.pick(DITTMAR_WORKED.filter((x) => x.game === game));
+  const nots = r.total - r.wills;
+  const odds = nots / r.wills;
+  const fmt = (x: number) => x.toLocaleString('en-US');
+  const setup = `${game === 'omaha' ? 'Omaha Hi-Lo' : 'Texas Hold’em'}: you hold **${r.hand}** and want **${r.target}** ${STAGE_TEXT[r.stage]}. Total Possibilities $= ${fmt(r.total)}$, WILLs $= ${fmt(r.wills)}$ (${r.how}).`;
+  const kind = rng.int(0, 2);
+  const prompt = kind === 0 ? `${setup} How many WILLNOTs?` : kind === 1 ? `${setup} What are the odds against, as x : 1? Enter x.` : `${setup} What is the probability, in %?`;
+  const answer: GAnswer = kind === 0 ? num(nots, 0) : kind === 1 ? num(odds, Math.max(0.01, odds * 0.01)) : { kind: 'num', value: (100 * r.wills) / r.total, tol: Math.max(0.01, (100 * r.wills) / r.total * 0.01), unit: '%', asPct: true };
+  return {
+    prompt,
+    answer,
+    solution: [
+      `WILLNOTs $= ${fmt(r.total)} - ${fmt(r.wills)} = ${fmt(nots)}$`,
+      `Odds $= \\text{WILLNOTs} : \\text{WILLs} = ${fmt(nots)} : ${fmt(r.wills)} = ${odds < 10 ? odds.toFixed(2) : odds.toFixed(1)} : 1$ (book: ${r.book})`,
+      `Probability $= \\frac{${fmt(r.wills)}}{${fmt(r.total)}} \\times 100 = ${((100 * r.wills) / r.total).toFixed(r.wills / r.total < 0.01 ? 4 : 2)}\\%$`,
+      ...(r.note ? [`**Book note:** ${r.note}`] : []),
+    ],
+    rationale: 'Dittmar’s method: define the sets (all possible cards or card combinations, and the ones that WILL make the hand), take the difference, and reduce WILLNOTs : WILLs to x : 1.',
+  };
 }
 
 /** Wrap bare \\frac / \\binom that sit outside $…$ so Markdown renders them as math. */

@@ -98,7 +98,7 @@ $$\\text{odds } a:1 \\Rightarrow P = \\frac{1}{a+1} \\qquad P \\Rightarrow \\tex
 - **The warning cuts both ways:** playing an *underlay* loses money, and so does passing up a positive-EV opportunity.`,
   },
   {
-    id: 'd3', group: G, title: '3 · Texas Hold’em: starting hands, flop, turn, river, runner-runner', practice: ['pk-start', 'pk-flop', 'pk-outs', 'pk-turn', 'pk-two', 'pk-river', 'pk-rule', 'pk-runner', 'pk-table'],
+    id: 'd3', group: G, title: '3 · Texas Hold’em: starting hands, flop, turn, river, runner-runner', practice: ['pk-worked', 'pk-start', 'pk-flop', 'pk-outs', 'pk-turn', 'pk-two', 'pk-river', 'pk-rule', 'pk-runner', 'pk-table'],
     md: `### Method
 Every calculation is either a **comparison of sets** (Total, WILLs, WILLNOTs) or a **product of probabilities**. The only number that changes from draw to draw is the count of outs.
 
@@ -142,7 +142,7 @@ Every calculation is either a **comparison of sets** (Total, WILLs, WILLNOTs) or
 - **It overstates big draws:** 15 outs give 60% by the rule but about 54% exactly.`,
   },
   {
-    id: 'd4', group: G, title: '5 · Omaha Hi-Lo: starting hands, scooping, nut draws, outs', practice: ['om-start', 'om-outs', 'om-table'],
+    id: 'd4', group: G, title: '5 · Omaha Hi-Lo: starting hands, scooping, nut draws, outs', practice: ['om-worked', 'om-start', 'om-outs', 'om-table'],
     md: `### Why Omaha is different
 - **Four hole cards, use exactly two.** Each hand is really $\\binom{4}{2} = 6$ two-card hands, and in a 10-handed game 45 of the 52 cards are in play. The nuts are often out.
 - **Aces:** pocket aces are 220 : 1 in Hold'em but AAxx is **39 : 1** in Omaha.
