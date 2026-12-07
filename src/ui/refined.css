@@ -267,3 +267,11 @@ button.chip:hover .k { color: var(--text-2); }
 .dash-stats .v { display: inline-flex; align-items: center; gap: 6px; font-size: 1.35em; font-weight: 620; }
 @media (min-width: 861px) { .dash-head { max-width: 760px; } }
 .lrows { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 8px; }
+
+/* glossary */
+.gl-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); column-gap: 24px; }
+.gl-item { padding: 12px 0; border-top: var(--hair); }
+.gl-t { font-weight: 640; }
+.gl-d { color: var(--text-2); margin-top: 2px; line-height: 1.5; }
+.gl-note { color: var(--amber); margin-top: 4px; }
+.gl-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; min-height: 28px; }

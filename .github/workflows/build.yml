@@ -1,4 +1,4 @@
-name: Build TR + EN (Android APK & Windows)
+name: Build bilingual TR/EN (Android APK & Windows)
 
 # Every push to main: run the tests once, then build four packages in parallel —
 # Turkish and English Android APKs, Turkish and English Windows installers and portable .exe files —
@@ -92,14 +92,6 @@ jobs:
     needs: prepare
     runs-on: windows-latest
     timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - lang: tr
-            label: TR
-          - lang: en
-            label: EN
     defaults:
       run:
         shell: bash
@@ -110,27 +102,28 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Build Windows installer + portable app (${{ matrix.label }} edition)
-        run: npm run dist:win:${{ matrix.lang }} -- --publish never -c.extraMetadata.version=${VERSION}
-      - name: Name the EXEs
+      - name: Build Windows installer + portable app (bilingual — Turkish and English in one app)
+        run: npm run dist:win -- --publish never -c.extraMetadata.version=${VERSION}
+      - name: Name the EXEs and zip the portable app
         shell: bash
         run: |
-          cp release/*-portable.exe "MnemonicQuantLab-${{ matrix.label }}-${VERSION}-Windows.exe"
-          cp release/*-setup.exe "MnemonicQuantLab-${{ matrix.label }}-${VERSION}-Windows-Setup.exe"
+          cp release/*-portable.exe "MnemonicQuantLab-${VERSION}-Windows.exe"
+          cp release/*-setup.exe "MnemonicQuantLab-${VERSION}-Windows-Setup.exe"
+          7z a -tzip "MnemonicQuantLab-${VERSION}-Windows.zip" "MnemonicQuantLab-${VERSION}-Windows.exe"
       - name: Upload to the draft release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "v${VERSION}" MnemonicQuantLab-${{ matrix.label }}-*-Windows.exe MnemonicQuantLab-${{ matrix.label }}-*-Windows-Setup.exe --clobber -R "${{ github.repository }}"
+        run: gh release upload "v${VERSION}" MnemonicQuantLab-*-Windows.exe MnemonicQuantLab-*-Windows-Setup.exe MnemonicQuantLab-*-Windows.zip --clobber -R "${{ github.repository }}"
 
   release:
     needs: [android, windows]
     runs-on: ubuntu-latest
     steps:
-      - name: Publish the release (only when all five packages built)
+      - name: Publish the release (only when all four packages built)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           n=$(gh release view "v${VERSION}" -R "${{ github.repository }}" --json assets --jq '.assets | length')
           echo "assets: $n"
-          test "$n" -ge 5
+          test "$n" -ge 4
           gh release edit "v${VERSION}" -R "${{ github.repository }}" --draft=false --latest

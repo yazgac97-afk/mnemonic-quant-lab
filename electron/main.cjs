@@ -72,6 +72,34 @@ function createWindow() {
   return win;
 }
 
+
+// ---- one bilingual app: carry progress over from the former TR / EN Windows editions ----------
+// The app keeps its state in Chromium storage under userData, which Electron names after the
+// product. The old editions were "Mnemonic Quant Lab TR" / "… EN"; on the first start of the
+// bilingual app, copy the most recently used edition's storage so no progress is lost.
+function migrateEditionData() {
+  try {
+    const target = app.getPath('userData');
+    if (fs.existsSync(path.join(target, 'Local Storage'))) return; // already has data
+    const appData = app.getPath('appData');
+    const lastUsed = (dir) => {
+      try { return fs.statSync(path.join(dir, 'Local Storage', 'leveldb')).mtimeMs; } catch { return -1; }
+    };
+    const src = ['Mnemonic Quant Lab TR', 'Mnemonic Quant Lab EN']
+      .map((n) => path.join(appData, n))
+      .filter((d) => lastUsed(d) >= 0)
+      .sort((a, b) => lastUsed(b) - lastUsed(a))[0];
+    if (!src) return;
+    fs.mkdirSync(target, { recursive: true });
+    for (const sub of ['Local Storage', 'IndexedDB', 'window-state.json']) {
+      const from = path.join(src, sub);
+      if (fs.existsSync(from)) fs.cpSync(from, path.join(target, sub), { recursive: true });
+    }
+  } catch (e) {
+    console.error('edition migration skipped:', e.message);
+  }
+}
+
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
@@ -79,6 +107,7 @@ if (!app.requestSingleInstanceLock()) {
     const w = BrowserWindow.getAllWindows()[0];
     if (w) { if (w.isMinimized()) w.restore(); w.focus(); }
   });
+  migrateEditionData();
   app.whenReady().then(async () => {
     session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => cb(permission === 'notifications'));
     session.defaultSession.setPermissionCheckHandler((_wc, permission) => permission === 'notifications');

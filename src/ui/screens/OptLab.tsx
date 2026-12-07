@@ -7,6 +7,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { TrendingUp, Layers, Coins, ArrowUpDown, Rows3, Activity, MoveHorizontal, Feather, Wind, Zap, Repeat, CalendarClock, BookOpen, Shuffle, Sigma, Target, Search, Flame } from 'lucide-react';
 import { L, useLang, useT } from '../../i18n';
+import { Glossary } from './optlab/Glossary';
 import { LabHero, ChapterCard, SectionHead, GameTile, LessonReader, useRead, readMinutes } from '../components/LabHero';
 import { useAppState } from '../../core/store';
 import type { ScreenProps } from '../routes';
@@ -20,7 +21,7 @@ import type { BookExample } from '../../data/books/options/types';
 import { Detail, instFromExample } from './optlab/Detail';
 import { Runner } from './optlab/Runner';
 
-type Tab = 'learn' | 'structs' | 'practice' | 'test' | 'book';
+type Tab = 'learn' | 'structs' | 'practice' | 'test' | 'book' | 'gloss';
 interface Lesson { id: string; group: string; book: 'overby' | 'cohen' | 'pass'; title: string; md: string }
 
 const ACCENT = '#f5a3c0';
@@ -128,6 +129,7 @@ export default function OptLab(_: ScreenProps) {
     { v: 'practice', label: t(L('Practice', 'Alıştırma')) },
     { v: 'test', label: t(L('Test', 'Test')) },
     { v: 'book', label: t(L('Book examples', 'Kitap örnekleri')) },
+    { v: 'gloss', label: t(L('Glossary', 'Sözlük')) },
   ];
   return (
     <div className="col fade-in" style={{ ['--lab-accent' as string]: ACCENT }}>
@@ -164,6 +166,8 @@ export default function OptLab(_: ScreenProps) {
           })}
         </>
       )}
+
+      {tab === 'gloss' && <Glossary onOpen={(id) => setOpen(id)} />}
 
       {tab === 'learn' && [...new Set(LESSONS.map((l) => l.group))].map((g) => {
         const ls = LESSONS.filter((l) => l.group === g);
