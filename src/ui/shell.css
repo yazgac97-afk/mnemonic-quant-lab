@@ -53,7 +53,7 @@
 .pop-menu button:hover, .pop-menu button:focus-visible, .pop-menu button.on { background: var(--background-surface); color: var(--foreground-primary); }
 .theme-swatch { width: 16px; height: 16px; border-radius: 4px; border: 1px solid var(--border-default); flex: none; }
 .theme-swatch.big { width: 100%; height: 46px; border-radius: 6px; }
-.t-obsidian { background: linear-gradient(90deg, #080a0d 0 55%, #151920 55% 80%, #6295f5 80%); }
+.t-obsidian { background: linear-gradient(90deg, #09090b 0 55%, #18181c 55% 80%, #8fa8ff 80%); }
 .t-amber { background: linear-gradient(90deg, #0a0805 0 55%, #17130d 55% 80%, #ffa928 80%); }
 .t-navy { background: linear-gradient(90deg, #070d1a 0 55%, #111b31 55% 80%, #6aa2ff 80%); }
 .t-graphite { background: linear-gradient(90deg, #17181a 0 55%, #232528 55% 80%, #8fb3e8 80%); }

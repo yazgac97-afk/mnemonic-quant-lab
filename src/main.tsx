@@ -17,6 +17,7 @@ import './ui/fin.css';
 import './ui/game.css';
 import './ui/readability.css';
 import './ui/lab.css';
+import './ui/refined.css';
 import App from './ui/App';
 import { registerServiceWorker } from './platform';
 

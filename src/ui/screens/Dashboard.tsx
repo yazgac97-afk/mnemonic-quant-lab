@@ -7,7 +7,7 @@ import { ANY_GEN } from '../../engines/registry';
 import { L, Lf, UI, useLang, useT } from '../../i18n';
 import { fmtMs, fmtPct } from '../components/kit';
 import { HeatStrip, Sparkline } from '../components/charts';
-import { Radar, Ring } from '../components/visual';
+import { Radar } from '../components/visual';
 import { TRANSFER_NOTE } from '../../data/lessons';
 import { MODULES } from '../modules';
 import { GAMES } from './MemoryGym';
@@ -108,23 +108,27 @@ export default function Dashboard({ go }: ScreenProps) {
 
   return (
     <div className="col fade-in">
-      <header className="mod-head">
-        <div className="inner">
-          <Ring value={planDone / Math.max(1, planTotal)} size={92} stroke={8}>
-            <div style={{ textAlign: 'center', lineHeight: 1.1 }}>
-              <div style={{ fontSize: 18 }}>{Math.round((100 * planDone) / Math.max(1, planTotal))}%</div>
-              <div style={{ fontSize: 9, color: 'var(--text-3)', fontFamily: 'var(--sans)' }}>{t(L('TODAY', 'BUGÜN'))}</div>
-            </div>
-          </Ring>
+      <header className="dash-head">
+        <div className="dash-top">
           <div>
+            <div className="dash-date">{dateStr}</div>
             <h1>{t(greet)}</h1>
-            <div className="tagline">{dateStr} · {planDone.toFixed(0)}/{planTotal} min</div>
           </div>
-          <div className="chips">
-            <div className="chip"><div className="k">{t(L('Streak', 'Seri'))}</div><div className="v row gap-s"><Flame size={16} color="var(--amber)" />{streak}</div></div>
-            <button className="chip" style={{ cursor: 'pointer', textAlign: 'left' }} onClick={() => setEditing((e) => !e)} aria-pressed={editing}><div className="k">{t(L('Layout', 'Düzen'))}</div><div className="v row gap-s"><SlidersHorizontal size={15} />{editing ? t(L('Done', 'Bitti')) : t(L('Edit', 'Düzenle'))}</div></button>
-            <button className="chip" style={{ cursor: 'pointer', textAlign: 'left' }} onClick={() => go('srs')}><div className="k">{t(L('Reviews due', 'Vadeli tekrar'))}</div><div className="v" style={{ color: due ? 'var(--amber)' : 'var(--green)' }}>{due}</div></button>
+          <button className="btn sm ghost" onClick={() => setEditing((e) => !e)} aria-pressed={editing} aria-label={t(L('Edit layout', 'Düzeni değiştir'))}>
+            <SlidersHorizontal size={16} />{editing ? t(L('Done', 'Bitti')) : null}
+          </button>
+        </div>
+        <div className="dash-progress" role="progressbar" aria-valuemin={0} aria-valuemax={planTotal} aria-valuenow={Math.round(planDone)}>
+          <div className="dash-progress-row">
+            <span>{t(L('Today', 'Bugün'))}</span>
+            <span className="mono">{planDone.toFixed(0)} / {planTotal} min · {Math.round((100 * planDone) / Math.max(1, planTotal))}%</span>
           </div>
+          <div className="progress"><div style={{ width: `${Math.min(100, (100 * planDone) / Math.max(1, planTotal))}%` }} /></div>
+        </div>
+        <div className="dash-stats">
+          <div><span className="k">{t(L('Streak', 'Seri'))}</span><span className="v mono"><Flame size={15} color={streak ? 'var(--amber)' : 'var(--text-3)'} />{streak}</span></div>
+          <button onClick={() => go('srs')}><span className="k">{t(L('Reviews due', 'Vadeli tekrar'))}</span><span className="v mono" style={{ color: due ? 'var(--amber)' : undefined }}>{due}</span></button>
+          <button onClick={() => go('mistakes')}><span className="k">{t(L('Open mistakes', 'Açık hata'))}</span><span className="v mono">{openMistakes}</span></button>
         </div>
       </header>
 
@@ -195,9 +199,9 @@ export default function Dashboard({ go }: ScreenProps) {
       <W id="kpis" label={WIDGETS.kpis} editing={editing} hidden={hidden.has('kpis')} onToggle={toggle}>
       <div className="grid g4">
         <Kpi k={t(L('7-day accuracy', '7 günlük doğruluk'))} v={fmtPct(acc7)} d={`${last7.length} ${t(L('items', 'öğe'))}`} spark={series.map((d) => d.acc).filter(Number.isFinite)} />
-        <Kpi k={t(L('7-day median time', '7 günlük medyan süre'))} v={Number.isFinite(med7) ? `${fmtMs(med7)}${t(UI.seconds)}` : '—'} spark={series.map((d) => d.med).filter(Number.isFinite)} color="var(--amber)" />
-        <Kpi k={t(L('Minutes, last 7 days', 'Dakika, son 7 gün'))} v={min7.toFixed(0)} spark={series.map((d) => d.min)} color="var(--green)" />
-        <Kpi k={t(L('Items answered', 'Cevaplanan öğe'))} v={sessions.reduce((a, s) => a + s.items.length, 0)} spark={series.map((d) => d.n)} color="#a594ff" />
+        <Kpi k={t(L('7-day median time', '7 günlük medyan süre'))} v={Number.isFinite(med7) ? `${fmtMs(med7)}${t(UI.seconds)}` : '—'} spark={series.map((d) => d.med).filter(Number.isFinite)} color="var(--accent-primary)" />
+        <Kpi k={t(L('Minutes, last 7 days', 'Dakika, son 7 gün'))} v={min7.toFixed(0)} spark={series.map((d) => d.min)} color="var(--accent-primary)" />
+        <Kpi k={t(L('Items answered', 'Cevaplanan öğe'))} v={sessions.reduce((a, s) => a + s.items.length, 0)} spark={series.map((d) => d.n)} color="var(--accent-primary)" />
       </div>
       </W>
 

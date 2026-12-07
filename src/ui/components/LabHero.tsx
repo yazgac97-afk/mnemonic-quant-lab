@@ -64,7 +64,7 @@ export function SectionHead({ icon, title, right, color }: { icon?: ReactNode; t
 
 export function GameTile({ icon, name, sub, acc, n, color, onClick }: { icon: ReactNode; name: string; sub: ReactNode; acc: number | null; n: number; color: string; onClick: () => void }) {
   return (
-    <button className="tile" onClick={onClick} style={{ ['--tile' as string]: color }}>
+    <button className="gtile" onClick={onClick} style={{ ['--tile' as string]: color }}>
       <span className="tile-ic">{icon}</span>
       <span className="tile-name">{name}</span>
       <span className="tile-sub">{sub}</span>
