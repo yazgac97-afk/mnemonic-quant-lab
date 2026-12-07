@@ -13,6 +13,10 @@ const fs = require('node:fs');
 
 const APP_ROOT = path.join(__dirname, '..', 'dist');
 const INDEX = path.join(APP_ROOT, 'index.html');
+// Same shell for both apps; the product name (set by electron-builder) tells which one this is.
+let pkgMeta = {};
+try { pkgMeta = require('../package.json'); } catch { /* dev */ }
+const IS_GAMBLE = pkgMeta.mqlApp === 'gamble' || app.getName() === 'Gambling Math Lab';
 
 let serverStarted = false;
 async function startBackend() {
@@ -49,8 +53,8 @@ function createWindow() {
     height: b.height,
     ...(Number.isFinite(b.x) && Number.isFinite(b.y) ? { x: b.x, y: b.y } : {}),
     minWidth: 380,
-    backgroundColor: '#121417',
-    title: 'Mnemonic Quant Lab',
+    backgroundColor: IS_GAMBLE ? '#131722' : '#121417',
+    title: IS_GAMBLE ? 'Gambling Math Lab' : 'Mnemonic Quant Lab',
     autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true, allowRunningInsecureContent: false, spellcheck: false },
   });
@@ -85,7 +89,8 @@ function migrateEditionData() {
     const lastUsed = (dir) => {
       try { return fs.statSync(path.join(dir, 'Local Storage', 'leveldb')).mtimeMs; } catch { return -1; }
     };
-    const src = ['Mnemonic Quant Lab TR', 'Mnemonic Quant Lab EN']
+    // Gambling Math Lab: start from the main app's storage so gambling-book and course progress carry over.
+    const src = (IS_GAMBLE ? ['Mnemonic Quant Lab', 'Mnemonic Quant Lab TR', 'Mnemonic Quant Lab EN'] : ['Mnemonic Quant Lab TR', 'Mnemonic Quant Lab EN'])
       .map((n) => path.join(appData, n))
       .filter((d) => lastUsed(d) >= 0)
       .sort((a, b) => lastUsed(b) - lastUsed(a))[0];

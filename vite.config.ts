@@ -31,10 +31,23 @@ const cspPlugin = () => ({
   transformIndexHtml: (html: string) => html.replace('<head>', `<head>\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />`),
 });
 
+/** Gambling Math Lab build (--mode gamble): its own title, description, icons and manifest. */
+const gambleHtml = () => ({
+  name: 'mql-gamble-html',
+  transformIndexHtml: (html: string) => html
+    .replace('<title>Mnemonic Quant Lab</title>', '<title>Gambling Math Lab</title>')
+    .replace(/<meta name="description" content="[^"]*" \/>/, '<meta name="description" content="Casino and poker mathematics from Bollman and Dittmar, with a probability course from scratch." />')
+    .replace('./manifest.webmanifest', './gamble/manifest.webmanifest')
+    .replace('./icon.svg', './gamble/icon.svg')
+    .replace('./favicon.ico', './gamble/favicon.ico')
+    .replace('./brand/icon-192.png', './gamble/icon-192.png')
+    .replaceAll('#080A0D', '#131722'),
+});
+
 export default defineConfig(({ mode }) => ({
   base: './',
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
-  plugins: mode === 'single' ? [react(), viteSingleFile()] : [react(), cspPlugin()],
+  plugins: mode === 'single' ? [react(), viteSingleFile()] : mode === 'gamble' ? [react(), cspPlugin(), gambleHtml()] : [react(), cspPlugin()],
   build: { outDir: mode === 'single' ? 'dist-single' : 'dist', chunkSizeWarningLimit: 900 },
   server: { proxy: { '/api': 'http://localhost:8787' } },
   test: { globals: true, environment: 'node', include: ['tests/**/*.test.ts'] },

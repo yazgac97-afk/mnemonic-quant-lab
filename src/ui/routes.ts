@@ -6,6 +6,7 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
 import { L } from '../i18n/core';
 import { MODULES, type ModuleId } from './modules';
+import { IS_GAMBLE_APP } from '../appKind';
 
 export type Route = ModuleId;
 export interface ScreenProps {
@@ -15,7 +16,7 @@ export interface ScreenProps {
 
 export type WorkspaceId = 'today' | 'memory' | 'math' | 'finance' | 'trading' | 'intel' | 'personal';
 
-export const WORKSPACES: { id: WorkspaceId; label: L }[] = [
+const FULL_WORKSPACES: { id: WorkspaceId; label: L }[] = [
   { id: 'today', label: L('Today', 'Bugün') },
   { id: 'memory', label: L('Memory', 'Hafıza') },
   { id: 'math', label: L('Mathematics', 'Matematik') },
@@ -83,7 +84,7 @@ const e = (route: Route, ws: WorkspaceId, sub?: string, label?: L, keywords?: st
 });
 
 /** Order inside each workspace = sidebar order. Every v0.2 module is present. */
-export const NAV_ENTRIES: NavEntry[] = [
+const FULL_NAV: NavEntry[] = [
   e('dashboard', 'today', undefined, L('Command Center', 'Komuta Merkezi'), 'dashboard panel home today plan'),
   e('basics', 'today', undefined, undefined, 'probability basics beginner course start from scratch olasılık sıfırdan başlangıç kurs ders'),
   e('srs', 'today', 'review', L('Due Reviews', 'Vadesi Gelen Tekrarlar'), 'flashcards fsrs due'),
@@ -124,10 +125,29 @@ export const NAV_ENTRIES: NavEntry[] = [
   e('settings', 'personal', undefined, undefined, 'preferences theme language backup sync'),
 ];
 
-/** v0.2 Alt+1…0,−,= order (kept for muscle memory). */
-export const HOTKEY_ORDER: Route[] = ['dashboard', 'academy', 'memory', 'math', 'advmath', 'vault', 'arena', 'lab', 'coach', 'srs', 'analytics', 'settings'];
+/** Gambling Math Lab (separate app): the course, the two gambling books and settings only. */
+const GAMBLE_WORKSPACES: { id: WorkspaceId; label: L }[] = [
+  { id: 'today', label: L('Start here', 'Buradan başla') },
+  { id: 'math', label: L('Bollman · Dittmar', 'Bollman · Dittmar') },
+  { id: 'personal', label: L('App', 'Uygulama') },
+];
+const GAMBLE_NAV: NavEntry[] = [
+  e('basics', 'today', undefined, undefined, 'probability basics beginner course olasılık sıfırdan'),
+  e('gamble', 'math', undefined, L('Lessons', 'Dersler'), 'lessons chapters bollman dittmar dersler bölümler'),
+  e('gamble', 'math', 'practice', L('Practice', 'Alıştırma'), 'practice exercises drills alıştırma'),
+  e('gamble', 'math', 'test', L('Tests', 'Testler'), 'test exam sınav'),
+  e('gamble', 'math', 'tools', L('Calculators', 'Hesaplayıcılar'), 'calculator simulator hesaplayıcı'),
+  e('settings', 'personal', undefined, undefined, 'preferences theme language backup'),
+];
 
-export const ALL_ROUTES = Object.keys(SCREENS) as Route[];
+export const WORKSPACES = IS_GAMBLE_APP ? GAMBLE_WORKSPACES : FULL_WORKSPACES;
+export const NAV_ENTRIES: NavEntry[] = IS_GAMBLE_APP ? GAMBLE_NAV : FULL_NAV;
+
+/** v0.2 Alt+1…0,−,= order (kept for muscle memory). */
+export const HOTKEY_ORDER: Route[] = IS_GAMBLE_APP ? ['basics', 'gamble', 'settings'] : ['dashboard', 'academy', 'memory', 'math', 'advmath', 'vault', 'arena', 'lab', 'coach', 'srs', 'analytics', 'settings'];
+
+export const ALL_ROUTES = (IS_GAMBLE_APP ? ['basics', 'gamble', 'settings'] : Object.keys(SCREENS)) as Route[];
+export const HOME_ROUTE: Route = IS_GAMBLE_APP ? 'gamble' : 'dashboard';
 export function workspaceOf(r: Route): WorkspaceId {
   return NAV_ENTRIES.find((n) => n.route === r && !n.sub)?.ws ?? NAV_ENTRIES.find((n) => n.route === r)?.ws ?? 'today';
 }

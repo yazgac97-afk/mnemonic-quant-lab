@@ -1,11 +1,13 @@
-import { Suspense, useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { onAppUpdate } from '../platform';
 import { setState, useAppState, type ThemeId } from '../core/store';
 import { L, useT } from '../i18n';
 import { useHotkeys } from './components/kit';
 import { MODULES } from './modules';
 import { Menu, Search, Star, PanelLeftClose, PanelLeftOpen, ChevronDown, ChevronRight, Maximize2, Minimize2, Palette, X } from 'lucide-react';
-import { ALL_ROUTES, HOTKEY_ORDER, NAV_ENTRIES, SCREENS, WORKSPACES, workspaceOf, type NavEntry, type Route } from './routes';
+import { ALL_ROUTES, HOME_ROUTE, HOTKEY_ORDER, NAV_ENTRIES, SCREENS, WORKSPACES, workspaceOf, type NavEntry, type Route } from './routes';
+import { APP_MARK, APP_NAME, IS_GAMBLE_APP } from '../appKind';
+import { BookOpen, ClipboardCheck, Dumbbell, GraduationCap } from 'lucide-react';
 import { LogoSymbol } from './components/brand';
 import { CommandPalette } from './components/CommandPalette';
 
@@ -26,7 +28,7 @@ export const THEMES: { id: ThemeId; label: L }[] = [
 function parseHash(): { r: Route; sub?: string } {
   const [r, ...rest] = location.hash.replace(/^#\/?/, '').split('/');
   const sub = rest.join('/');
-  return { r: ((ALL_ROUTES as string[]).includes(r) ? r : 'dashboard') as Route, sub: sub || undefined };
+  return { r: ((ALL_ROUTES as string[]).includes(r) ? r : HOME_ROUTE) as Route, sub: sub || undefined };
 }
 
 function usePrefersDark() {
@@ -81,6 +83,7 @@ export default function App() {
   useEffect(() => {
     document.documentElement.style.setProperty('--accent', MODULES[r].accent);
   }, [r]);
+  useEffect(() => { document.title = APP_NAME; }, []);
 
   const go = (route: Route, s?: string) => {
     setRoute({ r: route, sub: s });
@@ -171,8 +174,8 @@ export default function App() {
           <LogoSymbol size={collapsed ? 30 : 32} />
           {!collapsed && (
             <div>
-              <div className="name">Mnemonic Quant Lab</div>
-              <div className="mark">MEMORY · MATHEMATICS · MARKETS</div>
+              <div className="name">{APP_NAME}</div>
+              <div className="mark">{APP_MARK}</div>
             </div>
           )}
           <button className="btn sm ghost drawer-close" onClick={() => setDrawer(false)} aria-label={t(L('Close menu', 'Menüyü kapat'))}><X size={16} /></button>
@@ -275,7 +278,16 @@ export default function App() {
         </div>
       </main>
       <nav className="bottom-nav" aria-label="primary">
-        {(settings.mobileTabs as Route[]).filter((id) => MODULES[id]).slice(0, 4).map((id) => {
+        {IS_GAMBLE_APP && GAMBLE_TABS.map((x) => {
+          const on = r === x.r && (sub ?? undefined) === x.sub;
+          return (
+            <button key={x.r + (x.sub ?? '')} className={on ? 'on' : ''} onClick={() => go(x.r, x.sub)} aria-current={on ? 'page' : undefined}>
+              <span className="bi">{x.icon}</span>
+              {t(x.label)}
+            </button>
+          );
+        })}
+        {!IS_GAMBLE_APP && (settings.mobileTabs as Route[]).filter((id) => MODULES[id]).slice(0, 4).map((id) => {
           const Ic = MODULES[id].icon;
           return (
             <button key={id} className={r === id ? 'on' : ''} style={{ ['--mod' as string]: MODULES[id].accent }} onClick={() => go(id)} aria-current={r === id ? 'page' : undefined}>
@@ -284,7 +296,7 @@ export default function App() {
             </button>
           );
         })}
-        <button className={!settings.mobileTabs.includes(r) ? 'on' : ''} style={{ ['--mod' as string]: MODULES[r].accent }} onClick={() => setDrawer(true)}>
+        <button className={!IS_GAMBLE_APP && !settings.mobileTabs.includes(r) ? 'on' : ''} style={{ ['--mod' as string]: MODULES[r].accent }} onClick={() => setDrawer(true)}>
           <span className="bi"><Menu size={19} /></span>
           {t(L('More', 'Diğer'))}
         </button>
@@ -301,6 +313,14 @@ export default function App() {
   );
 }
 
+/** Bottom tabs of the Gambling Math Lab app (phone layout). The fifth button opens the menu. */
+const GAMBLE_TABS: { r: Route; sub?: string; icon: ReactNode; label: L }[] = [
+  { r: 'basics', icon: <GraduationCap size={19} />, label: L('Course', 'Kurs') },
+  { r: 'gamble', icon: <BookOpen size={19} />, label: L('Lessons', 'Dersler') },
+  { r: 'gamble', sub: 'practice', icon: <Dumbbell size={19} />, label: L('Practice', 'Alıştırma') },
+  { r: 'gamble', sub: 'test', icon: <ClipboardCheck size={19} />, label: L('Tests', 'Testler') },
+];
+
 /** First launch of the bilingual build: pick the language once (changeable any time in the sidebar or Settings). */
 function FirstRunLanguage({ current }: { current: 'en' | 'tr' }) {
   const pick = (l: 'en' | 'tr') => setState((s) => { s.settings.lang = l; s.settings.langChosen = true; }, { durable: true });
@@ -308,7 +328,7 @@ function FirstRunLanguage({ current }: { current: 'en' | 'tr' }) {
     <main className="first-run-lang" aria-labelledby="frl-h">
       <div className="panel" style={{ maxWidth: 420, width: '100%', textAlign: 'center' }}>
         <LogoSymbol size={44} />
-        <h1 id="frl-h" className="mt" style={{ fontSize: '1.35em' }}>Mnemonic Quant Lab</h1>
+        <h1 id="frl-h" className="mt" style={{ fontSize: '1.35em' }}>{APP_NAME}</h1>
         <p className="muted"><span lang="en">Choose your language</span> · <span lang="tr">Dilinizi seçin</span></p>
         <div className="col gap-s mt">
           <button className={`btn ${current === 'tr' ? 'primary' : ''}`} style={{ justifyContent: 'center', minHeight: 48 }} onClick={() => pick('tr')} autoFocus={current === 'tr'} lang="tr">Türkçe</button>

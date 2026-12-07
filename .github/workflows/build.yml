@@ -51,6 +51,7 @@ jobs:
           Windows Setup: installs per user (no admin), adds Start-menu and desktop shortcuts, can be removed from Settings → Apps; uninstalling keeps your progress.
           Windows portable: single .exe, nothing installed. Both share the same progress on one PC.
           Windows builds are not code-signed, so SmartScreen may ask: "More info" → "Run anyway".
+          Gambling Math Lab (GamblingMathLab-*): a separate app with only the gambling books (Bollman, Dittmar) and the Probability-from-scratch course. It installs next to Mnemonic Quant Lab. On Windows it starts from the main app's progress the first time; on Android use Settings → Backup (export in one app, import in the other) to carry progress over.
           NOTES
 
   android:
@@ -115,15 +116,79 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "v${VERSION}" MnemonicQuantLab-*-Windows.exe MnemonicQuantLab-*-Windows-Setup.exe MnemonicQuantLab-*-Windows.zip --clobber -R "${{ github.repository }}"
 
+  # ---- Gambling Math Lab: a separate app (own ID, name, icon) from the same code ----
+  android-gamble:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: 1
+      - name: Build web app (Gambling Math Lab)
+        run: npm run build:gamble
+      - name: Copy web build into the Android project and rebrand it
+        run: |
+          npx cap sync android
+          bash scripts/gamble-android.sh
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - uses: android-actions/setup-android@v4
+      - name: Build signed APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace
+      - name: Name the APK
+        run: cp android/app/build/outputs/apk/release/app-release.apk "GamblingMathLab-${VERSION}.apk"
+      - name: Upload to the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "v${VERSION}" GamblingMathLab-${VERSION}.apk --clobber -R "${{ github.repository }}"
+
+  windows-gamble:
+    needs: prepare
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build Windows installer + portable app (Gambling Math Lab)
+        run: npm run dist:win:gamble -- --publish never -c.extraMetadata.version=${VERSION}
+      - name: Name the EXEs and zip the portable app
+        run: |
+          cp release-gamble/*-portable.exe "GamblingMathLab-${VERSION}-Windows.exe"
+          cp release-gamble/*-setup.exe "GamblingMathLab-${VERSION}-Windows-Setup.exe"
+          7z a -tzip "GamblingMathLab-${VERSION}-Windows.zip" "GamblingMathLab-${VERSION}-Windows.exe"
+      - name: Upload to the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "v${VERSION}" GamblingMathLab-*-Windows.exe GamblingMathLab-*-Windows-Setup.exe GamblingMathLab-*-Windows.zip --clobber -R "${{ github.repository }}"
+
   release:
-    needs: [android, windows]
+    needs: [android, windows, android-gamble, windows-gamble]
     runs-on: ubuntu-latest
     steps:
-      - name: Publish the release (only when all four packages built)
+      - name: Publish the release (only when every package built)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           n=$(gh release view "v${VERSION}" -R "${{ github.repository }}" --json assets --jq '.assets | length')
           echo "assets: $n"
-          test "$n" -ge 4
+          test "$n" -ge 8
           gh release edit "v${VERSION}" -R "${{ github.repository }}" --draft=false --latest

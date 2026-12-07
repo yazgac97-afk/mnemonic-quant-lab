@@ -18,6 +18,8 @@
     "dist:win": "npm run build && electron-builder --win portable nsis",
     "android:sync": "npm run build && npx cap sync android",
     "android:open": "npx cap open android",
+    "build:gamble": "tsc --noEmit && vite build --mode gamble",
+    "dist:win:gamble": "npm run build:gamble && electron-builder --win portable nsis -c.appId=com.kumcap.gamblingmathlab -c.productName=\"Gambling Math Lab\" -c.win.icon=brand-gamble/icon.ico -c.nsis.installerIcon=brand-gamble/icon.ico -c.nsis.uninstallerIcon=brand-gamble/icon.ico -c.nsis.installerHeaderIcon=brand-gamble/icon.ico -c.directories.output=release-gamble -c.extraMetadata.productName=\"Gambling Math Lab\" -c.extraMetadata.mqlApp=gamble",
     "build:tr": "tsc --noEmit && vite build --mode tr",
     "build:en": "tsc --noEmit && vite build --mode en",
     "dist:win:tr": "npm run build:tr && electron-builder --win portable nsis -c.appId=com.kumcap.mnemonicquantlab -c.productName=\"Mnemonic Quant Lab TR\" -c.nsis.installerLanguages=tr_TR -c.nsis.language=1055",

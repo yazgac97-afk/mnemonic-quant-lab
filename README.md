@@ -165,3 +165,15 @@ tests/     core, math (25,200 generated questions verified), memory/MM/arena/adv
 - Advanced Mathematics: multivariable calculus, ODEs, optimisation, numerical methods, time series.
 - FSRS parameter optimisation from your own review log; native OS notifications through Capacitor/Electron.
 - Accounts plus conflict-aware sync (the current sync is last-write-wins snapshots).
+
+## Gambling Math Lab (separate app)
+
+The same code also builds **Gambling Math Lab**, a separate app with only the gambling books
+(Bollman, Dittmar) and the Probability-from-scratch course: own application ID
+(`com.kumcap.gamblingmathlab`), name and icon, so it installs next to Mnemonic Quant Lab.
+
+- Web: `npm run build:gamble` (`--mode gamble`, sets `VITE_APP_KIND=gamble`; see `src/appKind.ts`).
+- Windows: `npm run dist:win:gamble` → `release-gamble/`.
+- Android: `npm run build:gamble && npx cap sync android && bash scripts/gamble-android.sh`, then build the APK
+  (the script changes the application ID, name, launcher icons and splash; CI only — don't commit the result).
+- Icons and splash: `brand-gamble/`.
