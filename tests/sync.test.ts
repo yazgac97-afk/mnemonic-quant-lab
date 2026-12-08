@@ -14,11 +14,11 @@ const card = (id: string, reviews: number[]): SrsCard => ({
 const session = (id: string, t: number) => ({ id, module: 'math' as const, game: 'mixed', startedAt: t, durationMs: 1, items: [], score: 1 });
 
 describe('schema v3 migration', () => {
-  it('maps the v0.2 dark theme to Quant Obsidian and adds new collections without touching progress', () => {
+  it('maps the v0.2 dark theme to the default (Trading Workstation) and adds new collections without touching progress', () => {
     const v2 = { version: 2, settings: { theme: 'dark', lang: 'tr' }, sessions: [session('a', 1)], cards: [card('c', [5])], records: { x: 3 } };
     const s = migrate(v2);
     expect(s.version).toBe(3);
-    expect(s.settings.theme).toBe('obsidian');
+    expect(s.settings.theme).toBe('tt');
     expect(s.settings.lang).toBe('tr');
     expect(s.sessions).toHaveLength(1);
     expect(s.cards[0].history).toHaveLength(1);
@@ -40,7 +40,7 @@ describe('schema v3 migration', () => {
   });
   it('keeps light theme and rejects unknown theme ids', () => {
     expect(migrate({ settings: { theme: 'light' } }).settings.theme).toBe('light');
-    expect(migrate({ settings: { theme: 'neon' } }).settings.theme).toBe('obsidian');
+    expect(migrate({ settings: { theme: 'neon' } }).settings.theme).toBe('tt');
   });
 });
 
@@ -113,5 +113,14 @@ describe('sync v2 protocol', () => {
   it('requires a well-formed authorization header', async () => {
     const r = await fetch(`${base}/api/v2/sync`);
     expect(r.status).toBe(401);
+  });
+});
+
+describe('Trading Workstation default (2026-12-08)', () => {
+  it('moves the previous default once, keeps a deliberate choice afterwards', () => {
+    const once = migrate({ settings: { theme: 'obsidian' } });
+    expect(once.settings.theme).toBe('tt');
+    expect(migrate({ ...once, settings: { ...once.settings, theme: 'obsidian' } }).settings.theme).toBe('obsidian');
+    expect(migrate({ settings: { theme: 'light' } }).settings.theme).toBe('light');
   });
 });
