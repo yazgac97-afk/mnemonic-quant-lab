@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { getState, resetAll, setState, useAppState, type DailyBlock, type Settings as S } from '../../core/store';
 import { L, Lf, useT } from '../../i18n';
 import { requestNotificationPermission, scheduleDailyReminder } from '../../platform';
@@ -10,6 +10,7 @@ import { ALL_ROUTES, type Route } from '../routes';
 import { SyncPanel } from './settings/SyncPanel';
 import { BackupPanel } from './settings/BackupPanel';
 import { PROFILES, type ProfileId } from '../../core/planner';
+import { DEFAULT_MODEL, deviceKey, deviceModel, maskKey, onAiConfigChange, setDeviceKey, setDeviceModel } from '../../ai/client';
 
 const BLOCK_NAMES: Record<DailyBlock['key'], L> = {
   memory: L('Memory Gym', 'Hafıza Spor Salonu'), math: L('Quick Math Gym', 'Hızlı Matematik'), formula: L('Formula Recall', 'Formül Hatırlama'), arena: L('Trading Interview', 'Trading Mülakatı'), advmath: L('Advanced Mathematics', 'İleri Matematik'),
@@ -158,17 +159,7 @@ export default function SettingsScreen({ sub }: ScreenProps) {
         <Row label={L('Default contract multiplier', 'Varsayılan kontrat çarpanı')}><input className="input mono" type="number" min={1} style={{ width: 100 }} value={s.fin.multiplier} onChange={(e) => setFin('multiplier', Math.max(1, +e.target.value))} /></Row>
       </>
     ) },
-    { id: 'ai', label: L('AI backend', 'YZ arka ucu'), keywords: 'ai claude anthropic server sunucu', render: () => (
-      <>
-        <p className="small muted">{t(L('URL of your Mnemonic Quant Lab server (it holds the Anthropic key). Never paste an API key here. On a phone the server must be reachable over HTTPS.', 'Mnemonic Quant Lab sunucunuzun URL’si (Anthropic anahtarını o tutar). Buraya asla API anahtarı yapıştırmayın. Telefonda sunucuya HTTPS ile erişilebilmelidir.'))}</p>
-        <div className="row mt">
-          <input className="input" style={{ flex: 1 }} placeholder="http://localhost:8787" value={s.aiEndpoint} aria-label={t(L('AI backend URL', 'YZ arka uç URL'))} onChange={(e) => { const v = e.target.value; if (/sk-ant-|sk-[a-z0-9]{20,}/i.test(v)) { setMsg(t(L('That looks like an API key — it was not saved. Put it in the server’s ANTHROPIC_API_KEY environment variable.', 'Bu bir API anahtarına benziyor — kaydedilmedi. Sunucunun ANTHROPIC_API_KEY ortam değişkenine koyun.'))); return; } set('aiEndpoint', v); }} />
-          <button className="btn" onClick={testBackend} disabled={!s.aiEndpoint}>{t(L('Test', 'Test et'))}</button>
-        </div>
-        {health && <div className="small mt" role="status">{health}</div>}
-        {msg && <div className="small mt red">{msg}</div>}
-      </>
-    ) },
+    { id: 'ai', label: L('AI', 'YZ'), keywords: 'ai claude anthropic api key anahtar server sunucu asistan', render: () => <AiSettings testBackend={testBackend} health={health} msg={msg} setMsg={setMsg} /> },
     { id: 'srs', label: L('Spaced repetition', 'Aralıklı tekrar'), keywords: 'fsrs retention kalıcılık', render: () => (
       <>
         <Row label={L('Target retention', 'Hedef kalıcılık')}><input type="range" min={0.8} max={0.97} step={0.01} value={s.requestRetention} onChange={(e) => set('requestRetention', +e.target.value)} aria-label={t(L('Target retention', 'Hedef kalıcılık'))} /><span className="mono">{Math.round(s.requestRetention * 100)}%</span></Row>
@@ -228,3 +219,43 @@ export default function SettingsScreen({ sub }: ScreenProps) {
   );
 }
 
+
+/** AI: your own Anthropic key on this device (simplest; works on the phone), or a backend URL. */
+function AiSettings({ testBackend, health, msg, setMsg }: { testBackend: () => void; health: string; msg: string; setMsg: (m: string) => void }) {
+  const t = useT();
+  const s = useAppState((x) => x.settings);
+  const [, force] = useState(0);
+  useEffect(() => onAiConfigChange(() => force((n) => n + 1)), []);
+  const [k, setK] = useState('');
+  const [m, setM] = useState(deviceModel());
+  const key = deviceKey();
+  return (
+    <>
+      <h3 className="small" style={{ margin: '0 0 6px' }}>{t(L('Your Anthropic API key (this device only)', 'Anthropic API anahtarın (sadece bu cihaz)'))}</h3>
+      <p className="small muted">{t(L('The AI assistant (the “Ask AI” button on every page) and the tutors use it. It is stored only on this device, outside the app data: never exported, backed up or synced, and sent only to api.anthropic.com.', 'Yapay zekâ asistanı (her sayfadaki “YZ’ye sor” düğmesi) ve eğitmenler bunu kullanır. Anahtar sadece bu cihazda, uygulama verisinin dışında tutulur: dışa aktarılmaz, yedeğe girmez, senkronlanmaz ve yalnızca api.anthropic.com’a gönderilir.'))}</p>
+      {key ? (
+        <div className="row mt" style={{ alignItems: 'center' }}>
+          <span className="mono">{maskKey(key)}</span>
+          <button className="btn sm" onClick={() => setDeviceKey('')}>{t(L('Remove', 'Sil'))}</button>
+        </div>
+      ) : (
+        <form className="row mt" onSubmit={(e) => { e.preventDefault(); if (!k.trim().startsWith('sk-')) { setMsg(t(L('That does not look like an Anthropic key (it starts with sk-ant-).', 'Bu bir Anthropic anahtarına benzemiyor (sk-ant- ile başlar).'))); return; } setDeviceKey(k); setK(''); setMsg(''); }}>
+          <input className="input mono" style={{ flex: 1 }} type="password" autoComplete="off" placeholder="sk-ant-…" value={k} onChange={(e) => setK(e.target.value)} aria-label={t(L('Anthropic API key', 'Anthropic API anahtarı'))} />
+          <button className="btn primary" disabled={!k.trim()}>{t(L('Save', 'Kaydet'))}</button>
+        </form>
+      )}
+      <div className="row mt" style={{ alignItems: 'center' }}>
+        <span className="small muted">{t(L('Model', 'Model'))}</span>
+        <input className="input mono" style={{ flex: 1 }} value={m} placeholder={DEFAULT_MODEL} onChange={(e) => setM(e.target.value)} onBlur={() => setDeviceModel(m)} aria-label={t(L('Model', 'Model'))} />
+      </div>
+      <h3 className="small" style={{ margin: '18px 0 6px' }}>{t(L('Or: your own AI backend', 'Ya da: kendi YZ sunucun'))}</h3>
+      <p className="small muted">{t(L('URL of a Mnemonic Quant Lab server that holds the key itself. When set, it is used instead of the key above. Never paste an API key into this field.', 'Anahtarı kendisi tutan bir Mnemonic Quant Lab sunucusunun adresi. Doluysa yukarıdaki anahtar yerine bu kullanılır. Bu alana asla API anahtarı yapıştırma.'))}</p>
+      <div className="row mt">
+        <input className="input" style={{ flex: 1 }} placeholder="http://localhost:8787" value={s.aiEndpoint} aria-label={t(L('AI backend URL', 'YZ arka uç URL'))} onChange={(e) => { const v = e.target.value; if (/sk-ant-|sk-[a-z0-9]{20,}/i.test(v)) { setMsg(t(L('That looks like an API key — it was not saved here. Put it in the key field above.', 'Bu bir API anahtarına benziyor — buraya kaydedilmedi. Yukarıdaki anahtar alanına koy.'))); return; } setState((st) => void (st.settings.aiEndpoint = v)); }} />
+        <button className="btn" onClick={testBackend} disabled={!s.aiEndpoint}>{t(L('Test', 'Test et'))}</button>
+      </div>
+      {health && <div className="small mt" role="status">{health}</div>}
+      {msg && <div className="small mt red">{msg}</div>}
+    </>
+  );
+}

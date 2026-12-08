@@ -7,6 +7,7 @@ import { MODULES } from './modules';
 import { Menu, Search, Star, PanelLeftClose, PanelLeftOpen, ChevronDown, ChevronRight, Maximize2, Minimize2, Palette, X } from 'lucide-react';
 import { ALL_ROUTES, HOME_ROUTE, HOTKEY_ORDER, NAV_ENTRIES, SCREENS, WORKSPACES, workspaceOf, type NavEntry, type Route } from './routes';
 import { APP_MARK, APP_NAME, IS_GAMBLE_APP } from '../appKind';
+import { Copilot } from './components/Copilot';
 import { BookOpen, ClipboardCheck, Dumbbell, GraduationCap } from 'lucide-react';
 import { LogoSymbol } from './components/brand';
 import { CommandPalette } from './components/CommandPalette';
@@ -301,6 +302,7 @@ export default function App() {
           {t(L('More', 'Diğer'))}
         </button>
       </nav>
+      <Copilot />
       <CommandPalette open={palette} onClose={() => setPalette(false)} go={go} actions={actions} lang={settings.lang} />
       {updateReady && (
         <div className="update-toast" role="status">

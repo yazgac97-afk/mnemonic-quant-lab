@@ -1,0 +1,3 @@
+export declare const NUMERIC_RULE: string;
+export declare const MODE_PROMPTS: Record<string, string>;
+export declare function systemPrompt(mode: string, lang: string, context?: string, page?: string, app?: string): string;

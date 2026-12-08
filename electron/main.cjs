@@ -113,9 +113,23 @@ if (!app.requestSingleInstanceLock()) {
     if (w) { if (w.isMinimized()) w.restore(); w.focus(); }
   });
   migrateEditionData();
-  app.whenReady().then(async () => {
+  // The AI assistant can call api.anthropic.com directly with the user's own key (typed on this device).
+// The bundled page has a file:// origin; make sure the browser's CORS check accepts Anthropic's answer.
+function allowAnthropicCors() {
+  session.defaultSession.webRequest.onHeadersReceived({ urls: ['https://api.anthropic.com/*'] }, (d, cb) => {
+    const h = {};
+    for (const [k, v] of Object.entries(d.responseHeaders || {})) if (!/^access-control-allow-(origin|headers|methods)$/i.test(k)) h[k] = v;
+    h['access-control-allow-origin'] = ['*'];
+    h['access-control-allow-headers'] = ['*'];
+    h['access-control-allow-methods'] = ['POST, OPTIONS'];
+    cb({ responseHeaders: h, statusLine: d.method === 'OPTIONS' ? 'HTTP/1.1 204 No Content' : d.statusLine });
+  });
+}
+
+app.whenReady().then(async () => {
     session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => cb(permission === 'notifications'));
     session.defaultSession.setPermissionCheckHandler((_wc, permission) => permission === 'notifications');
+    allowAnthropicCors();
     await startBackend().catch((e) => console.error('backend failed', e.message));
     createWindow();
     app.on('activate', () => BrowserWindow.getAllWindows().length === 0 && createWindow());

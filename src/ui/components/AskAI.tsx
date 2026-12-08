@@ -33,7 +33,7 @@ export function AskAI({ context, suggestions = [] }: { context: string; suggesti
   if (!ready) {
     return (
       <div className="panel tight small muted">
-        {t(L('The AI tutor needs a backend URL (Settings → AI backend). The worked solution and rationale above are always available offline.', 'Yapay zekâ eğitmeni için bir sunucu adresi gerekir (Ayarlar → YZ sunucusu). Yukarıdaki çözüm ve gerekçe çevrimdışı da her zaman görünür.'))}
+        {t(L('The AI tutor needs your Anthropic API key (Settings → AI, or the “Ask AI” button). The worked solution and rationale above are always available offline.', 'Yapay zekâ eğitmeni için Anthropic API anahtarın gerekir (Ayarlar → YZ ya da “YZ’ye sor” düğmesi). Yukarıdaki çözüm ve gerekçe çevrimdışı da her zaman görünür.'))}
       </div>
     );
   }

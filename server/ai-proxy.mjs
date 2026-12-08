@@ -28,29 +28,7 @@ const syncDir = () => process.env.SYNC_DIR || path.resolve('sync-data');
 const ALLOWED = (process.env.ALLOWED_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean);
 const MAX_BODY = 25 * 1024 * 1024;
 
-const NUMERIC_RULE = `NUMERIC SAFETY RULE (mandatory): never state the result of a calculation yourself. Write every computed number as a tag [[calc: <expression>]] using only + - * / ^ ( ), numbers, and functions sqrt, ln, log10, exp, abs, min, max, N (standard normal CDF), phi (normal pdf). Example: "the forward is [[calc: 32.5*(1+0.45*90/365)/(1+0.05*90/360)]]". The app evaluates these deterministically and shows the engine's value to the user. Exact inputs given by the user may be written plainly.`;
-
-const MODE_PROMPTS = {
-  tutor: 'You are a precise, encouraging tutor for memory techniques, mental arithmetic, advanced mathematics and quantitative finance. Explain intuition first, then the formal statement, then a worked example.',
-  socratic: 'SOCRATIC MODE: never reveal the final answer immediately. Guide the learner with one focused question at a time, check their reasoning, and give hints of increasing strength only when they are stuck.',
-  examiner: 'EXAMINER MODE: run a rigorous timed assessment. Ask one question at a time, wait for the answer, then grade it strictly (correct / partially / incorrect) with a one-line justification before the next question. After 8 questions give a score and the top three weaknesses.',
-  memory: 'MEMORY COACH: design personalised mnemonics (method of loci, Major system, PAO, peg, story, keyword). Ask about the user\'s own routes, people and interests and build vivid, interactive images from them.',
-  mentalmath: 'MENTAL MATH COACH: show the fastest reliable mental technique (decomposition, compensation, base-100, difference of squares, known fractions, logs) with explicit intermediate steps, plus a sanity-check estimate.',
-  interviewer: 'AI TRADING INTERVIEWER: you are a demanding interviewer at a quantitative trading firm. Ask original questions on mental math, probability, expected value, market making and options intuition; probe follow-ups; at the end give a structured evaluation (speed, accuracy, communication, risk judgement) and a drill plan. Problems must be original.',
-  formula: 'FORMULA TUTOR: explain, derive, rearrange and test formulas. Always state assumptions and conventions (day count, compounding: linear vs compound vs continuous — never substitute one silently).',
-  planner: 'STUDY PLANNER: build a realistic daily and weekly routine from the performance context (weakest areas first, interleaved, spaced). Output a compact schedule with minutes per block and the exact app module to use.',
-  exercise: 'EXERCISE GENERATOR: output ONLY a JSON array of 5 original exercises: [{"prompt_en": str, "prompt_tr": str, "expression": str (evaluable with the functions listed), "answer": number, "tolerance": number (relative), "explanation_en": str, "explanation_tr": str}]. The app recomputes "expression" and discards exercises whose expression fails.',
-  extract: 'NOTE EXTRACTOR: read the supplied notes/PDF and output ONLY JSON: {"lesson_title": str, "lesson_summary": str, "flashcards": [{"front": str, "back": str}], "exercises": [{"prompt_en": str, "prompt_tr": str, "expression": str, "answer": number, "tolerance": number}]}. Flashcards must be atomic (one fact each). Use LaTeX between $…$ for formulas.',
-};
-
-function systemPrompt(mode, lang, context) {
-  const language = lang === 'tr'
-    ? 'Respond in Turkish. Keep standard English financial terminology (e.g. basis, carry, delta, DV01) and explain it in Turkish where useful.'
-    : 'Respond in English.';
-  return [MODE_PROMPTS[mode] || MODE_PROMPTS.tutor, language, NUMERIC_RULE,
-    'Do not fabricate live market prices; if prices are needed, use clearly labelled hypothetical numbers or ask the user for data. Distinguish task-specific skill gains from claims about general intelligence.',
-    context ? `Learner performance context (from the app, aggregated):\n${context}` : ''].filter(Boolean).join('\n\n');
-}
+import { systemPrompt } from './prompts.mjs';
 
 function corsOrigin(origin) {
   if (!origin || origin === 'null') return origin || '*';
@@ -97,20 +75,26 @@ async function handleAI(req, res, origin) {
   if (!key) return send(res, 503, { error: 'ANTHROPIC_API_KEY is not set on the server' }, origin);
   if (rateLimited(req.socket.remoteAddress || '?')) return send(res, 429, { error: 'rate limited' }, origin);
   const body = JSON.parse(await readBody(req));
-  const { mode = 'tutor', lang = 'en', messages = [], context = '', attachment } = body;
+  const { mode = 'tutor', lang = 'en', messages = [], context = '', attachment, images = [], page = '', app = '' } = body;
   if (!Array.isArray(messages) || messages.length === 0) return send(res, 400, { error: 'messages required' }, origin);
   const msgs = messages.slice(-30).map((m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content).slice(0, 20000) }));
+  const blocks = [];
+  for (const im of Array.isArray(images) ? images.slice(0, 6) : []) {
+    if (im && typeof im.base64 === 'string' && /^image\/(png|jpeg|gif|webp)$/.test(im.mediaType)) blocks.push({ type: 'image', source: { type: 'base64', media_type: im.mediaType, data: im.base64 } });
+  }
   if (attachment && attachment.base64) {
-    const last = msgs[msgs.length - 1];
-    const block = attachment.mediaType === 'application/pdf'
+    blocks.push(attachment.mediaType === 'application/pdf'
       ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: attachment.base64 } }
-      : { type: 'text', text: Buffer.from(attachment.base64, 'base64').toString('utf8').slice(0, 200000) };
-    last.content = [block, { type: 'text', text: last.content }];
+      : { type: 'text', text: Buffer.from(attachment.base64, 'base64').toString('utf8').slice(0, 200000) });
+  }
+  if (blocks.length) {
+    const last = msgs[msgs.length - 1];
+    last.content = [...blocks, { type: 'text', text: last.content }];
   }
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: MODEL, max_tokens: mode === 'extract' ? 8000 : 2500, system: systemPrompt(mode, lang, context), messages: msgs }),
+    body: JSON.stringify({ model: MODEL, max_tokens: mode === 'extract' ? 8000 : 2500, system: systemPrompt(mode, lang, context, page, app), messages: msgs }),
   });
   const data = await r.json().catch(() => ({}));
   if (!r.ok) {

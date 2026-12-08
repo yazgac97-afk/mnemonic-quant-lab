@@ -1,7 +1,10 @@
 /**
- * AI coach client. The browser never holds an API key: it talks to the user's own
- * backend (server/ai-proxy.mjs, or the Electron main process), which injects the
- * Anthropic credentials server-side.
+ * AI client. Two ways to reach Claude:
+ *  1. the user's own backend (server/ai-proxy.mjs or the Electron main process), which holds the
+ *     Anthropic key server-side — preferred when a backend URL is set;
+ *  2. the user's own Anthropic API key, typed into this device only (no server needed, so the AI works
+ *     on the phone too). That key lives in a separate localStorage entry: it is never part of the app
+ *     state, so it is never exported, backed up or synced, and it is sent only to api.anthropic.com.
  *
  * Numerical safety: the model is instructed to express every computed number as a
  * [[calc: <expression>]] tag. The client evaluates each tag with the deterministic
@@ -10,11 +13,13 @@
  * is the engine's result.
  */
 import { evaluate, ExprError } from '../core/expr';
+import { isNativeApp } from '../platform';
+import { systemPrompt } from './prompts';
 import { getState } from '../core/store';
 import { median } from '../core/stats';
 import { tier } from '../core/adaptive';
 
-export type AiMode = 'tutor' | 'socratic' | 'examiner' | 'memory' | 'mentalmath' | 'interviewer' | 'formula' | 'planner' | 'exercise' | 'extract';
+export type AiMode = 'tutor' | 'socratic' | 'examiner' | 'memory' | 'mentalmath' | 'interviewer' | 'formula' | 'planner' | 'exercise' | 'extract' | 'copilot';
 export interface ChatMsg {
   role: 'user' | 'assistant';
   content: string;
@@ -25,9 +30,25 @@ export function aiEndpoint(): string {
   if (!e) return '';
   return e === 'same-origin' ? '' : e.replace(/\/$/, '');
 }
+// ---- the user's own API key, on this device only --------------------------------------------
+const KEY_ITEM = 'mql.ai.deviceKey';
+const MODEL_ITEM = 'mql.ai.model';
+export const DEFAULT_MODEL = 'claude-sonnet-5-5';
+export function deviceKey(): string { try { return localStorage.getItem(KEY_ITEM) ?? ''; } catch { return ''; } }
+export function setDeviceKey(k: string): void { try { if (k.trim()) localStorage.setItem(KEY_ITEM, k.trim()); else localStorage.removeItem(KEY_ITEM); } catch { /* storage unavailable */ } notifyAi(); }
+export function deviceModel(): string { try { return localStorage.getItem(MODEL_ITEM) || DEFAULT_MODEL; } catch { return DEFAULT_MODEL; } }
+export function setDeviceModel(m: string): void { try { if (m.trim() && m.trim() !== DEFAULT_MODEL) localStorage.setItem(MODEL_ITEM, m.trim()); else localStorage.removeItem(MODEL_ITEM); } catch { /* */ } notifyAi(); }
+/** Masked for display: sk-ant-…abcd */
+export const maskKey = (k: string) => (k.length > 12 ? `${k.slice(0, 7)}…${k.slice(-4)}` : '••••');
+const aiListeners = new Set<() => void>();
+export function onAiConfigChange(f: () => void): () => void { aiListeners.add(f); return () => aiListeners.delete(f); }
+function notifyAi() { aiListeners.forEach((f) => f()); }
+
 export function aiConfigured(): boolean {
-  return getState().settings.aiEndpoint.trim() !== '';
+  return getState().settings.aiEndpoint.trim() !== '' || deviceKey() !== '';
 }
+
+export interface AiImage { mediaType: string; base64: string }
 
 /** Compact, non-sensitive performance summary sent as context (no secrets, no raw logs). */
 export function performanceContext(): string {
@@ -63,13 +84,15 @@ export function performanceContext(): string {
   ].join('\n');
 }
 
-export async function askAI(mode: AiMode, messages: ChatMsg[], opts: { includeRecentSessions?: boolean; attachment?: { name: string; mediaType: string; base64: string } } = {}): Promise<string> {
-  if (!aiConfigured()) throw new Error('AI backend not configured (Settings → AI backend URL).');
+export async function askAI(mode: AiMode, messages: ChatMsg[], opts: { includeRecentSessions?: boolean; attachment?: { name: string; mediaType: string; base64: string }; images?: AiImage[]; page?: string; app?: string } = {}): Promise<string> {
+  if (!aiConfigured()) throw new Error('AI not set up (Settings → AI: add your Anthropic API key or a backend URL).');
   const lang = getState().settings.lang;
+  const context = opts.includeRecentSessions !== false ? performanceContext() : '';
+  if (!getState().settings.aiEndpoint.trim()) return askDirect(mode, lang, messages, context, opts);
   const res = await fetch(`${aiEndpoint()}/api/ai`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ mode, lang, messages, context: opts.includeRecentSessions !== false ? performanceContext() : '', attachment: opts.attachment }),
+    body: JSON.stringify({ mode, lang, messages, context, attachment: opts.attachment, images: opts.images, page: opts.page, app: opts.app }),
   });
   if (!res.ok) {
     const txt = await res.text().catch(() => '');
@@ -77,6 +100,40 @@ export async function askAI(mode: AiMode, messages: ChatMsg[], opts: { includeRe
   }
   const data = (await res.json()) as { text: string };
   return data.text;
+}
+
+/** Build Anthropic message content: images (and a PDF/text attachment) go into the last user turn. */
+export function buildMessages(messages: ChatMsg[], opts: { attachment?: { mediaType: string; base64: string }; images?: AiImage[] }): unknown[] {
+  const msgs: { role: string; content: unknown }[] = messages.slice(-30).map((m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content).slice(0, 20000) }));
+  const last = msgs[msgs.length - 1];
+  const blocks: unknown[] = [];
+  for (const im of opts.images ?? []) blocks.push({ type: 'image', source: { type: 'base64', media_type: im.mediaType, data: im.base64 } });
+  const a = opts.attachment;
+  if (a?.base64) blocks.push(a.mediaType === 'application/pdf' ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: a.base64 } } : { type: 'text', text: decodeB64(a.base64).slice(0, 200000) });
+  if (last && blocks.length) last.content = [...blocks, { type: 'text', text: last.content as string }];
+  return msgs;
+}
+const decodeB64 = (b: string) => { try { return new TextDecoder().decode(Uint8Array.from(atob(b), (c) => c.charCodeAt(0))); } catch { return ''; } };
+
+async function askDirect(mode: AiMode, lang: string, messages: ChatMsg[], context: string, opts: { attachment?: { mediaType: string; base64: string }; images?: AiImage[]; page?: string; app?: string }): Promise<string> {
+  const body = { model: deviceModel(), max_tokens: mode === 'extract' ? 8000 : 2500, system: systemPrompt(mode, lang, context, opts.page, opts.app), messages: buildMessages(messages, opts) };
+  const headers = { 'x-api-key': deviceKey(), 'anthropic-version': '2023-06-01', 'content-type': 'application/json' };
+  let status: number;
+  let data: { content?: { type: string; text?: string }[]; error?: { message?: string } };
+  if (isNativeApp()) {
+    // native HTTP: no browser CORS involved
+    const { CapacitorHttp } = await import('@capacitor/core');
+    const r = await CapacitorHttp.post({ url: 'https://api.anthropic.com/v1/messages', headers, data: body, connectTimeout: 20000, readTimeout: 120000 });
+    status = r.status; data = typeof r.data === 'string' ? JSON.parse(r.data || '{}') : r.data;
+  } else {
+    const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { ...headers, 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify(body) });
+    status = r.status; data = await r.json().catch(() => ({}));
+  }
+  if (status < 200 || status >= 300) {
+    const m = data?.error?.message || `HTTP ${status}`;
+    throw new Error(status === 401 ? `The API key was rejected (401). Check it in Settings → AI. ${m}` : `Anthropic API error ${status}: ${m}`);
+  }
+  return (data.content ?? []).filter((b) => b.type === 'text').map((b) => b.text ?? '').join('\n');
 }
 
 export interface CalcSegment {
