@@ -19,6 +19,7 @@ import './ui/readability.css';
 import './ui/lab.css';
 import './ui/refined.css';
 import './ui/tv.css';
+import './ui/tt.css';
 import App from './ui/App';
 import { registerServiceWorker } from './platform';
 

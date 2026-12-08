@@ -133,7 +133,7 @@ export interface Settings {
   reminderHour: number;
 }
 
-export type ThemeId = 'obsidian' | 'amber' | 'navy' | 'graphite' | 'amoled' | 'light' | 'hc-dark' | 'hc-light' | 'system';
+export type ThemeId = 'tt' | 'obsidian' | 'amber' | 'navy' | 'graphite' | 'amoled' | 'light' | 'hc-dark' | 'hc-light' | 'system';
 
 export interface FinDefaults {
   currency: string;
@@ -242,7 +242,7 @@ export function defaultState(): AppState {
       lang: EDITION_LANG ?? deviceLang(),
       editionApplied: EDITION_LANG ?? undefined,
       langChosen: EDITION_LANG != null,
-      theme: 'obsidian',
+      theme: 'tt',
       fontScale: 1,
       reduceMotion: false,
       sound: false,
@@ -320,7 +320,7 @@ export function migrate(raw: unknown): AppState {
   // v2 → v3 (MQL 2.0): theme ids, new collections, nested financial defaults
   const th = merged.settings.theme as string;
   if (th === 'dark') merged.settings.theme = 'obsidian';
-  if (!['obsidian', 'amber', 'navy', 'graphite', 'amoled', 'light', 'hc-dark', 'hc-light', 'system'].includes(merged.settings.theme)) merged.settings.theme = 'obsidian';
+  if (!['tt', 'obsidian', 'amber', 'navy', 'graphite', 'amoled', 'light', 'hc-dark', 'hc-light', 'system'].includes(merged.settings.theme)) merged.settings.theme = 'obsidian';
   merged.settings.fin = { ...base.settings.fin, ...(merged.settings.fin ?? {}) };
   merged.mistakes ??= [];
   merged.forecasts ??= [];
@@ -333,6 +333,11 @@ export function migrate(raw: unknown): AppState {
   if (!(merged.settings as Settings & { autoProgress1?: boolean }).autoProgress1) {
     for (const [k, v] of Object.entries(merged.gamePrefs)) if (k.startsWith('g20:') && v?.mode === 'manual') merged.gamePrefs[k] = { ...v, mode: 'adaptive' };
     (merged.settings as Settings & { autoProgress1?: boolean }).autoProgress1 = true;
+  }
+  // 2026-12-08: the trading-workstation look becomes the default once; anyone on the previous default moves to it
+  if (!(merged.settings as Settings & { ttLook1?: boolean }).ttLook1) {
+    if (merged.settings.theme === 'obsidian') merged.settings.theme = 'tt';
+    (merged.settings as Settings & { ttLook1?: boolean }).ttLook1 = true;
   }
   // A session still marked active was cut off by the app closing: keep its answers, mark it honestly.
   for (const x of merged.sessions ?? []) if (x.status === 'active') x.status = 'incomplete';

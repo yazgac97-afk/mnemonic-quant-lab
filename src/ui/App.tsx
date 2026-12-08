@@ -15,7 +15,8 @@ import { CommandPalette } from './components/CommandPalette';
 export type { Route, ScreenProps } from './routes';
 
 export const THEMES: { id: ThemeId; label: L }[] = [
-  { id: 'obsidian', label: L('Quant Obsidian', 'Quant Obsidyen') },
+  { id: 'tt', label: L('Trading Workstation', 'Trading İstasyonu') },
+  { id: 'obsidian', label: L('TradingView', 'TradingView') },
   { id: 'amber', label: L('Terminal Amber', 'Terminal Kehribar') },
   { id: 'navy', label: L('Midnight Navy', 'Gece Laciverti') },
   { id: 'graphite', label: L('Professional Graphite', 'Profesyonel Grafit') },
@@ -65,7 +66,7 @@ export default function App() {
   }, []);
   useEffect(() => {
     const root = document.documentElement;
-    const theme = settings.theme === 'system' ? (prefersDark ? 'obsidian' : 'light') : settings.theme;
+    const theme = settings.theme === 'system' ? (prefersDark ? 'tt' : 'light') : settings.theme;
     root.dataset.theme = theme;
     root.dataset.bidask = settings.bidAskPalette ?? 'green-red';
     root.dataset.motion = settings.reduceMotion ? 'reduce' : 'full';
