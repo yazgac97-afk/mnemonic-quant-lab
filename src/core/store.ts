@@ -133,7 +133,7 @@ export interface Settings {
   reminderHour: number;
 }
 
-export type ThemeId = 'tt' | 'obsidian' | 'amber' | 'navy' | 'graphite' | 'amoled' | 'light' | 'hc-dark' | 'hc-light' | 'system';
+export type ThemeId = 'tt' | 'tt-light' | 'obsidian' | 'amber' | 'navy' | 'graphite' | 'amoled' | 'light' | 'hc-dark' | 'hc-light' | 'system';
 
 export interface FinDefaults {
   currency: string;
@@ -320,7 +320,7 @@ export function migrate(raw: unknown): AppState {
   // v2 → v3 (MQL 2.0): theme ids, new collections, nested financial defaults
   const th = merged.settings.theme as string;
   if (th === 'dark') merged.settings.theme = 'obsidian';
-  if (!['tt', 'obsidian', 'amber', 'navy', 'graphite', 'amoled', 'light', 'hc-dark', 'hc-light', 'system'].includes(merged.settings.theme)) merged.settings.theme = 'obsidian';
+  if (!['tt', 'tt-light', 'obsidian', 'amber', 'navy', 'graphite', 'amoled', 'light', 'hc-dark', 'hc-light', 'system'].includes(merged.settings.theme)) merged.settings.theme = 'obsidian';
   merged.settings.fin = { ...base.settings.fin, ...(merged.settings.fin ?? {}) };
   merged.mistakes ??= [];
   merged.forecasts ??= [];

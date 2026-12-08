@@ -22,7 +22,7 @@
   --shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 8px 24px -12px rgba(0, 0, 0, 0.6);
   --shadow-lg: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 24px 48px -20px rgba(0, 0, 0, 0.7);
 }
-:root[data-theme='light'] {
+:root[data-theme='light'], :root[data-theme='tt-light'] {
   --bg: #f3f4f6;
   --bg-2: #eaecef;
   --panel: #ffffff;

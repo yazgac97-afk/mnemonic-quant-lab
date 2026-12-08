@@ -16,6 +16,7 @@ export type { Route, ScreenProps } from './routes';
 
 export const THEMES: { id: ThemeId; label: L }[] = [
   { id: 'tt', label: L('Trading Workstation', 'Trading İstasyonu') },
+  { id: 'tt-light', label: L('Trading Workstation — white', 'Trading İstasyonu — beyaz') },
   { id: 'obsidian', label: L('TradingView', 'TradingView') },
   { id: 'amber', label: L('Terminal Amber', 'Terminal Kehribar') },
   { id: 'navy', label: L('Midnight Navy', 'Gece Laciverti') },
@@ -66,8 +67,9 @@ export default function App() {
   }, []);
   useEffect(() => {
     const root = document.documentElement;
-    const theme = settings.theme === 'system' ? (prefersDark ? 'tt' : 'light') : settings.theme;
+    const theme = settings.theme === 'system' ? (prefersDark ? 'tt' : 'tt-light') : settings.theme;
     root.dataset.theme = theme;
+    root.dataset.look = theme === 'tt' || theme === 'tt-light' ? 'tt' : 'classic';
     root.dataset.bidask = settings.bidAskPalette ?? 'green-red';
     root.dataset.motion = settings.reduceMotion ? 'reduce' : 'full';
     root.dataset.uiFont = settings.uiFont;

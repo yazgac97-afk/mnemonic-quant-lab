@@ -47,7 +47,7 @@
   --tv-blue-hover: #1e53e5;
   --tv-on-blue: #ffffff;
 }
-:root[data-theme='light'] {
+:root[data-theme='light'], :root[data-theme='tt-light'] {
   --background-canvas: #ffffff;
   --background-navigation: #ffffff;
   --background-surface: #ffffff;
@@ -183,7 +183,7 @@ h3 { font-size: 0.95em; font-weight: 600; }
 .seg button, .tabbar button { border-radius: 4px; color: var(--text-3); font-weight: 500; padding: 6px 10px; }
 .seg button:hover, .tabbar button:hover { color: var(--text); background: var(--tv-hover); }
 .seg button.on, .tabbar button.on { background: var(--tv-hover); color: var(--text); box-shadow: none; }
-:root[data-theme='light'] .seg button.on, :root[data-theme='light'] .tabbar button.on { background: var(--tv-hover); }
+:root[data-theme='light'], :root[data-theme='tt-light'] .seg button.on, :root[data-theme='light'], :root[data-theme='tt-light'] .tabbar button.on { background: var(--tv-hover); }
 .tabbar.sticky { background: var(--bg); box-shadow: 0 1px 0 var(--line); padding: 4px 0; }
 .tag, .pill { border-radius: 4px; font-size: 0.72em; padding: 1px 6px; }
 .pill.bull, .tag.green { color: var(--green); background: color-mix(in srgb, var(--green) 14%, transparent); border-color: transparent; }

@@ -101,7 +101,7 @@
   --shadow-color: 0 0 0;
   color-scheme: dark;
 }
-:root[data-theme='light'] {
+:root[data-theme='light'], :root[data-theme='tt-light'] {
   --background-canvas: #f4f5f7;
   --background-navigation: #ebedf0;
   --background-surface: #ffffff;

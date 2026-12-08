@@ -134,3 +134,4 @@
 .first-run-lang { min-height: 100dvh; display: grid; place-items: center; padding: 24px; }
 
 .t-tt { background: linear-gradient(90deg, #1b1d20 0 50%, #2b2e33 50% 72%, #1f6fd1 72% 86%, #d9433b 86%); }
+.t-tt-light { background: linear-gradient(90deg, #eceef1 0 50%, #ffffff 50% 72%, #1f6fd1 72% 86%, #cf3a31 86%); }

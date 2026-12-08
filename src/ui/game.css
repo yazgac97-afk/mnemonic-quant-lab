@@ -17,7 +17,7 @@
   --cat-trading: #3fbfb0; --cat-fin: #5b8def; --cat-formula: #c79a5a; --cat-risk: #e08a4f;
   --suit-red: #e5484d; --suit-black: #e8ebf0;
 }
-:root[data-theme='light'], :root[data-theme='hc-light'] {
+:root[data-theme='light'], :root[data-theme='tt-light'], :root[data-theme='hc-light'] {
   --bid: #0e8a63; --ask: #c8323f; --mid-price: #9a6b00; --spread: #9a6b00;
   --pnl-pos: #0e8a63; --pnl-neg: #c8323f; --info: #2456c7; --memory: #6a52c9; --math: #9a6b00;
   --correct: #0e8a63; --error: #c8323f; --missing: #9a6b00; --mem-study: #6a52c9; --mem-recall: #2456c7;
@@ -28,8 +28,8 @@
 /* user-selectable market-side palettes */
 :root[data-bidask='blue-orange'] { --bid: #4c8df6; --ask: #f08a24; }
 :root[data-bidask='contrast'] { --bid: #00d0ff; --ask: #ffb000; }
-:root[data-theme='light'][data-bidask='blue-orange'], :root[data-theme='hc-light'][data-bidask='blue-orange'] { --bid: #1f5fc8; --ask: #b45a00; }
-:root[data-theme='light'][data-bidask='contrast'], :root[data-theme='hc-light'][data-bidask='contrast'] { --bid: #005f86; --ask: #8a4b00; }
+:root[data-theme='light'][data-bidask='blue-orange'], :root[data-theme='tt-light'][data-bidask='blue-orange'], :root[data-theme='hc-light'][data-bidask='blue-orange'] { --bid: #1f5fc8; --ask: #b45a00; }
+:root[data-theme='light'][data-bidask='contrast'], :root[data-theme='tt-light'][data-bidask='contrast'], :root[data-theme='hc-light'][data-bidask='contrast'] { --bid: #005f86; --ask: #8a4b00; }
 
 .bid-txt { color: var(--bid); } .ask-txt { color: var(--ask); }
 .mid-txt { color: var(--mid-price); } .pnl-pos { color: var(--pnl-pos); } .pnl-neg { color: var(--pnl-neg); }
