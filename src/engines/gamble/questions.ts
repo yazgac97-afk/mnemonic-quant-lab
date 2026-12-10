@@ -34,12 +34,13 @@ export type GTopic =
   | 'bj-natural' | 'bj-insurance' | 'bj-count' | 'bj-strategy' | 'bj-bust' | 'bj-65'
   | 'pk-start' | 'pk-combos' | 'pk-flop' | 'pk-outs' | 'pk-turn' | 'pk-two' | 'pk-river' | 'pk-rule' | 'pk-potodds' | 'pk-ev' | 'pk-runner' | 'pk-convert' | 'pk-table'
   | 'om-start' | 'om-outs' | 'om-table' | 'pk-worked' | 'om-worked'
-  | 'ex-roulette' | 'ex-craps' | 'ex-bac' | 'ex-bj';
+  | 'ex-roulette' | 'ex-craps' | 'ex-bac' | 'ex-bj'
+  | 'cb-rules' | 'cb-lottery' | 'cb-cards' | 'cb-binom';
 
 export interface TopicDef { id: GTopic; en: string; tr: string; group: GGroup }
-export type GGroup = 'prob' | 'roulette' | 'craps' | 'baccarat' | 'blackjack' | 'holdem' | 'omaha';
+export type GGroup = 'prob' | 'combi' | 'roulette' | 'craps' | 'baccarat' | 'blackjack' | 'holdem' | 'omaha';
 export const GROUP_NAME: Record<GGroup, [string, string]> = {
-  prob: ['Essential probability', 'Temel olasılık'], roulette: ['Roulette', 'Rulet'], craps: ['Craps', 'Craps (zar)'],
+  prob: ['Essential probability', 'Temel olasılık'], combi: ['Combinatorics', 'Kombinatorik'], roulette: ['Roulette', 'Rulet'], craps: ['Craps', 'Craps (zar)'],
   baccarat: ['Baccarat', 'Bakara'], blackjack: ['Blackjack', 'Blackjack'], holdem: ['Texas Hold’em', 'Texas Hold’em'], omaha: ['Omaha Hi-Lo', 'Omaha Hi-Lo'],
 };
 const T = (id: GTopic, group: GGroup, en: string, tr: string): TopicDef => ({ id, group, en, tr });
@@ -73,6 +74,10 @@ export const TOPICS: TopicDef[] = [
   T('ex-bj', 'blackjack', 'Bollman’s exercises (ch. 5)', 'Bollman alıştırmaları (5. bölüm)'),
   T('pk-worked', 'holdem', 'Dittmar’s worked calculations (ch. 3)', 'Dittmar’ın çözümlü hesapları (3. bölüm)'),
   T('om-worked', 'omaha', 'Dittmar’s worked calculations (ch. 5)', 'Dittmar’ın çözümlü hesapları (5. bölüm)'),
+  T('cb-rules', 'combi', 'Counting rules: multiply, permute, choose', 'Sayma kuralları: çarp, sırala, seç'),
+  T('cb-lottery', 'combi', 'Lotteries and keno (hypergeometric)', 'Loto ve keno (hipergeometrik)'),
+  T('cb-cards', 'combi', 'Card hands: counts and “at least one”', 'Kart elleri: sayımlar ve "en az bir"'),
+  T('cb-binom', 'combi', 'Repeated bets (binomial)', 'Tekrarlanan bahisler (binom)'),
   T('om-table', 'omaha', 'Dittmar’s Omaha odds tables', 'Dittmar’ın Omaha oran tabloları'),
 ];
 export const TOPIC_BY_ID = Object.fromEntries(TOPICS.map((x) => [x.id, x])) as Record<GTopic, TopicDef>;
@@ -91,6 +96,84 @@ const RANK = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', '
 const SUITS = ['♠', '♥', '♦', '♣'];
 const bjName = (v: number) => (v === 1 ? 'A' : String(v));
 const HA_NOTE = 'House advantage (HA) is minus the expected value of a 1-unit bet: the average fraction of each bet the casino keeps in the long run.';
+
+
+// ───────────────────────── combinatorics (course "Combinatorics for gambling") ─────────────────────────
+const nf = (x: number) => x.toLocaleString('en-US');
+const fact = (n: number): number => (n <= 1 ? 1 : n * fact(n - 1));
+const perm = (n: number, k: number): number => { let r = 1; for (let i = 0; i < k; i++) r *= n - i; return r; };
+const hyper = (N: number, K: number, n: number, k: number) => (nCr(K, k) * nCr(N - K, n - k)) / nCr(N, n);
+function combiQ(rng: Rng, kind: 'cb-rules' | 'cb-lottery' | 'cb-cards' | 'cb-binom'): Omit<GQ, 'id' | 'topic' | 'level'> {
+  if (kind === 'cb-rules') {
+    const m = rng.int(0, 4);
+    if (m === 0) {
+      const n = rng.int(6, 12), k = rng.int(2, 4);
+      return { prompt: `A **${k === 2 ? 'exacta' : k === 3 ? 'trifecta' : 'superfecta'}** names the first ${k} finishers **in order**. How many possible results in a ${n}-horse race?`, answer: num(perm(n, k), 0),
+        solution: [`Order matters: $P(${n},${k}) = ${Array.from({ length: k }, (_, i) => n - i).join(' \\times ')} = ${nf(perm(n, k))}$`], rationale: 'Permutation: each place removes one horse from the choices for the next place.' };
+    }
+    if (m === 1) {
+      const n = rng.int(8, 20), k = rng.int(2, 5);
+      return { prompt: `How many ways to choose **${k}** of **${n}** numbers on a keno-style card (order doesn’t matter)? $\\binom{${n}}{${k}} = ?$`, answer: num(nCr(n, k), 0),
+        solution: [`$\\binom{${n}}{${k}} = \\frac{${Array.from({ length: k }, (_, i) => n - i).join(' \\cdot ')}}{${k}!} = ${nf(nCr(n, k))}$`], rationale: 'Combination: the ordered count divided by the $k!$ orders of the same set.' };
+    }
+    if (m === 2) {
+      const d = rng.int(2, 4), w = rng.pick([6, 6, 8]);
+      return { prompt: `How many ordered outcomes do **${d} dice** with ${w} faces each have?`, answer: num(w ** d, 0),
+        solution: [`Multiplication rule: $${w}^${d} = ${nf(w ** d)}$`], rationale: 'Independent steps multiply.' };
+    }
+    if (m === 3) {
+      const k = rng.int(3, 6);
+      return { prompt: `In how many different orders can **${k}** different cards be dealt?`, answer: num(fact(k), 0),
+        solution: [`$${k}! = ${nf(fact(k))}$`], rationale: 'Arranging all $n$ different items: $n!$.' };
+    }
+    const n = rng.pick([49, 52, 80, 36]), k = rng.int(2, 6);
+    return { prompt: `Which equals $\\binom{${n}}{${n - k}}$? (C(n, k) means “n choose k”, P(n, k) the ordered count.)`, answer: choice(rng, `C(${n}, ${k})`, [`C(${n}, ${k})`, `C(${n}, ${k + 1})`, `${n}^${k}`, `P(${n}, ${k})`]),
+      solution: [`Symmetry: choosing the ${n - k} you leave out is choosing the ${k} you take, so $\\binom{${n}}{${n - k}} = \\binom{${n}}{${k}} = ${nf(nCr(n, k))}$.`], rationale: '$\\binom{n}{k} = \\binom{n}{n-k}$.' };
+  }
+  if (kind === 'cb-lottery') {
+    if (rng.bool()) {
+      const [N, n] = rng.pick([[49, 6], [45, 6], [59, 6], [39, 5], [90, 5]] as [number, number][]), k = rng.int(Math.max(2, n - 3), n);
+      const p = hyper(N, n, n, k);
+      return { prompt: `${n}/${N} lottery: you pick ${n} numbers, ${n} are drawn. Probability of **exactly ${k}** matches?`, answer: prob(p),
+        solution: [`Hits from your ${n}: $\\binom{${n}}{${k}}$; misses from the other ${N - n}: $\\binom{${N - n}}{${n - k}}$; all tickets $\\binom{${N}}{${n}} = ${nf(nCr(N, n))}$.`, `$P = \\frac{${nf(nCr(n, k))} \\times ${nf(nCr(N - n, n - k))}}{${nf(nCr(N, n))}} \\approx ${p.toPrecision(4)}$`],
+        rationale: 'Hypergeometric count: hits × misses ÷ total.' };
+    }
+    const m = rng.int(1, 5), c = rng.int(Math.max(1, m - 2), m), p = hyper(80, 20, m, c);
+    return { prompt: `Keno: 80 numbers, 20 drawn. You mark **${m}**. Probability that **exactly ${c}** of them are drawn?`, answer: prob(p),
+      solution: [`$\\frac{\\binom{20}{${c}}\\binom{60}{${m - c}}}{\\binom{80}{${m}}} = \\frac{${nf(nCr(20, c))} \\times ${nf(nCr(60, m - c))}}{${nf(nCr(80, m))}} \\approx ${p.toPrecision(4)}$`],
+      rationale: 'Your marked numbers are hits (from the 20 drawn) or misses (from the 60 not drawn).' };
+  }
+  if (kind === 'cb-cards') {
+    const m = rng.int(0, 3);
+    if (m === 0) {
+      const [what, bad] = rng.pick([['an ace', 48], ['a heart', 39], ['an ace or a king', 44], ['a face card (J, Q, K)', 40], ['a red card', 26]] as [string, number][]), n = rng.pick([2, 5, 5, 7]);
+      const p = 1 - nCr(bad, n) / nCr(52, n);
+      return { prompt: `${n} cards from a 52-card deck: probability of **at least one** ${what}?`, answer: prob(p),
+        solution: [`Count the hands with none: all ${n} from the ${bad} other cards, $\\binom{${bad}}{${n}}$.`, `$1 - \\frac{\\binom{${bad}}{${n}}}{\\binom{52}{${n}}} = 1 - \\frac{${nf(nCr(bad, n))}}{${nf(nCr(52, n))}} \\approx ${p.toPrecision(4)}$`],
+        rationale: 'At least one = 1 − none.' };
+    }
+    if (m === 1) {
+      const d = rng.pick([1, 2, 6, 8]), C2 = nCr(52 * d, 2), nat = 4 * d * 16 * d;
+      return { prompt: `Blackjack with ${d} deck${d > 1 ? 's' : ''}: probability the first two cards are a **natural** (ace + 10-value)?`, answer: prob(nat / C2),
+        solution: [`Aces: $${4 * d}$, ten-value cards: $${16 * d}$. Naturals: $${4 * d} \\times ${16 * d} = ${nf(nat)}$.`, `All two-card hands: $\\binom{${52 * d}}{2} = ${nf(C2)}$. $P \\approx ${(nat / C2).toPrecision(4)}$`],
+        rationale: 'Choose one card of each kind; a pair of cards is a combination.' };
+    }
+    if (m === 2) {
+      const [what, n, how] = rng.pick([['a specific pocket pair (e.g. AA)', 6, '$\\binom42$'], ['any pocket pair', 78, '$13\\binom42$'], ['two suited cards', 312, '$4\\binom{13}{2}$'], ['AK (any suits)', 16, '$4 \\times 4$'], ['AK suited', 4, 'one per suit']] as [string, number, string][]);
+      return { prompt: `Hold’em: probability of being dealt **${what}**? (There are $\\binom{52}{2} = 1{,}326$ starting hands.)`, answer: prob(n / 1326),
+        solution: [`Count: ${how} $= ${n}$. $P = \\frac{${n}}{1{,}326} \\approx ${(n / 1326).toPrecision(4)}$`], rationale: 'Starting hands are 2-card combinations.' };
+    }
+    const outs = rng.pick([4, 8, 9, 12, 15]), p = 1 - nCr(47 - outs, 2) / nCr(47, 2);
+    return { prompt: `On the flop you have **${outs} outs** among 47 unseen cards. Probability of hitting by the river (two cards to come)?`, answer: prob(p),
+      solution: [`Turn–river pairs with no out: $\\binom{${47 - outs}}{2} = ${nf(nCr(47 - outs, 2))}$ of $\\binom{47}{2} = 1{,}081$.`, `$1 - \\frac{${nf(nCr(47 - outs, 2))}}{1{,}081} \\approx ${p.toPrecision(4)}$`],
+      rationale: 'At least one out = 1 − (both cards are blanks).' };
+  }
+  const [bet, pp, ptxt] = rng.pick([['red on an American wheel', 18 / 38, '\\frac{18}{38}'], ['red on a European wheel', 18 / 37, '\\frac{18}{37}'], ['heads with a fair coin', 0.5, '\\frac12'], ['a 6 with one die', 1 / 6, '\\frac16']] as [string, number, string][]);
+  const n = rng.int(3, 8), k = rng.int(1, n - 1), p = nCr(n, k) * pp ** k * (1 - pp) ** (n - k);
+  return { prompt: `You bet on **${bet}** ${n} times. Probability of **exactly ${k}** wins?`, answer: prob(p),
+    solution: [`Patterns with ${k} wins: $\\binom{${n}}{${k}} = ${nCr(n, k)}$; each has probability $p^{${k}}(1-p)^{${n - k}}$ with $p = ${ptxt}$.`, `$P = \\binom{${n}}{${k}}p^{${k}}(1-p)^{${n - k}} \\approx ${p.toPrecision(4)}$`],
+    rationale: 'Binomial = number of win/loss patterns × probability of one pattern.' };
+}
 
 // ───────────────────────── generators ─────────────────────────
 type Gen = (rng: Rng, level: number) => Omit<GQ, 'id' | 'topic' | 'level'>;
@@ -521,6 +604,10 @@ const GENS: Record<GTopic, Gen> = {
   'ex-roulette': (rng) => exQ(rng, 'roulette'),
   'ex-craps': (rng) => exQ(rng, 'craps'),
   'ex-bac': (rng) => exQ(rng, 'baccarat'),
+  'cb-rules': (rng) => combiQ(rng, 'cb-rules'),
+  'cb-lottery': (rng) => combiQ(rng, 'cb-lottery'),
+  'cb-cards': (rng) => combiQ(rng, 'cb-cards'),
+  'cb-binom': (rng) => combiQ(rng, 'cb-binom'),
   'ex-bj': (rng) => exQ(rng, 'blackjack'),
   'om-start': (rng) => {
     const L: [string, number][] = [

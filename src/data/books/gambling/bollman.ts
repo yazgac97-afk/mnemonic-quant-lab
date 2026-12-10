@@ -69,7 +69,7 @@ $$P(B \\mid A) = \\frac{P(B \\text{ and } A)}{P(A)} \\qquad P(A \\text{ and } B)
 - **Example:** P(2d6 even and over 9) $= \\tfrac12 \\cdot \\tfrac{4}{18} = \\tfrac{4}{36}$. Direct counting agrees.`,
   },
   {
-    id: 'b1b', group: G1, title: '1.3–1.4 Counting, expected value, house advantage, binomial and σ', practice: ['poker-hands', 'ev', 'binomial'],
+    id: 'b1b', group: G1, title: '1.3–1.4 Counting, expected value, house advantage, binomial and σ', practice: ['poker-hands', 'ev', 'binomial', 'cb-rules', 'cb-lottery', 'cb-cards', 'cb-binom'],
     md: `### Counting
 - **Fundamental counting principle:** tasks done in $m_1, m_2, \\dots$ ways can be done in sequence in $m_1 m_2 \\cdots$ ways. Two dice: $6 \\cdot 6 = 36$.
 - **A set of $n$ elements has $2^n$ subsets (events):** each element is either in or out.

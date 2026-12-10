@@ -6,8 +6,8 @@
 import { useMemo, useState } from 'react';
 import { L, useLang, useT } from '../../i18n';
 import { LabHero, ChapterCard, SectionHead, GameTile, LessonReader, useRead, readMinutes } from '../components/LabHero';
-import { Sigma, CircleDot, Dices, Crown, Spade, Club, Diamond, Shuffle, GraduationCap, ChevronRight } from 'lucide-react';
-import { COURSE } from '../../data/course/probability';
+import { Sigma, CircleDot, Dices, Crown, Spade, Club, Diamond, Shuffle, GraduationCap, ChevronRight, Grid3x3 } from 'lucide-react';
+import { COURSES } from '../../data/course';
 import type { ReactNode } from 'react';
 import { useAppState } from '../../core/store';
 import type { ScreenProps } from '../routes';
@@ -23,12 +23,13 @@ type Tab = 'learn' | 'practice' | 'test' | 'tools';
 const secNo = (l: GLesson) => { const m = /^(\d+)\.(\d+)/.exec(l.title); return m ? +m[1] * 100 + +m[2] : 1e9; };
 /** Bollman in section order (overview lessons and the point-by-point variations interleaved), then Dittmar. */
 const LESSONS: GLesson[] = [...[...BOLLMAN.flatMap((l) => [l, ...BOLLMAN_VAR.filter((v) => v.after === l.id)])].sort((a, b) => secNo(a) - secNo(b)), ...DITTMAR];
-const GROUPS: GGroup[] = ['prob', 'roulette', 'craps', 'baccarat', 'blackjack', 'holdem', 'omaha'];
+const GROUPS: GGroup[] = ['prob', 'combi', 'roulette', 'craps', 'baccarat', 'blackjack', 'holdem', 'omaha'];
 const ALL = TOPICS.map((x) => x.id);
 const pc = (x: number, d = 2) => `${(100 * x).toFixed(d)}%`;
 const ACCENT = '#e8c46a';
 const GAME: Record<GGroup, { icon: ReactNode; color: string; sub: [string, string] }> = {
   prob: { icon: <Sigma size={18} />, color: '#9db4ff', sub: ['Rules, counting, EV, binomial', 'Kurallar, sayma, BD, binom'] },
+  combi: { icon: <Grid3x3 size={18} />, color: '#7fd1b9', sub: ['Count, choose, lotto, binomial', 'Say, seç, loto, binom'] },
   roulette: { icon: <CircleDot size={18} />, color: '#e0676b', sub: ['Edges, zeros, systems', 'Avantaj, sıfırlar, sistemler'] },
   craps: { icon: <Dices size={18} />, color: '#f0a35e', sub: ['Line, odds, props', 'Line, odds, prop bahisler'] },
   baccarat: { icon: <Crown size={18} />, color: '#c79bff', sub: ['Tableau, edges, side bets', 'Tablo, avantaj, yan bahis'] },
@@ -44,7 +45,8 @@ export default function Gamble({ go, sub }: ScreenProps) {
   const tab: Tab = sub === 'practice' || sub === 'test' || sub === 'tools' ? sub : 'learn';
   const setTab = (v: Tab) => go('gamble', v === 'learn' ? undefined : v);
   const course = useAppState((s) => s.course);
-  const nextCourse = COURSE.findIndex((l) => !course?.[l.id]?.done);
+  // the first course with an unfinished lesson (probability first, then combinatorics)
+  const nextC = COURSES.map((c) => ({ c, i: c.lessons.findIndex((l) => !course?.[l.id]?.done) })).find((x) => x.i >= 0);
   const [lesson, setLesson] = useState<GLesson | null>(null);
   const [topics, setTopics] = useState<GTopic[]>([...ALL]);
   const [run, setRun] = useState<null | { kind: 'practice' | 'test'; topics: GTopic[]; title: string }>(null);
@@ -92,14 +94,14 @@ export default function Gamble({ go, sub }: ScreenProps) {
       ]} about={t(L('Built from Bollman, Mathematics of the Big Four Casino Table Games (2021) and Dittmar, Practical Poker Math (2008). Lessons are paraphrased in English (the books’ language). Every answer, solution step and calculator value is computed by exact engines (dice and card enumeration, an 8-deck baccarat enumeration, a recursive dealer model); Dittmar’s table drill uses the book’s printed odds.', 'Bollman, Mathematics of the Big Four Casino Table Games (2021) ve Dittmar, Practical Poker Math (2008) kitaplarından. Dersler İngilizce (kitapların dili) özetlenmiştir. Her cevap, çözüm adımı ve hesaplayıcı değeri kesin motorlarla hesaplanır; Dittmar tablo alıştırması kitabın basılı oranlarını kullanır.'))} />
       <div className="tabbar sticky">{tabs.map((x) => <button key={x.v} className={tab === x.v ? 'on' : ''} onClick={() => setTab(x.v)}>{x.label}</button>)}</div>
 
-      {tab === 'learn' && nextCourse >= 0 && (
-        <button className="bx-home" onClick={() => go('basics')}>
+      {tab === 'learn' && nextC && (
+        <button className="bx-home" onClick={() => go('basics', nextC.c.id === 'prob' ? undefined : nextC.c.id)}>
           <GraduationCap size={26} color="var(--accent-primary)" />
           <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-            <span className="bx-home-t">{t(L('New to probability? Start here', 'Olasılıkta yeni misin? Buradan başla'))} · {nextCourse + 1}/{COURSE.length}</span>
-            <span className="bx-home-s">{t(L('Probability from scratch', 'Sıfırdan Olasılık'))}: {t(COURSE[nextCourse].title)}</span>
+            <span className="bx-home-t">{nextC.c.id === 'prob' ? t(L('New to probability? Start here', 'Olasılıkta yeni misin? Buradan başla')) : t(L('Next: the counting toolkit', 'Sıradaki: sayma araçları'))} · {nextC.i + 1}/{nextC.c.lessons.length}</span>
+            <span className="bx-home-s">{t(nextC.c.title)}: {t(nextC.c.lessons[nextC.i].title)}</span>
           </span>
-          <span className="bx-home-cta">{nextCourse > 0 || course?.[COURSE[0].id]?.step ? t(L('Continue', 'Devam et')) : t(L('Start', 'Başla'))}<ChevronRight size={16} /></span>
+          <span className="bx-home-cta">{nextC.i > 0 || course?.[nextC.c.lessons[0].id]?.step ? t(L('Continue', 'Devam et')) : t(L('Start', 'Başla'))}<ChevronRight size={16} /></span>
         </button>
       )}
       {tab === 'learn' && GROUPS.map((g) => {

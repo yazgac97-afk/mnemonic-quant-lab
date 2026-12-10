@@ -1,5 +1,5 @@
 /**
- * "Probability from scratch": course map + a step-by-step lesson player. One idea per screen,
+ * Courses ("Probability from scratch", "Combinatorics for gambling"): course map + a step-by-step lesson player. One idea per screen,
  * one question after each idea; a hint after the first wrong answer, the answer after the second.
  * Progress lives in AppState.course so it is exported, synced and survives updates.
  */
@@ -9,32 +9,40 @@ import { L, Lf } from '../../i18n/core';
 import { useLang, useT } from '../../i18n';
 import { setState, useAppState } from '../../core/store';
 import { Markdown } from '../components/Markdown';
-import { COURSE, checkNum, type CLesson, type Step, type Widget } from '../../data/course/probability';
+import { checkNum, type CLesson, type Step, type Widget } from '../../data/course/probability';
+import { COURSES, courseById } from '../../data/course';
 import type { ScreenProps } from '../routes';
 import './basics.css';
 
 type Prog = { step: number; done?: boolean; right: number; asked: number; t?: number };
 const save = (id: string, p: Prog) => setState((s) => { s.course = { ...(s.course ?? {}), [id]: { ...p, t: Date.now() } }; });
 
-export function nextLesson(course: Record<string, Prog> | undefined): { lesson: CLesson; index: number; prog?: Prog } | null {
+export function nextLesson(course: Record<string, Prog> | undefined, COURSE: CLesson[]): { lesson: CLesson; index: number; prog?: Prog } | null {
   const i = COURSE.findIndex((l) => !course?.[l.id]?.done);
   return i < 0 ? null : { lesson: COURSE[i], index: i, prog: course?.[COURSE[i].id] };
 }
 
-export default function Basics(_: ScreenProps) {
+export default function Basics({ go, sub }: ScreenProps) {
   const t = useT();
   const course = useAppState((s) => s.course);
+  const def = courseById(sub);
+  const COURSE = def.lessons;
   const [open, setOpen] = useState<number | null>(null);
   const done = COURSE.filter((l) => course?.[l.id]?.done).length;
-  const next = nextLesson(course);
+  const next = nextLesson(course, COURSE);
 
-  if (open !== null) return <Player key={COURSE[open].id} index={open} onExit={() => setOpen(null)} onNext={() => setOpen(open + 1 < COURSE.length ? open + 1 : null)} />;
+  if (open !== null) return <Player key={COURSE[open].id} lessons={COURSE} index={open} onExit={() => setOpen(null)} onNext={() => setOpen(open + 1 < COURSE.length ? open + 1 : null)} />;
 
   return (
     <div className="col fade-in basics">
+      <div className="seg" role="tablist">
+        {COURSES.map((c) => (
+          <button key={c.id} role="tab" aria-selected={c.id === def.id} className={c.id === def.id ? 'on' : ''} onClick={() => go('basics', c.id === 'prob' ? undefined : c.id)}>{t(c.title)}</button>
+        ))}
+      </div>
       <header className="bx-head">
-        <h1>{t(L('Probability from scratch', 'Sıfırdan Olasılık'))}</h1>
-        <p className="muted">{t(L('14 short lessons. One idea per screen, then one easy question. No prior maths needed beyond fractions.', '14 kısa ders. Her ekranda tek fikir, ardından tek kolay soru. Kesirlerden fazlasını bilmen gerekmiyor.'))}</p>
+        <h1>{t(def.title)}</h1>
+        <p className="muted">{t(def.blurb)}</p>
         <div className="progress"><div style={{ width: `${(100 * done) / COURSE.length}%` }} /></div>
         <div className="small muted mono">{done} / {COURSE.length}</div>
       </header>
@@ -65,7 +73,7 @@ export default function Basics(_: ScreenProps) {
   );
 }
 
-function Player({ index, onExit, onNext }: { index: number; onExit: () => void; onNext: () => void }) {
+function Player({ lessons: COURSE, index, onExit, onNext }: { lessons: CLesson[]; index: number; onExit: () => void; onNext: () => void }) {
   const t = useT();
   const lesson = COURSE[index];
   const saved = useAppState((s) => s.course?.[lesson.id]);

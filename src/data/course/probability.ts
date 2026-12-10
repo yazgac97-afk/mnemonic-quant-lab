@@ -295,6 +295,8 @@ export function checkNum(step: Extract<Step, { k: 'num' }>, raw: string): boolea
   if (v === null) return false;
   const tol = step.tol ?? 0.006;
   if (Math.abs(v - step.value) <= tol + 1e-9) return true;
+  // "1 in N" answers typed as a fraction: 1/4165 for N = 4165
+  if (step.value > 1 && v > 0 && v < 1 && Math.abs(1 / v - step.value) <= tol + 1e-9) return true;
   // a probability typed as a percentage without the % sign ("12.5" for 0.125)
   return step.value <= 1 && v > 1 && Math.abs(v / 100 - step.value) <= tol + 1e-9;
 }

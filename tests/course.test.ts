@@ -4,10 +4,12 @@ import { createRoot } from 'react-dom/client';
 import { act, createElement } from 'react';
 import { Markdown } from '../src/ui/components/Markdown';
 import { COURSE, checkNum, parseAnswer } from '../src/data/course/probability';
+import { COMBI } from '../src/data/course/combinatorics';
+const ALL_LESSONS = [...COURSE, ...COMBI];
 
 it('every question is well formed and accepts its own answer', () => {
   const ids = new Set<string>();
-  for (const l of COURSE) {
+  for (const l of ALL_LESSONS) {
     expect(ids.has(l.id)).toBe(false); ids.add(l.id);
     expect(l.steps.length).toBeGreaterThan(3);
     for (const s of l.steps) {
@@ -30,7 +32,7 @@ it('answers can be typed as fractions, decimals with commas, or percentages', ()
 it('all course text renders in both languages without KaTeX errors', async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const texts: string[] = [];
-  for (const l of COURSE) for (const s of l.steps) {
+  for (const l of ALL_LESSONS) for (const s of l.steps) {
     const ls = [s.md, ...(s.k === 'ask' ? [s.hint, s.why, ...s.choices] : s.k === 'num' ? [s.hint, s.why] : [])];
     for (const x of ls) typeof x === 'string' ? texts.push(x) : texts.push(x.en, x.tr);
   }
