@@ -44,6 +44,11 @@ function renderList(items: Item[], key: string): ReactNode {
   return groups[0].it.ord ? <ol>{lis}</ol> : <ul>{lis}</ul>;
 }
 
+/** One line of text with inline math/bold/code (no paragraphs) — for answer choices and short labels. */
+export function MdInline({ text }: { text: string }) {
+  return <>{inline(text.replace(/\\\$/g, ESC), 'i')}</>;
+}
+
 export function Markdown({ text, className }: { text: string; className?: string }) {
   const lines = text.replace(/\r/g, '').replace(/\\\$/g, ESC).split('\n');
   const blocks: ReactNode[] = [];

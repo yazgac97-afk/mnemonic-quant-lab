@@ -204,6 +204,8 @@ export interface AppState {
   aiLog: { t: number; role: 'user' | 'assistant'; text: string; mode: string }[];
   /** "Probability from scratch" course progress per lesson */
   course?: Record<string, { step: number; done?: boolean; right: number; asked: number; t?: number }>;
+  /** spaced-repetition state of the course memory cards (box 0–5, next due time) */
+  memCards?: Record<string, { box: number; due: number; reps: number; first?: number }>;
 }
 
 /**

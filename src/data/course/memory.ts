@@ -1,0 +1,96 @@
+/**
+ * Memory aids for the two courses, using the memory methods the app teaches:
+ * a "Remember it" card in every lesson (image, story, contrast, chunking, pattern, rhyme,
+ * anchor numbers, memory palace), and a spaced-repetition deck of flash cards (active recall,
+ * growing intervals) built from the key formulas and numbers.
+ */
+import { L } from '../../i18n/core';
+
+export type MethodId = 'image' | 'story' | 'contrast' | 'chunk' | 'pattern' | 'rhyme' | 'anchor' | 'palace';
+export const METHODS: Record<MethodId, { name: L; how: L }> = {
+  image: { name: L('Vivid image', 'Canlı imge'), how: L('Turn the idea into a picture you can see. Pictures stick far better than words.', 'Fikri gözünde canlanan bir resme çevir. Resimler kelimelerden çok daha iyi akılda kalır.') },
+  story: { name: L('Story', 'Hikâye'), how: L('Link the steps into a tiny story; the plot carries the order for you.', 'Adımları küçük bir hikâyeye bağla; olay örgüsü sırayı senin yerine taşır.') },
+  contrast: { name: L('Contrast pair', 'Karşıtlık çifti'), how: L('Learn two look-alike ideas together, by their one difference.', 'Birbirine benzeyen iki fikri tek farklarıyla birlikte öğren.') },
+  chunk: { name: L('Chunking', 'Parçalama'), how: L('Split a long number into short, meaningful pieces.', 'Uzun bir sayıyı kısa ve anlamlı parçalara böl.') },
+  pattern: { name: L('Pattern', 'Örüntü'), how: L('Spot the rule that generates the numbers; then you rebuild them instead of memorising them.', 'Sayıları üreten kuralı yakala; sonra onları ezberlemek yerine yeniden kurarsın.') },
+  rhyme: { name: L('Rhyme / slogan', 'Kafiye / slogan'), how: L('A short, rhythmic line you can say to yourself at the table.', 'Masada kendi kendine söyleyebileceğin kısa, ritmik bir cümle.') },
+  anchor: { name: L('Anchor number', 'Çapa sayı'), how: L('Tie a number to something you already know well.', 'Bir sayıyı zaten iyi bildiğin bir şeye bağla.') },
+  palace: { name: L('Memory palace', 'Hafıza sarayı'), how: L('Place each idea at a stop along a route you know, then walk the route in your head.', 'Her fikri bildiğin bir güzergâhtaki bir durağa yerleştir, sonra güzergâhı kafanda yürü.') },
+};
+
+export interface Hook { m: MethodId; md: L }
+const H = (m: MethodId, en: string, tr: string): Hook => ({ m, md: L(en, tr) });
+
+/** "Remember it" cards, shown before each lesson's summary. */
+export const HOOKS: Record<string, Hook[]> = {
+  // ---- Probability from scratch
+  c1: [H('image', 'Picture a **dial**: at 0 a brick wall (never), at 1 an open door (certain), halfway a coin spinning on its edge (1/2). Every probability is a needle somewhere on that dial — never past the wall or the door.', 'Bir **kadran** düşün: 0\'da bir tuğla duvar (asla), 1\'de ardına kadar açık bir kapı (kesin), ortada kenarı üstünde dönen bir para (1/2). Her olasılık bu kadranda bir ibredir; duvarı da kapıyı da asla geçmez.')],
+  c2: [H('pattern', 'Fraction → decimal: **the top goes into the calculator first** (3 ÷ 8). Decimal → percent: the **%** sign looks like **0/0** — two zeros, so multiply by 100.', 'Kesirden ondalığa: **önce üstteki sayı hesap makinesine girer** (3 ÷ 8). Ondalıktan yüzdeye: **%** işareti **0/0** gibi görünür; iki sıfır, yani 100 ile çarp.')],
+  c3: [H('anchor', 'A deck is a **calendar**: 52 cards = 52 weeks, 4 suits = 4 seasons, 13 ranks = 13 weeks in a season. A die is the **6 faces of a cube**. Formula slogan: “**wanted over all**”.', 'Deste bir **takvimdir**: 52 kart = 52 hafta, 4 renk = 4 mevsim, 13 değer = bir mevsimdeki 13 hafta. Zar, **küpün 6 yüzü**. Formül sloganı: “**istenen bölü tümü**”.')],
+  c4: [H('image', '“Not A” is **the rest of the pie**: if A is a 1/6 slice, everything else is the 5/6 that is left on the plate.', '“A olmaz” **pastanın geri kalanıdır**: A 1/6\'lık bir dilimse, tabakta kalan her şey 5/6\'dır.')],
+  c5: [H('contrast', '**OR grows, AND shrinks.** “Or” adds chances (more ways to win). If one card fits both (the ace of hearts), it went through **two cash registers** — refund it once.', '**VEYA büyütür, VE küçültür.** "Veya" olasılıkları toplar (kazanmanın daha çok yolu). Bir kart ikisine birden uyuyorsa (kupa ası) **iki kasadan geçmiştir**; bir kez iade et.')],
+  c6: [H('image', 'Independent events are **strangers**: two coins don’t know each other, so you just multiply. Picture a branching tree — each branch splits again, and the chances multiply along the path.', 'Bağımsız olaylar **yabancılardır**: iki para birbirini tanımaz, o yüzden sadece çarparsın. Dallanan bir ağaç düşün; her dal yeniden ayrılır ve olasılıklar yol boyunca çarpılır.')],
+  c7: [H('pattern', 'Ways to make each two-dice total climb like a **pyramid**: 1, 2, 3, 4, 5, **6** (at 7), then back down 5, 4, 3, 2, 1. Rule: ways $= 6 - |s - 7|$.', 'İki zar toplamlarının yolları bir **piramit** gibi yükselir: 1, 2, 3, 4, 5, **6** (7\'de), sonra geri iner 5, 4, 3, 2, 1. Kural: yol sayısı $= 6 - |s - 7|$.')],
+  c8: [H('image', 'The **bag shrinks**: after each draw without putting back, cross one off the top (if it was a wanted ball) **and** one off the bottom of the fraction. 4/52 → 3/51.', '**Torba küçülür**: geri koymadan her çekilişten sonra kesrin üstünden (istenen top çıktıysa) **ve** altından birer tane sil. 4/52 → 3/51.')],
+  c9: [H('rhyme', '“**At least one? Count none, take it from one.**” $P(\\ge 1) = 1 - P(\\text{none})$.', '“**En az bir mi? Hiçbirini bul, birden çıkar.**” $P(\\ge 1) = 1 - P(\\text{hiç})$.')],
+  c10: [H('contrast', '**Podium vs committee.** On a podium gold ≠ silver (order matters: $n!$, $P(n,k)$). In a committee everyone is just a member (order doesn’t: divide by $k!$).', '**Kürsü ve kurul.** Kürsüde altın ≠ gümüş (sıra önemli: $n!$, $P(n,k)$). Kurulda herkes sadece üyedir (sıra önemsiz: $k!$\'ya böl).'), H('chunk', '**1,326** two-card hands = **13 | 26**: thirteen, then double thirteen.', '**1.326** iki kartlık el = **13 | 26**: on üç, sonra on üçün iki katı.')],
+  c11: [H('image', 'The casino’s edge on roulette is **2 green toll booths**: 0 and 00 among 38 pockets, $2/38 \\approx 5.26\\%$ taken from every bet over time.', 'Ruletteki kasa avantajı **2 yeşil gişedir**: 38 cep içinde 0 ve 00; zamanla her bahisten $2/38 \\approx \\%5{,}26$ alınır.')],
+  c12: [H('rhyme', 'Odds against $a : b$ → probability $\\frac{b}{a+b}$: “**good over everything**”. 5 : 1 → 1/6.', 'Aleyhte oran $a : b$ → olasılık $\\frac{b}{a+b}$: “**iyiler bölü hepsi**”. 5 : 1 → 1/6.')],
+  c13: [H('story', 'The coin has **amnesia**: after every flip it wakes up remembering nothing — so “tails is due” is impossible. Long run = signal, short run = noise.', 'Paranın **hafıza kaybı** var: her atıştan sonra hiçbir şey hatırlamadan uyanır; "sıra turada" diye bir şey olamaz. Uzun vade = sinyal, kısa vade = gürültü.')],
+  c14: [H('palace', 'Bayes with people: picture **1,000 people in a hall**, split them into groups at each fact, then look only at the people who match what you saw.', 'İnsanlarla Bayes: **bir salonda 1.000 kişi** düşün, her bilgide onları gruplara ayır, sonra yalnızca gördüğüne uyan kişilere bak.')],
+  // ---- Combinatorics for gambling
+  k1: [H('image', 'Steps in a row multiply like an **outfit**: 3 shirts × 2 trousers = 6 looks. Anchors: three dice $6^3 = 216$; two roulette spins $38^2 = 1{,}444$.', 'Art arda adımlar bir **kombin** gibi çarpılır: 3 gömlek × 2 pantolon = 6 görünüm. Çapalar: üç zar $6^3 = 216$; iki rulet çevirmesi $38^2 = 1{,}444$.')],
+  k2: [H('image', '**Permutation = Podium.** Gold, silver and bronze are different places, so count down: $8 \\times 7 \\times 6$ for a trifecta of 8 horses. Each step down the podium has one fewer horse to choose from.', '**Permütasyon = Kürsü.** Altın, gümüş ve bronz farklı yerlerdir; aşağı doğru say: 8 atlık trifecta için $8 \\times 7 \\times 6$. Kürsüde her basamakta seçilecek bir at eksilir.')],
+  k3: [H('contrast', '**Combination = Committee.** A committee has no ranks, so the podium count is divided by $k!$ — the number of ways to shuffle the same members. P → podium, C → committee.', '**Kombinasyon = Kurul.** Kurulda rütbe yoktur; kürsü sayısı $k!$\'ya bölünür, yani aynı üyelerin karıştırılma yollarına. P → kürsü (podium), C → kurul (committee).'), H('chunk', 'The three totals of the poker world: **1,326** (13 | 26, Hold’em), **270,725** (~270 thousand, Omaha), **2,598,960** (~2.6 million, 5-card poker).', 'Poker dünyasının üç toplamı: **1.326** (13 | 26, Hold’em), **270.725** (~270 bin, Omaha), **2.598.960** (~2,6 milyon, 5 kartlık poker).')],
+  k4: [H('image', 'Symmetry: **picking the starting five is the same as picking the bench**. $\\binom{49}{43} = \\binom{49}{6}$. Pascal’s triangle is a **brick wall**: every brick rests on the two above it and equals their sum.', 'Simetri: **ilk beşi seçmek yedek kulübesini seçmekle aynıdır**. $\\binom{49}{43} = \\binom{49}{6}$. Pascal üçgeni bir **tuğla duvardır**: her tuğla üstündeki ikisinin toplamıdır.')],
+  k5: [H('story', 'Lottery formula as a story with **three baskets**: “mine” (your numbers: the hits come from here), “not mine” (the misses come from here), and “all tickets” at the bottom. 6/49 ≈ **14 million** tickets.', 'Loto formülü **üç sepetli** bir hikâye: "benimkiler" (isabetler buradan gelir), "benim olmayanlar" (ıskalar buradan gelir) ve altta "tüm kuponlar". 6/49 ≈ **14 milyon** kupon.')],
+  k6: [H('rhyme', '“**Ranks first, then suits.**” Like a theatre: pick the **rows** (ranks), then the **seats** in each row (suits). And for two pair, pick both ranks **together**: $\\binom{13}{2}$.', '“**Önce değer, sonra renk.**” Tiyatro gibi: önce **sıraları** (değerleri), sonra her sıradaki **koltukları** (renkleri) seç. İki çiftte iki değeri **birlikte** seç: $\\binom{13}{2}$.'), H('anchor', 'Four of a kind ≈ **1 in 4,165** — roughly once in four thousand hands. Straight flushes: **40** = 10 tops × 4 suits.', 'Kare ≈ **4.165 elde 1**; kabaca dört bin elde bir. Sıralı floş: **40** = 10 en yüksek kart × 4 renk.')],
+  k7: [H('chunk', 'The Hold’em ladder of totals: **1,326** (pre-flop) → **19,600** (flops) → **1,081** (turn + river). A set on the flop with a pair: about **1 in 8.5**.', 'Hold’em toplamlar merdiveni: **1.326** (flop öncesi) → **19.600** (floplar) → **1.081** (turn + river). Çiftle flopta set: yaklaşık **8,5\'te 1**.')],
+  k8: [H('image', 'Dice are **twins with name tags**: (2,5) and (5,2) are two different kids, so count both. Galileo’s tag-team: three dice make 10 in **27** ways, 9 in only **25**.', 'Zarlar **isim etiketli ikizlerdir**: (2,5) ve (5,2) iki farklı çocuktur, ikisini de say. Galileo’nun ikilisi: üç zarla 10 **27**, 9 ise yalnızca **25** yolla.')],
+  k9: [H('anchor', 'A blackjack natural comes about **once in 21 hands** — the game’s own number (4.8%). The baccarat Pair: about **1 in 13** (31/415).', 'Blackjack natural yaklaşık **21 elde bir** gelir; oyunun kendi sayısı (%4,8). Bakara Pair: yaklaşık **13\'te 1** (31/415).')],
+  k10: [H('story', 'Binomial in two moves: **seat the wins** among the $n$ plays ($\\binom{n}{k}$ ways), then **pay the price of one pattern** ($p^k(1-p)^{n-k}$). Multiply.', 'İki hamlede binom: kazançları $n$ oyun arasına **oturt** ($\\binom{n}{k}$ yol), sonra **bir dizinin bedelini öde** ($p^k(1-p)^{n-k}$). Çarp.')],
+  k11: [H('rhyme', '“**At least one → none, then subtract from one.**” “**A or B → add, then refund the double.**”', '“**En az bir → hiçbiri, sonra birden çıkar.**” “**A veya B → topla, iki kez sayılanı iade et.**”')],
+  k12: [H('palace', 'Walk a **casino route**: the **entrance turnstile** (multiply the steps) → the **horse-race screen** (podium: permutations) → the **poker table** (committee: combinations) → the **lottery booth with two baskets** (hypergeometric) → the **roulette wheel spinning again and again** (binomial) → the **exit**, where you count who *never* left (at least one = 1 − none).', 'Bir **kumarhane güzergâhı** yürü: **giriş turnikesi** (adımları çarp) → **at yarışı ekranı** (kürsü: permütasyon) → **poker masası** (kurul: kombinasyon) → **iki sepetli loto gişesi** (hipergeometrik) → **tekrar tekrar dönen rulet çarkı** (binom) → **çıkış**, burada hiç çıkmayanları sayarsın (en az bir = 1 − hiç).')],
+};
+
+export interface MemCard { id: string; lesson: string; front: L; back: L }
+const C = (id: string, lesson: string, front: [string, string], back: [string, string]): MemCard => ({ id, lesson, front: L(front[0], front[1]), back: L(back[0], back[1]) });
+
+/** Flash cards for spaced repetition (front → recall → back). */
+export const CARDS: MemCard[] = [
+  C('m-c1', 'c1', ['What range does every probability lie in?', 'Her olasılık hangi aralıktadır?'], ['From 0 (never) to 1 (certain).', '0 (asla) ile 1 (kesin) arasında.']),
+  C('m-c3a', 'c3', ['Formula when all outcomes are equally likely?', 'Tüm sonuçlar eşit olasılıklıysa formül?'], ['$P = \\frac{\\text{wanted}}{\\text{all}}$', '$P = \\frac{\\text{istenen}}{\\text{tümü}}$']),
+  C('m-c3b', 'c3', ['Probability one card is an ace? A heart?', 'Bir kartın as olma olasılığı? Kupa olma?'], ['Ace $\\frac{4}{52} = \\frac{1}{13}$; heart $\\frac{13}{52} = \\frac14$.', 'As $\\frac{4}{52} = \\frac{1}{13}$; kupa $\\frac{13}{52} = \\frac14$.']),
+  C('m-c4', 'c4', ['P(not A) = ?', 'P(A olmaz) = ?'], ['$1 - P(A)$', '$1 - P(A)$']),
+  C('m-c5', 'c5', ['P(A or B) when they can overlap?', 'Çakışabiliyorlarsa P(A veya B)?'], ['$P(A) + P(B) - P(A \\text{ and } B)$', '$P(A) + P(B) - P(A \\text{ ve } B)$']),
+  C('m-c6', 'c6', ['P(A and B) for independent events?', 'Bağımsız olaylarda P(A ve B)?'], ['$P(A) \\times P(B)$', '$P(A) \\times P(B)$']),
+  C('m-c7a', 'c7', ['How many ways do two dice make 7? 8? 2?', 'İki zar 7\'yi kaç yolla yapar? 8\'i? 2\'yi?'], ['7 → 6 ways, 8 → 5, 2 → 1 (out of 36). Ways $= 6 - |s - 7|$.', '7 → 6 yol, 8 → 5, 2 → 1 (36\'da). Yol $= 6 - |s - 7|$.']),
+  C('m-c8', 'c8', ['Two aces in a row, without putting back?', 'Geri koymadan arka arkaya iki as?'], ['$\\frac{4}{52} \\times \\frac{3}{51} = \\frac{1}{221}$', '$\\frac{4}{52} \\times \\frac{3}{51} = \\frac{1}{221}$']),
+  C('m-c9', 'c9', ['At least one 6 in 4 rolls?', '4 atışta en az bir 6?'], ['$1 - (5/6)^4 \\approx 0.518$', '$1 - (5/6)^4 \\approx 0{,}518$']),
+  C('m-c11a', 'c11', ['Expected value formula?', 'Beklenen değer formülü?'], ['$E = \\sum \\text{result} \\times \\text{probability}$', '$E = \\sum \\text{sonuç} \\times \\text{olasılık}$']),
+  C('m-c11b', 'c11', ['House edge of a single number on an American wheel?', 'Amerikan çarkında tek sayının kasa avantajı?'], ['$\\frac{2}{38} \\approx 5.26\\%$', '$\\frac{2}{38} \\approx \\%5{,}26$']),
+  C('m-c12', 'c12', ['Odds of $a : b$ against → probability?', 'Aleyhte $a : b$ oranı → olasılık?'], ['$\\frac{b}{a+b}$ (5 : 1 → 1/6)', '$\\frac{b}{a+b}$ (5 : 1 → 1/6)']),
+  C('m-c13', 'c13', ['5 tails in a row with a fair coin. P(heads next)?', 'Hilesiz parayla üst üste 5 yazı. Sonraki turanın olasılığı?'], ['Still 1/2 — the coin has no memory (gambler’s fallacy).', 'Yine 1/2; paranın hafızası yok (kumarbaz yanılgısı).']),
+  C('m-k1', 'k1', ['Multiplication rule?', 'Çarpma kuralı?'], ['$a$ ways then $b$ ways → $a \\times b$ ways (two dice: 36).', 'Önce $a$, sonra $b$ yol → $a \\times b$ yol (iki zar: 36).']),
+  C('m-k2a', 'k2', ['Permutation formula $P(n,k)$?', 'Permütasyon formülü $P(n,k)$?'], ['$\\frac{n!}{(n-k)!} = n(n-1)\\cdots(n-k+1)$ — podium, order matters.', '$\\frac{n!}{(n-k)!} = n(n-1)\\cdots(n-k+1)$; kürsü, sıra önemli.']),
+  C('m-k2b', 'k2', ['Trifecta results in an 8-horse race?', '8 atlı koşuda trifecta sonucu?'], ['$8 \\times 7 \\times 6 = 336$', '$8 \\times 7 \\times 6 = 336$']),
+  C('m-k3a', 'k3', ['Combination formula $\\binom{n}{k}$?', 'Kombinasyon formülü $\\binom{n}{k}$?'], ['$\\frac{n!}{k!(n-k)!}$ — committee, order doesn’t matter.', '$\\frac{n!}{k!(n-k)!}$; kurul, sıra önemsiz.']),
+  C('m-k3b', 'k3', ['$\\binom{52}{2}$, $\\binom{52}{4}$, $\\binom{52}{5}$?', '$\\binom{52}{2}$, $\\binom{52}{4}$, $\\binom{52}{5}$?'], ['1,326 · 270,725 · 2,598,960', '1.326 · 270.725 · 2.598.960']),
+  C('m-k4', 'k4', ['Symmetry rule for combinations?', 'Kombinasyonda simetri kuralı?'], ['$\\binom{n}{k} = \\binom{n}{n-k}$', '$\\binom{n}{k} = \\binom{n}{n-k}$']),
+  C('m-k5a', 'k5', ['Hypergeometric: P(exactly $k$ good among $n$ drawn)?', 'Hipergeometrik: P(çekilen $n$ içinde tam $k$ iyi)?'], ['$\\frac{\\binom{K}{k}\\binom{N-K}{n-k}}{\\binom{N}{n}}$', '$\\frac{\\binom{K}{k}\\binom{N-K}{n-k}}{\\binom{N}{n}}$']),
+  C('m-k5b', 'k5', ['6/49 lottery: number of tickets?', '6/49 loto: kupon sayısı?'], ['$\\binom{49}{6} = 13{,}983{,}816$ (≈ 14 million)', '$\\binom{49}{6} = 13{,}983{,}816$ (≈ 14 milyon)']),
+  C('m-k5c', 'k5', ['Keno (80/20): P(both of 2 marked numbers drawn)?', 'Keno (80/20): işaretli 2 sayının ikisinin de çekilmesi?'], ['$\\frac{\\binom{20}{2}}{\\binom{80}{2}} = \\frac{190}{3160} \\approx 0.060$', '$\\frac{\\binom{20}{2}}{\\binom{80}{2}} = \\frac{190}{3160} \\approx 0{,}060$']),
+  C('m-k6a', 'k6', ['Count of four-of-a-kind hands? Full houses?', 'Kare sayısı? Full house sayısı?'], ['624 ($13 \\cdot 48$) · 3,744 ($13 \\cdot 4 \\cdot 12 \\cdot 6$)', '624 ($13 \\cdot 48$) · 3.744 ($13 \\cdot 4 \\cdot 12 \\cdot 6$)']),
+  C('m-k6b', 'k6', ['Count of flushes? Straights?', 'Floş sayısı? Kent sayısı?'], ['5,108 ($4\\binom{13}{5} - 40$) · 10,200 ($10 \\cdot 4^5 - 40$)', '5.108 ($4\\binom{13}{5} - 40$) · 10.200 ($10 \\cdot 4^5 - 40$)']),
+  C('m-k6c', 'k6', ['Count of two pair? Why $\\binom{13}{2}$?', 'İki çift sayısı? Neden $\\binom{13}{2}$?'], ['123,552 = $\\binom{13}{2}\\binom42^2 \\cdot 44$ — the two pair ranks are chosen together.', '123.552 = $\\binom{13}{2}\\binom42^2 \\cdot 44$; iki çiftin değerleri birlikte seçilir.']),
+  C('m-k7a', 'k7', ['P(any pocket pair)? P(AA)?', 'P(herhangi bir çift)? P(AA)?'], ['$\\frac{78}{1326} = \\frac{1}{17}$ · $\\frac{6}{1326} = \\frac{1}{221}$', '$\\frac{78}{1326} = \\frac{1}{17}$ · $\\frac{6}{1326} = \\frac{1}{221}$']),
+  C('m-k7b', 'k7', ['Flush draw on the flop: P(hit by the river)?', 'Flopta floş çekişi: river\'a kadar tutma?'], ['$1 - \\frac{\\binom{38}{2}}{\\binom{47}{2}} = \\frac{378}{1081} \\approx 35\\%$', '$1 - \\frac{\\binom{38}{2}}{\\binom{47}{2}} = \\frac{378}{1081} \\approx \\%35$']),
+  C('m-k8', 'k8', ['Three dice: ways to make 10? 9?', 'Üç zar: 10 kaç yolla? 9?'], ['27 and 25 (of 216) — count ordered rolls.', '27 ve 25 (216\'da); sıralı atışları say.']),
+  C('m-k9', 'k9', ['P(blackjack natural), single deck?', 'P(blackjack natural), tek deste?'], ['$\\frac{4 \\cdot 16}{1326} \\approx 4.8\\%$ (≈ 1 in 21)', '$\\frac{4 \\cdot 16}{1326} \\approx \\%4{,}8$ (≈ 21\'de 1)']),
+  C('m-k10', 'k10', ['Binomial formula?', 'Binom formülü?'], ['$P(k) = \\binom{n}{k}p^k(1-p)^{n-k}$', '$P(k) = \\binom{n}{k}p^k(1-p)^{n-k}$']),
+  C('m-k10b', 'k10', ['One roulette number, 38 spins: P(hits at least once)?', 'Tek rulet sayısı, 38 çevirme: en az bir kez gelme?'], ['$1 - (37/38)^{38} \\approx 63.7\\%$', '$1 - (37/38)^{38} \\approx \\%63{,}7$']),
+  C('m-k11', 'k11', ['P(at least one ace in 5 cards)?', 'P(5 kartta en az bir as)?'], ['$1 - \\frac{\\binom{48}{5}}{\\binom{52}{5}} \\approx 0.341$', '$1 - \\frac{\\binom{48}{5}}{\\binom{52}{5}} \\approx 0{,}341$']),
+];
+
+/** Leitner-style intervals in days for boxes 0…5 (box 0 = again in this session). */
+export const BOX_DAYS = [0, 1, 3, 7, 16, 35];

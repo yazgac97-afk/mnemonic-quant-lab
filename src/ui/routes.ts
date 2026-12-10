@@ -88,6 +88,7 @@ const FULL_NAV: NavEntry[] = [
   e('dashboard', 'today', undefined, L('Command Center', 'Komuta Merkezi'), 'dashboard panel home today plan'),
   e('basics', 'today', undefined, undefined, 'probability basics beginner course start from scratch olasılık sıfırdan başlangıç kurs ders'),
   e('basics', 'today', 'combi', L('Combinatorics for gambling', 'Kumar için kombinatorik'), 'combinatorics counting permutations combinations lottery keno binomial kombinatorik sayma permütasyon kombinasyon loto'),
+  e('basics', 'today', 'cards', L('Memory cards', 'Hafıza kartları'), 'memory cards flashcards spaced repetition mnemonics hafıza kartları tekrar'),
   e('srs', 'today', 'review', L('Due Reviews', 'Vadesi Gelen Tekrarlar'), 'flashcards fsrs due'),
   e('academy', 'memory', undefined, undefined, 'lessons loci major pao'),
   e('memory', 'memory', undefined, undefined, 'games digit span names faces cards order book'),
@@ -135,6 +136,7 @@ const GAMBLE_WORKSPACES: { id: WorkspaceId; label: L }[] = [
 const GAMBLE_NAV: NavEntry[] = [
   e('basics', 'today', undefined, undefined, 'probability basics beginner course olasılık sıfırdan'),
   e('basics', 'today', 'combi', L('Combinatorics for gambling', 'Kumar için kombinatorik'), 'combinatorics counting permutations combinations lottery keno binomial kombinatorik sayma permütasyon kombinasyon loto'),
+  e('basics', 'today', 'cards', L('Memory cards', 'Hafıza kartları'), 'memory cards flashcards spaced repetition mnemonics hafıza kartları tekrar'),
   e('gamble', 'math', undefined, L('Lessons', 'Dersler'), 'lessons chapters bollman dittmar dersler bölümler'),
   e('gamble', 'math', 'practice', L('Practice', 'Alıştırma'), 'practice exercises drills alıştırma'),
   e('gamble', 'math', 'test', L('Tests', 'Testler'), 'test exam sınav'),

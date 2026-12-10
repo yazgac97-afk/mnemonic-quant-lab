@@ -4,12 +4,21 @@
  * Progress lives in AppState.course so it is exported, synced and survives updates.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Check, ChevronRight, Lightbulb, RotateCcw } from 'lucide-react';
+import { ArrowLeft, Brain, Check, ChevronRight, Lightbulb, RotateCcw } from 'lucide-react';
 import { L, Lf } from '../../i18n/core';
 import { useLang, useT } from '../../i18n';
 import { setState, useAppState } from '../../core/store';
 import { Markdown } from '../components/Markdown';
 import { checkNum, type CLesson, type Step, type Widget } from '../../data/course/probability';
+import { BOX_DAYS, CARDS, HOOKS, METHODS, type MemCard } from '../../data/course/memory';
+
+/** Insert the lesson's "Remember it" card just before its summary. */
+function withHooks(l: CLesson): Step[] {
+  const hooks = HOOKS[l.id];
+  if (!hooks?.length) return l.steps;
+  const mem: Step = { k: 'mem', md: L('### 🧠 Remember it', '### 🧠 Aklında tut'), hooks };
+  return [...l.steps.slice(0, -1), mem, l.steps[l.steps.length - 1]];
+}
 import { COURSES, courseById } from '../../data/course';
 import type { ScreenProps } from '../routes';
 import './basics.css';
@@ -26,20 +35,24 @@ export default function Basics({ go, sub }: ScreenProps) {
   const t = useT();
   const course = useAppState((s) => s.course);
   const def = courseById(sub);
+  const memDue = useAppState((s) => s.memCards);
   const COURSE = def.lessons;
   const [open, setOpen] = useState<number | null>(null);
   const done = COURSE.filter((l) => course?.[l.id]?.done).length;
   const next = nextLesson(course, COURSE);
 
+  if (sub === 'cards') return (
+    <div className="col fade-in basics">
+      <CourseTabs go={go} active="cards" dueCount={dueCount(memDue)} />
+      <MemoryCards />
+    </div>
+  );
+
   if (open !== null) return <Player key={COURSE[open].id} lessons={COURSE} index={open} onExit={() => setOpen(null)} onNext={() => setOpen(open + 1 < COURSE.length ? open + 1 : null)} />;
 
   return (
     <div className="col fade-in basics">
-      <div className="seg" role="tablist">
-        {COURSES.map((c) => (
-          <button key={c.id} role="tab" aria-selected={c.id === def.id} className={c.id === def.id ? 'on' : ''} onClick={() => go('basics', c.id === 'prob' ? undefined : c.id)}>{t(c.title)}</button>
-        ))}
-      </div>
+      <CourseTabs go={go} active={def.id} dueCount={dueCount(memDue)} />
       <header className="bx-head">
         <h1>{t(def.title)}</h1>
         <p className="muted">{t(def.blurb)}</p>
@@ -77,11 +90,12 @@ function Player({ lessons: COURSE, index, onExit, onNext }: { lessons: CLesson[]
   const t = useT();
   const lesson = COURSE[index];
   const saved = useAppState((s) => s.course?.[lesson.id]);
-  const [i, setI] = useState(() => (saved && !saved.done ? Math.min(saved.step, lesson.steps.length - 1) : 0));
+  const [i, setI] = useState(() => (saved && !saved.done ? Math.min(saved.step, withHooks(lesson).length - 1) : 0));
   const [score, setScore] = useState(() => (saved && !saved.done ? { right: saved.right, asked: saved.asked } : { right: 0, asked: 0 }));
   const [finished, setFinished] = useState(false);
-  const step = lesson.steps[i];
-  const total = lesson.steps.length;
+  const steps = useMemo(() => withHooks(lesson), [lesson]);
+  const step = steps[i];
+  const total = steps.length;
 
   useEffect(() => { window.scrollTo({ top: 0 }); }, [i, finished]);
 
@@ -141,6 +155,17 @@ function StepView({ step, onDone, onBack }: { step: Step; onDone: (firstTry: boo
       <div className="panel bx-card">
         <Markdown text={t(step.md)} />
         {step.k === 'try' && <WidgetView w={step.w} />}
+        {step.k === 'mem' && (
+          <div className="bx-mem">
+            {step.hooks.map((h, j) => (
+              <div key={j} className="bx-hook">
+                <div className="bx-hook-m"><Brain size={14} /> {t(METHODS[h.m].name)}<span className="muted"> — {t(METHODS[h.m].how)}</span></div>
+                <Markdown text={t(h.md)} />
+              </div>
+            ))}
+            <p className="small muted">{t(L('These ideas are also in your memory cards (Course → Memory cards), which come back just before you would forget them.', 'Bu fikirler hafıza kartlarında da var (Kurs → Hafıza kartları); tam unutmak üzereyken tekrar karşına çıkarlar.'))}</p>
+          </div>
+        )}
         {step.k === 'ask' && (
           <div className="bx-choices">
             {step.choices.map((c, j) => {
@@ -300,5 +325,115 @@ function Lln() {
       <div className="small mono">{n ? `${n.toLocaleString(lang === 'tr' ? 'tr-TR' : 'en-US')} ${t(L('flips', 'atış'))} · ${t(L('heads', 'tura'))} ${((100 * h) / n).toFixed(1)}%` : t(L('The dashed line is 50%.', 'Kesikli çizgi %50.'))}</div>
       <div className="bx-row-btns"><button className="btn" onClick={() => add(10)}>+10</button><button className="btn" onClick={() => add(100)}>+100</button><button className="btn" onClick={() => add(1000)}>+1000</button><button className="btn ghost" onClick={() => { setPts([]); setH(0); }}><RotateCcw size={14} /></button></div>
     </div>
+  );
+}
+
+// ------------------------------------------------------------------ course tabs + memory cards (spaced repetition)
+type MemState = Record<string, { box: number; due: number; reps: number; first?: number }>;
+const DAY = 86400000;
+const dueCount = (m: MemState | undefined) => { const now = Date.now(); return CARDS.filter((c) => m?.[c.id] && m[c.id].due <= now).length; };
+
+function CourseTabs({ go, active, dueCount: n }: { go: ScreenProps['go']; active: string; dueCount: number }) {
+  const t = useT();
+  return (
+    <div className="seg bx-tabs" role="tablist">
+      {COURSES.map((c) => (
+        <button key={c.id} role="tab" aria-selected={c.id === active} className={c.id === active ? 'on' : ''} onClick={() => go('basics', c.id === 'prob' ? undefined : c.id)}>{t(c.title)}</button>
+      ))}
+      <button role="tab" aria-selected={active === 'cards'} className={active === 'cards' ? 'on' : ''} onClick={() => go('basics', 'cards')}>
+        <Brain size={14} /> {t(L('Memory cards', 'Hafıza kartları'))}{n > 0 && <span className="bx-badge">{n}</span>}
+      </button>
+    </div>
+  );
+}
+
+const lessonTitle = (id: string) => { for (const c of COURSES) { const l = c.lessons.find((x) => x.id === id); if (l) return l.title; } return L('', ''); };
+
+function buildQueue(m: MemState | undefined, course: Record<string, Prog> | undefined, cram: boolean): MemCard[] {
+  if (cram) return [...CARDS];
+  const now = Date.now();
+  const startOfDay = new Date(); startOfDay.setHours(0, 0, 0, 0);
+  const due = CARDS.filter((c) => m?.[c.id] && m[c.id].due <= now).sort((a, b) => m![a.id].due - m![b.id].due);
+  const newToday = Object.values(m ?? {}).filter((x) => (x.first ?? 0) >= startOfDay.getTime()).length;
+  // new cards: lessons you have finished first, then the rest in course order; 10 new a day
+  const fresh = CARDS.filter((c) => !m?.[c.id]).sort((a, b) => Number(!course?.[a.lesson]?.done) - Number(!course?.[b.lesson]?.done));
+  return [...due, ...fresh.slice(0, Math.max(0, 10 - newToday))];
+}
+
+function MemoryCards() {
+  const t = useT();
+  const lang = useLang();
+  const mem = useAppState((s) => s.memCards);
+  const course = useAppState((s) => s.course);
+  const [cram, setCram] = useState(false);
+  const [queue, setQueue] = useState<MemCard[]>(() => buildQueue(mem, course, false));
+  const [flipped, setFlipped] = useState(false);
+  const [doneN, setDoneN] = useState(0);
+  const card = queue[0];
+  const learned = CARDS.filter((c) => (mem?.[c.id]?.box ?? 0) >= 3).length;
+  const seen = CARDS.filter((c) => mem?.[c.id]).length;
+
+  const rate = (grade: 0 | 1 | 2 | 3) => {
+    if (!card) return;
+    const now = Date.now();
+    const cur = mem?.[card.id];
+    const box = grade === 0 ? 0 : grade === 1 ? Math.max(1, cur?.box ?? 1) : Math.min(5, (cur?.box ?? 0) + grade - 1);
+    const due = grade === 0 ? now + 60000 : now + Math.max(1, grade === 1 ? Math.ceil(BOX_DAYS[box] / 2) : BOX_DAYS[box]) * DAY;
+    setState((s) => { s.memCards = { ...(s.memCards ?? {}), [card.id]: { box, due, reps: (cur?.reps ?? 0) + 1, first: cur?.first ?? now } }; });
+    setFlipped(false);
+    setDoneN((n) => n + 1);
+    setQueue((q) => (grade === 0 ? [...q.slice(1), q[0]] : q.slice(1)));
+  };
+
+  const nextDue = Object.values(mem ?? {}).map((x) => x.due).filter((d) => d > Date.now()).sort((a, b) => a - b)[0];
+  const hook = card ? HOOKS[card.lesson]?.[0] : undefined;
+
+  return (
+    <>
+      <header className="bx-head">
+        <h1>{t(L('Memory cards', 'Hafıza kartları'))}</h1>
+        <p className="muted">{t(L('Active recall with spaced repetition: try to answer from memory, then grade yourself. Cards you know come back after longer and longer gaps (1, 3, 7, 16, 35 days); the ones you miss come back today.', 'Aralıklı tekrarla aktif hatırlama: önce cevabı hafızandan bulmaya çalış, sonra kendine not ver. Bildiğin kartlar giderek uzayan aralıklarla geri gelir (1, 3, 7, 16, 35 gün); bilemediklerin bugün tekrar gelir.'))}</p>
+        <div className="small muted mono">{t(Lf('{0} cards · seen {1} · well learned {2}', '{0} kart · görülen {1} · iyi öğrenilen {2}', CARDS.length, seen, learned))}</div>
+      </header>
+      {card ? (
+        <>
+          <div className="small muted">{queue.length} {t(L('left in this session', 'kart kaldı'))}{cram ? ` · ${t(L('review all', 'hepsini çalış'))}` : ''}</div>
+          <div className="panel bx-card bx-flash">
+            <div className="bx-flash-tag small muted">{t(lessonTitle(card.lesson))}</div>
+            <div className="bx-flash-q"><Markdown text={t(card.front)} /></div>
+            {flipped ? (
+              <>
+                <div className="bx-flash-a"><Markdown text={t(card.back)} /></div>
+                {hook && (
+                  <div className="bx-hook">
+                    <div className="bx-hook-m"><Brain size={14} /> {t(METHODS[hook.m].name)}</div>
+                    <Markdown text={t(hook.md)} />
+                  </div>
+                )}
+              </>
+            ) : (
+              <button className="btn primary bx-next" onClick={() => setFlipped(true)}>{t(L('Show answer', 'Cevabı göster'))}</button>
+            )}
+          </div>
+          {flipped && (
+            <div className="bx-grades">
+              <button className="btn" onClick={() => rate(0)}><span>{t(L('Again', 'Tekrar'))}</span><small>{t(L('today', 'bugün'))}</small></button>
+              <button className="btn" onClick={() => rate(1)}><span>{t(L('Hard', 'Zor'))}</span><small>{lang === 'tr' ? 'kısa' : 'shorter'}</small></button>
+              <button className="btn primary" onClick={() => rate(2)}><span>{t(L('Good', 'İyi'))}</span><small>{t(L('next step', 'sonraki aralık'))}</small></button>
+              <button className="btn" onClick={() => rate(3)}><span>{t(L('Easy', 'Kolay'))}</span><small>{t(L('skip ahead', 'atla'))}</small></button>
+            </div>
+          )}
+        </>
+      ) : (
+        <div className="panel bx-card bx-end">
+          <Check size={34} strokeWidth={3} className="bx-ok-icon" />
+          <h2>{doneN ? t(L('Done for today', 'Bugünlük bitti')) : t(L('Nothing due right now', 'Şu an tekrar edilecek kart yok'))}</h2>
+          <p className="small muted">{nextDue ? t(Lf('Next card due: {0}', 'Sıradaki kart: {0}', new Date(nextDue).toLocaleString(lang === 'tr' ? 'tr-TR' : 'en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))) : ''}</p>
+          <div className="bx-actions">
+            <button className="btn" onClick={() => { setCram(true); setQueue(buildQueue(mem, course, true)); setDoneN(0); }}><RotateCcw size={15} />{t(L('Review all cards anyway', 'Yine de tüm kartları çalış'))}</button>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

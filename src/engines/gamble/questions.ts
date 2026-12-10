@@ -127,7 +127,7 @@ function combiQ(rng: Rng, kind: 'cb-rules' | 'cb-lottery' | 'cb-cards' | 'cb-bin
         solution: [`$${k}! = ${nf(fact(k))}$`], rationale: 'Arranging all $n$ different items: $n!$.' };
     }
     const n = rng.pick([49, 52, 80, 36]), k = rng.int(2, 6);
-    return { prompt: `Which equals $\\binom{${n}}{${n - k}}$? (C(n, k) means “n choose k”, P(n, k) the ordered count.)`, answer: choice(rng, `C(${n}, ${k})`, [`C(${n}, ${k})`, `C(${n}, ${k + 1})`, `${n}^${k}`, `P(${n}, ${k})`]),
+    return { prompt: `Which equals $\\binom{${n}}{${n - k}}$?`, answer: choice(rng, `$\\binom{${n}}{${k}}$`, [`$\\binom{${n}}{${k}}$`, `$\\binom{${n}}{${k + 1}}$`, `$${n}^{${k}}$`, `$P(${n},${k})$`]),
       solution: [`Symmetry: choosing the ${n - k} you leave out is choosing the ${k} you take, so $\\binom{${n}}{${n - k}} = \\binom{${n}}{${k}} = ${nf(nCr(n, k))}$.`], rationale: '$\\binom{n}{k} = \\binom{n}{n-k}$.' };
   }
   if (kind === 'cb-lottery') {

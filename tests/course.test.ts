@@ -6,6 +6,7 @@ import { Markdown } from '../src/ui/components/Markdown';
 import { COURSE, checkNum, parseAnswer } from '../src/data/course/probability';
 import { COMBI } from '../src/data/course/combinatorics';
 const ALL_LESSONS = [...COURSE, ...COMBI];
+import { CARDS, HOOKS, METHODS } from '../src/data/course/memory';
 
 it('every question is well formed and accepts its own answer', () => {
   const ids = new Set<string>();
@@ -36,6 +37,8 @@ it('all course text renders in both languages without KaTeX errors', async () =>
     const ls = [s.md, ...(s.k === 'ask' ? [s.hint, s.why, ...s.choices] : s.k === 'num' ? [s.hint, s.why] : [])];
     for (const x of ls) typeof x === 'string' ? texts.push(x) : texts.push(x.en, x.tr);
   }
+  for (const hs of Object.values(HOOKS)) for (const h of hs) texts.push(h.md.en, h.md.tr);
+  for (const c of CARDS) texts.push(c.front.en, c.front.tr, c.back.en, c.back.tr);
   const el = document.createElement('div'); document.body.appendChild(el);
   const root = createRoot(el);
   for (const md of texts) {
@@ -43,3 +46,11 @@ it('all course text renders in both languages without KaTeX errors', async () =>
     expect(el.querySelectorAll('.katex-error').length, md.slice(0, 80)).toBe(0);
   }
 }, 120000);
+
+it('every lesson has a memory hook with a known method, and every card belongs to a lesson', () => {
+  const ids = new Set(ALL_LESSONS.map((l) => l.id));
+  for (const l of ALL_LESSONS) expect(HOOKS[l.id]?.length, l.id).toBeGreaterThan(0);
+  for (const hs of Object.values(HOOKS)) for (const h of hs) expect(METHODS[h.m]).toBeTruthy();
+  const seen = new Set<string>();
+  for (const c of CARDS) { expect(ids.has(c.lesson), c.id).toBe(true); expect(seen.has(c.id)).toBe(false); seen.add(c.id); }
+});
