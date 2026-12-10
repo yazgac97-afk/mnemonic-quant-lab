@@ -84,7 +84,7 @@ export function performanceContext(): string {
   ].join('\n');
 }
 
-export async function askAI(mode: AiMode, messages: ChatMsg[], opts: { includeRecentSessions?: boolean; attachment?: { name: string; mediaType: string; base64: string }; images?: AiImage[]; page?: string; app?: string } = {}): Promise<string> {
+export async function askAI(mode: AiMode, messages: ChatMsg[], opts: { includeRecentSessions?: boolean; attachment?: { name: string; mediaType: string; base64: string }; images?: AiImage[]; page?: string; app?: string; knowledge?: string } = {}): Promise<string> {
   if (!aiConfigured()) throw new Error('AI not set up (Settings → AI: add your Anthropic API key or a backend URL).');
   const lang = getState().settings.lang;
   const context = opts.includeRecentSessions !== false ? performanceContext() : '';
@@ -92,7 +92,7 @@ export async function askAI(mode: AiMode, messages: ChatMsg[], opts: { includeRe
   const res = await fetch(`${aiEndpoint()}/api/ai`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ mode, lang, messages, context, attachment: opts.attachment, images: opts.images, page: opts.page, app: opts.app }),
+    body: JSON.stringify({ mode, lang, messages, context, attachment: opts.attachment, images: opts.images, page: opts.page, app: opts.app, knowledge: opts.knowledge }),
   });
   if (!res.ok) {
     const txt = await res.text().catch(() => '');
@@ -115,8 +115,8 @@ export function buildMessages(messages: ChatMsg[], opts: { attachment?: { mediaT
 }
 const decodeB64 = (b: string) => { try { return new TextDecoder().decode(Uint8Array.from(atob(b), (c) => c.charCodeAt(0))); } catch { return ''; } };
 
-async function askDirect(mode: AiMode, lang: string, messages: ChatMsg[], context: string, opts: { attachment?: { mediaType: string; base64: string }; images?: AiImage[]; page?: string; app?: string }): Promise<string> {
-  const body = { model: deviceModel(), max_tokens: mode === 'extract' ? 8000 : 2500, system: systemPrompt(mode, lang, context, opts.page, opts.app), messages: buildMessages(messages, opts) };
+async function askDirect(mode: AiMode, lang: string, messages: ChatMsg[], context: string, opts: { attachment?: { mediaType: string; base64: string }; images?: AiImage[]; page?: string; app?: string; knowledge?: string }): Promise<string> {
+  const body = { model: deviceModel(), max_tokens: mode === 'extract' ? 8000 : 2500, system: systemPrompt(mode, lang, context, opts.page, opts.app, opts.knowledge), messages: buildMessages(messages, opts) };
   const headers = { 'x-api-key': deviceKey(), 'anthropic-version': '2023-06-01', 'content-type': 'application/json' };
   let status: number;
   let data: { content?: { type: string; text?: string }[]; error?: { message?: string } };

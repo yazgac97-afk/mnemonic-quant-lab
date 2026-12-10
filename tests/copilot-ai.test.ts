@@ -19,3 +19,18 @@ it('screenshots go into the last user turn as image blocks, before the text', ()
   expect(last[0]).toMatchObject({ type: 'image', source: { media_type: 'image/jpeg' } });
   expect(last[1]).toMatchObject({ type: 'text', text: 'what is this?' });
 });
+
+import { courseKnowledge } from '../src/ai/knowledge';
+it('the assistant gets the course knowledge (hooks, cards, summaries) and the five answer styles', () => {
+  for (const lang of ['en', 'tr']) {
+    const k = courseKnowledge(lang);
+    expect(k.length).toBeLessThan(40000);
+    expect(k).toMatch(lang === 'tr' ? /Kürsü/ : /Podium/);
+    expect(k).toMatch(/2[.,]598[.,]960/);
+    const p = systemPrompt('copilot', lang, '', 'page', 'Gambling Math Lab', k);
+    expect(p).toMatch(/<knowledge>/);
+    expect(p).toMatch(/SHORTCUTS = /);
+    expect(p).toMatch(/MEMORY TECHNIQUES = /);
+    expect(p).toMatch(/INTUITION = /);
+  }
+});

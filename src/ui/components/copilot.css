@@ -68,3 +68,10 @@
 @media (max-width: 420px) { .cp-hide-s { display: none; } }
 .spin { animation: cp-spin 0.9s linear infinite; }
 @keyframes cp-spin { to { transform: rotate(360deg); } }
+.cp-quick { display: flex; gap: 6px; flex-wrap: wrap; }
+.cp-quick::-webkit-scrollbar { display: none; }
+.cp-chip { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; flex: 0 0 auto; height: 28px; padding: 0 10px; border-radius: 15px; border: 1px solid var(--border-default); background: var(--background-canvas); color: var(--foreground-primary); font-size: 13px; cursor: pointer; }
+.cp-chip svg { color: var(--accent-primary); }
+.cp-chip:hover:not(:disabled) { border-color: var(--accent-primary); background: var(--tv-hover); }
+.cp-chip:disabled { opacity: .5; }
+:root[data-look='tt'] .cp-chip { border-radius: 2px; }

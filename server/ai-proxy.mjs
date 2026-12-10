@@ -75,7 +75,7 @@ async function handleAI(req, res, origin) {
   if (!key) return send(res, 503, { error: 'ANTHROPIC_API_KEY is not set on the server' }, origin);
   if (rateLimited(req.socket.remoteAddress || '?')) return send(res, 429, { error: 'rate limited' }, origin);
   const body = JSON.parse(await readBody(req));
-  const { mode = 'tutor', lang = 'en', messages = [], context = '', attachment, images = [], page = '', app = '' } = body;
+  const { mode = 'tutor', lang = 'en', messages = [], context = '', attachment, images = [], page = '', app = '', knowledge = '' } = body;
   if (!Array.isArray(messages) || messages.length === 0) return send(res, 400, { error: 'messages required' }, origin);
   const msgs = messages.slice(-30).map((m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content).slice(0, 20000) }));
   const blocks = [];
@@ -94,7 +94,7 @@ async function handleAI(req, res, origin) {
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: MODEL, max_tokens: mode === 'extract' ? 8000 : 2500, system: systemPrompt(mode, lang, context, page, app), messages: msgs }),
+    body: JSON.stringify({ model: MODEL, max_tokens: mode === 'extract' ? 8000 : 2500, system: systemPrompt(mode, lang, context, page, app, knowledge), messages: msgs }),
   });
   const data = await r.json().catch(() => ({}));
   if (!r.ok) {

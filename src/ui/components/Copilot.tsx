@@ -5,7 +5,8 @@
  * paste with Ctrl+V, or drag and drop). Numbers in answers go through the [[calc:]] engine.
  */
 import { useCallback, useEffect, useRef, useState, type ClipboardEvent, type DragEvent } from 'react';
-import { ArrowUp, ImagePlus, Loader2, Sparkles, SquarePen, X, Eye, EyeOff, KeyRound } from 'lucide-react';
+import { ArrowUp, ImagePlus, Loader2, Sparkles, SquarePen, X, Eye, EyeOff, KeyRound, Scale, Zap, Brain, ListChecks, Lightbulb } from 'lucide-react';
+import { courseKnowledge } from '../../ai/knowledge';
 import { L, useT } from '../../i18n';
 import { useAppState } from '../../core/store';
 import { askAI, aiConfigured, onAiConfigChange, processCalcTags, setDeviceKey, type AiImage, type ChatMsg } from '../../ai/client';
@@ -16,6 +17,14 @@ import './copilot.css';
 type Shot = AiImage & { url: string };
 type Msg = { role: 'user' | 'assistant'; text: string; shots?: string[]; page?: string };
 const STORE = 'mql.copilot.v1';
+/** One-tap questions: the topic is what you typed, or the page you are on. */
+const QUICK = [
+  { id: 'rules', icon: <Scale size={14} />, label: L('Rules', 'Kurallar'), ask: L('RULES — {t}: give me the rules and formulas, precisely, and when each one applies.', 'KURALLAR — {t}: kuralları ve formülleri net biçimde ver, hangisi ne zaman geçerli söyle.') },
+  { id: 'shortcuts', icon: <Zap size={14} />, label: L('Shortcuts', 'Kısayollar'), ask: L('SHORTCUTS — {t}: quick mental tricks and approximations I can use at the table, and when they are exact or only approximate.', 'KISAYOLLAR — {t}: masada kullanabileceğim hızlı akıl yolları ve yaklaşık hesaplar; hangisi kesin, hangisi yaklaşık söyle.') },
+  { id: 'memory', icon: <Brain size={14} />, label: L('Memory techniques', 'Hafıza teknikleri'), ask: L('MEMORY TECHNIQUES — {t}: how do I remember this for good? Use the app’s memory methods (image, story, contrast, chunking, pattern, rhyme, anchor, memory palace).', 'HAFIZA TEKNİKLERİ — {t}: bunu kalıcı olarak nasıl hatırlarım? Uygulamanın hafıza yöntemlerini kullan (imge, hikâye, karşıtlık, parçalama, örüntü, kafiye, çapa, hafıza sarayı).') },
+  { id: 'examples', icon: <ListChecks size={14} />, label: L('Examples', 'Örnekler'), ask: L('EXAMPLES — {t}: two or three worked casino or poker examples, step by step, with the numbers.', 'ÖRNEKLER — {t}: kumarhane veya pokerden iki-üç çözümlü örnek, adım adım ve sayılarıyla.') },
+  { id: 'intuition', icon: <Lightbulb size={14} />, label: L('Intuition', 'Sezgi'), ask: L('INTUITION — {t}: why is it true? Explain the intuition in plain words with a picture or a tiny case I can count by hand, before any formula.', 'SEZGİ — {t}: bu neden doğru? Formülden önce, sade kelimelerle, bir resim ya da elle sayabileceğim küçük bir örnekle sezgisini anlat.') },
+];
 const MAX_SHOTS = 5;
 
 function loadMsgs(): Msg[] {
@@ -110,7 +119,7 @@ export function Copilot() {
     setShots([]);
     try {
       const history: ChatMsg[] = next.slice(-20).map((m) => ({ role: m.role, content: m.text }));
-      const reply = await askAI('copilot', history, { includeRecentSessions: false, images, page, app: APP_NAME });
+      const reply = await askAI('copilot', history, { includeRecentSessions: false, images, page, app: APP_NAME, knowledge: courseKnowledge(lang) });
       setMsgs((m) => [...m, { role: 'assistant', text: reply }]);
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
@@ -170,7 +179,7 @@ export function Copilot() {
               <div className="cp-list" ref={listRef}>
                 {msgs.length === 0 && (
                   <div className="cp-empty">
-                    <p>{t(L('Ask anything about the page you are on — the assistant sees it. You can also add a screenshot with the picture button below, paste one with Ctrl+V, or drag it here.', 'Bulunduğun sayfayla ilgili her şeyi sor, asistan sayfayı görüyor. Ekran görüntüsü de ekleyebilirsin: alttaki resim düğmesiyle seç, Ctrl+V ile yapıştır ya da buraya sürükle.'))}</p>
+                    <p>{t(L('Ask anything about the page you are on — the assistant sees it and knows the courses. Tap Rules, Shortcuts, Memory techniques, Examples or Intuition below (type a topic first, or leave it empty for this page). You can also add a screenshot with the picture button, paste one with Ctrl+V, or drag it here.', 'Bulunduğun sayfayla ilgili her şeyi sor; asistan sayfayı görüyor ve kursları biliyor. Alttaki Kurallar, Kısayollar, Hafıza teknikleri, Örnekler ya da Sezgi düğmelerine dokun (önce bir konu yaz ya da boş bırakırsan bu sayfa için sorar). Ekran görüntüsü de ekleyebilirsin: resim düğmesiyle seç, Ctrl+V ile yapıştır ya da buraya sürükle.'))}</p>
                     <div className="cp-sugs">{suggestions.map((s) => <button key={s.en} className="cp-sug" onClick={() => send(t(s))}>{t(s)}</button>)}</div>
                   </div>
                 )}
@@ -187,6 +196,15 @@ export function Copilot() {
               </div>
 
               <form className="cp-compose" onSubmit={(e) => { e.preventDefault(); void send(); }}>
+                <div className="cp-quick" role="group" aria-label={t(L('Quick questions', 'Hızlı sorular'))}>
+                  {QUICK.map((q) => (
+                    <button key={q.id} type="button" className="cp-chip" disabled={busy}
+                      title={t(L('About what you typed, or about this page', 'Yazdığın konu ya da bu sayfa hakkında'))}
+                      onClick={() => send(t(q.ask).replace('{t}', draft.trim() || t(L('the topic on this page', 'bu sayfadaki konu'))))}>
+                      {q.icon}{t(q.label)}
+                    </button>
+                  ))}
+                </div>
                 {shots.length > 0 && (
                   <div className="cp-pending">
                     {shots.map((s, i) => (
