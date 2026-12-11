@@ -479,7 +479,7 @@ function Results({ items, onExit, mode, deskPnl, ladder, penaltyMs }: { items: (
     return (
       <div className="panel">
         <div className="empty">{t(L('No questions answered.', 'Hiç soru cevaplanmadı.'))}</div>
-        <button className="btn mt" onClick={onExit}>
+        <button className="btn mt" data-back onClick={onExit}>
           {t(UI.back)}
         </button>
       </div>

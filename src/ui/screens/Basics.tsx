@@ -107,7 +107,7 @@ function Player({ lessons: COURSE, index, onExit, onNext }: { lessons: CLesson[]
   return (
     <div className="col fade-in basics bx-player">
       <div className="bx-top">
-        <button className="btn sm ghost" onClick={onExit} aria-label={t(L('Back to lessons', 'Derslere dön'))}><ArrowLeft size={16} /></button>
+        <button className="btn sm ghost" data-back onClick={onExit} aria-label={t(L('Back to lessons', 'Derslere dön'))}><ArrowLeft size={16} /></button>
         <div className="bx-bar" aria-label={`${i + 1} / ${total}`}><div style={{ width: `${(100 * (finished ? total : i)) / total}%` }} /></div>
         <span className="small mono muted">{finished ? total : i + 1}/{total}</span>
       </div>

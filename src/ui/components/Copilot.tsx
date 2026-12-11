@@ -95,8 +95,10 @@ export function Copilot() {
     const onKey = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'j') { e.preventDefault(); setOpen((o) => !o); } };
     const onOpen = () => setOpen(true);
     window.addEventListener('keydown', onKey);
+    const onClose = () => setOpen(false);
     window.addEventListener('mql:copilot', onOpen);
-    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('mql:copilot', onOpen); };
+    window.addEventListener('mql:copilot-close', onClose);
+    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('mql:copilot', onOpen); window.removeEventListener('mql:copilot-close', onClose); };
   }, []);
 
   const addFiles = useCallback(async (files: Iterable<File | Blob>) => {

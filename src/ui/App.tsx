@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { onAppUpdate } from '../platform';
 import { setState, useAppState, type ThemeId } from '../core/store';
 import { L, useT } from '../i18n';
@@ -8,6 +8,9 @@ import { Menu, Search, Star, PanelLeftClose, PanelLeftOpen, ChevronDown, Chevron
 import { ALL_ROUTES, HOME_ROUTE, HOTKEY_ORDER, NAV_ENTRIES, SCREENS, WORKSPACES, workspaceOf, type NavEntry, type Route } from './routes';
 import { APP_MARK, APP_NAME, IS_GAMBLE_APP } from '../appKind';
 import { Copilot } from './components/Copilot';
+import { canHistoryBack, historyBack, inPageBack, noteNavigation } from './back';
+import { ArrowLeft } from 'lucide-react';
+import { isNativeApp } from '../platform';
 import { BookOpen, ClipboardCheck, Dumbbell, GraduationCap } from 'lucide-react';
 import { LogoSymbol } from './components/brand';
 import { CommandPalette } from './components/CommandPalette';
@@ -89,7 +92,45 @@ export default function App() {
   }, [r]);
   useEffect(() => { document.title = APP_NAME; }, []);
 
+  // ---- Back: one behaviour for the top-bar arrow, Android's back button and Alt+←
+  const [hasInPageBack, setHasInPageBack] = useState(false);
+  useEffect(() => {
+    let raf = 0;
+    const check = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => setHasInPageBack(!!inPageBack())); };
+    const content = document.querySelector('.main .content');
+    const mo = new MutationObserver(check);
+    if (content) mo.observe(content, { childList: true, subtree: true });
+    check();
+    return () => { mo.disconnect(); cancelAnimationFrame(raf); };
+  }, [r, sub]);
+  const atHome = r === HOME_ROUTE && !sub;
+  const canBack = hasInPageBack || !atHome;
+  const back = (): boolean => {
+    if (document.documentElement.classList.contains('copilot-open')) { window.dispatchEvent(new Event('mql:copilot-close')); return true; }
+    if (drawer) { setDrawer(false); return true; }
+    if (palette) { setPalette(false); return true; }
+    if (themeMenu) { setThemeMenu(false); return true; }
+    const b = inPageBack();
+    if (b) { b.click(); return true; }
+    if (canHistoryBack()) { historyBack(); return true; }
+    if (sub) { go(r); return true; }
+    if (!atHome) { go(HOME_ROUTE); return true; }
+    return false;
+  };
+  const backRef = useRef(back);
+  backRef.current = back;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.altKey && e.key === 'ArrowLeft') { e.preventDefault(); backRef.current(); } };
+    window.addEventListener('keydown', onKey);
+    let remove: (() => void) | undefined;
+    if (isNativeApp()) {
+      void import('@capacitor/app').then(({ App: CapApp }) => CapApp.addListener('backButton', () => { if (!backRef.current()) void CapApp.exitApp(); })).then((h) => { remove = () => void h.remove(); });
+    }
+    return () => { window.removeEventListener('keydown', onKey); remove?.(); };
+  }, []);
+
   const go = (route: Route, s?: string) => {
+    if (route !== r || s !== sub) noteNavigation();
     setRoute({ r: route, sub: s });
     try {
       location.hash = `/${route}${s ? '/' + s : ''}`;
@@ -242,6 +283,11 @@ export default function App() {
           <button className="btn sm ghost menu-btn" onClick={() => setDrawer(!drawer)} aria-label={t(L('Menu', 'Menü'))}>
             <Menu size={18} />
           </button>
+          {canBack && (
+            <button className="btn sm ghost back-btn" onClick={() => back()} aria-label={t(L('Back', 'Geri'))} title={t(L('Back (Alt+←)', 'Geri (Alt+←)'))}>
+              <ArrowLeft size={18} />
+            </button>
+          )}
           <nav className="crumb" aria-label="breadcrumb">
             <span className="crumb-ws">{t(WORKSPACES.find((w) => w.id === ws)!.label)}</span>
             <ChevronRight size={13} className="faint" aria-hidden="true" />

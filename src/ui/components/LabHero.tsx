@@ -98,7 +98,7 @@ export function LessonReader({ group, title, md, onBack, prev, next, practice, o
     <div className="col fade-in" style={{ gap: 10 }}>
       <div className="read-bar"><i style={{ width: `${p * 100}%` }} /></div>
       <div className="q-top">
-        <button className="btn sm ghost" onClick={onBack}>← {t(L('Lessons', 'Dersler'))}</button>
+        <button className="btn sm ghost" data-back onClick={onBack}>← {t(L('Lessons', 'Dersler'))}</button>
         <span className="grow" />
         <span className="pill"><Clock3 size={12} style={{ verticalAlign: -2 }} /> {readMinutes(md)} min</span>
       </div>
@@ -143,7 +143,7 @@ export function ResultsView({ title, items, topicName, onDone, children }: { tit
         </div>
       )}
       {children}
-      <button className="btn primary next-btn" onClick={onDone}>{t(L('Done', 'Bitti'))}</button>
+      <button className="btn primary next-btn" data-back onClick={onDone}>{t(L('Done', 'Bitti'))}</button>
     </div>
   );
 }

@@ -135,3 +135,9 @@
 
 .t-tt { background: linear-gradient(90deg, #1b1d20 0 50%, #2b2e33 50% 72%, #1f6fd1 72% 86%, #d9433b 86%); }
 .t-tt-light { background: linear-gradient(90deg, #eceef1 0 50%, #ffffff 50% 72%, #1f6fd1 72% 86%, #cf3a31 86%); }
+
+/* Back arrow in the top bar (shown whenever there is somewhere to go back to) */
+.topbar .back-btn { flex: 0 0 auto; width: 34px; height: 34px; padding: 0; justify-content: center; border: 1px solid var(--border-default); color: var(--foreground-primary); }
+.topbar .back-btn:hover { border-color: var(--accent-primary); color: var(--accent-primary); }
+/* course tabs never wrap; they scroll sideways on narrow screens */
+.basics .seg.bx-tabs { flex-wrap: nowrap; overflow-x: auto; }
