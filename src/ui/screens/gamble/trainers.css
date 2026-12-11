@@ -1,0 +1,21 @@
+/* Gambling trainers: playing cards, table layout, strategy chart cells. */
+.trn .pc-card { display: inline-flex; align-items: center; justify-content: center; gap: 1px; width: 44px; height: 62px; border-radius: 6px; background: #fbfbf8; color: #15181d; border: 1px solid #c9ccd1; font: 700 18px/1 var(--mono); box-shadow: 0 1px 2px rgb(0 0 0 / 0.25); }
+.trn .pc-card small { font-size: 15px; }
+.trn .pc-card.red { color: #c62828; }
+.trn .pc-card.back { background: repeating-linear-gradient(45deg, #2a3550 0 6px, #34426a 6px 12px); border-color: #1d2538; }
+.trn .row.wrap .pc-card { width: 34px; height: 46px; font-size: 14px; }
+.trn .row.wrap .pc-card small { font-size: 12px; }
+.trn .bj-table { display: flex; flex-wrap: wrap; gap: 14px 28px; padding: 12px; border-radius: 10px; background: color-mix(in srgb, #1f6b45 22%, var(--bg-2, transparent)); border: 1px solid color-mix(in srgb, #1f6b45 45%, transparent); }
+.trn .bj-side { display: flex; flex-direction: column; gap: 6px; }
+.trn .bj-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+.trn .bj-actions .choice { min-height: 44px; font-weight: 600; }
+.trn .q-step { display: flex; flex-direction: column; gap: 8px; }
+.trn .bs-table td.bs { text-align: center; font-weight: 700; min-width: 26px; }
+.trn .bs-H { color: var(--text-2, inherit); }
+.trn .bs-S { color: var(--red); }
+.trn .bs-D, .trn .bs-d { color: var(--green); }
+.trn .bs-P { color: var(--amber); }
+@media (max-width: 420px) {
+  .trn .pc-card { width: 38px; height: 54px; font-size: 16px; }
+  .trn .bj-table { gap: 10px 18px; padding: 10px; }
+}

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Rng } from '../../core/rng';
 import { recordSession, setState } from '../../core/store';
 import { coachNotes, createMM, markToMarket, mmLevel, MM_PRESETS, posterior, quoteRound, settle, validateQuote, type MMState } from '../../engines/mm/simulator';
@@ -17,11 +17,14 @@ import { AutoNext, GameExplainer } from '../components/GameExplainer';
 import { INFO_CI, INFO_MM, INFO_MOCK } from '../gameInfos';
 import { FocusChip, StrategyPanel } from '../components/StrategyPanel';
 import { STRATEGY_GAME_NAME } from '../../engines/strategies/names';
-import { CandlestickChart, Timer, Dices, Target, GraduationCap, LineChart as LineIco, Globe2, FlaskRound, type LucideIcon } from 'lucide-react';
+import { CandlestickChart, Timer, Dices, Target, GraduationCap, LineChart as LineIco, Globe2, FlaskRound, ClipboardList, Check, type LucideIcon } from 'lucide-react';
+import { getState } from '../../core/store';
+import { Markdown } from '../components/Markdown';
+import type { ChatMsg } from '../../ai/client';
 
 const TRACK_ICONS: Record<string, LucideIcon> = { junior: GraduationCap, quant: Dices, mm: CandlestickChart, deriv: LineIco, macro: Globe2, research: FlaskRound };
 
-type View = 'home' | 'mm' | 'multi' | 'drill' | 'ci' | 'mock';
+type View = 'home' | 'mm' | 'multi' | 'drill' | 'ci' | 'mock' | 'full';
 
 export const INTERVIEW_MODES: { id: string; name: L; desc: L; gens: string[]; mm: keyof typeof MM_PRESETS; level: number }[] = [
   { id: 'junior', name: L('Junior Trader', 'Junior Trader'), desc: L('Mental math, percentages, basic probability.', 'Zihinsel matematik, yüzdeler, temel olasılık.'), gens: ['add', 'mul', 'pctOf', 'fracToDec', 'dice', 'coins', 'sequences'], mm: 'junior', level: 3 },
@@ -32,9 +35,9 @@ export const INTERVIEW_MODES: { id: string; name: L; desc: L; gens: string[]; mm
   { id: 'research', name: L('Advanced Quant Research', 'İleri Kantitatif Araştırma'), desc: L('Optimal stopping, Bayes, logs, sequences.', 'Optimal durma, Bayes, logaritma, diziler.'), gens: ['evGames', 'bayes', 'logs', 'sequences', 'roots', 'combinatorics', 'cards'], mm: 'marketMaker', level: 8 },
 ];
 
-export default function Arena({ go }: ScreenProps) {
+export default function Arena({ go, sub }: ScreenProps) {
   const t = useT();
-  const [view, setView] = useState<View>('home');
+  const [view, setView] = useState<View>(sub === 'full' ? 'full' : 'home');
   const [im, setIm] = useState(INTERVIEW_MODES[1]);
 
   if (view === 'mm') return <MarketMaker preset={im.mm} onExit={() => setView('home')} />;
@@ -42,6 +45,7 @@ export default function Arena({ go }: ScreenProps) {
   if (view === 'drill') return <QuestionRunner module="arena" game={`drill:${im.id}`} mode="unlimited" gens={im.gens} onExit={() => setView('home')} title={im.name} />;
   if (view === 'ci') return <CiGame onExit={() => setView('home')} />;
   if (view === 'mock') return <MockInterview mode={im} onExit={() => setView('home')} />;
+  if (view === 'full') return <FullInterview mode={im} setMode={setIm} onExit={() => setView('home')} />;
 
   return (
     <div className="col fade-in">
@@ -72,6 +76,11 @@ export default function Arena({ go }: ScreenProps) {
           <h2 className="row"><span className="tile-ico" style={{ width: 30, height: 30 }}><CandlestickChart size={16} /></span>{t(L('Correlated instruments (2–3)', 'Korelasyonlu enstrümanlar (2–3)'))}</h2>
           <p className="muted small">{t(L('Quote 2–3 instruments driven by one hidden factor: same asset on two venues, a hedge-ratio pair, then an inverse instrument. Missing signals, factor-risk limit, joint Kalman coach. 20 levels.', 'Tek bir gizli faktörün sürdüğü 2–3 enstrümanı kote edin: iki piyasada aynı varlık, hedge oranlı bir çift, sonra ters bir enstrüman. Eksik sinyaller, faktör risk limiti, ortak Kalman koçu. 20 seviye.'))}</p>
           <button className="btn primary mt" onClick={() => setView('multi')}>{t(UI.start)}</button>
+        </div>
+        <div className="panel" style={{ borderColor: 'var(--accent)' }}>
+          <h2 className="row"><span className="tile-ico" style={{ width: 30, height: 30 }}><ClipboardList size={16} /></span>{t(L('Full mock interview (4 stages)', 'Tam deneme mülakatı (4 aşama)'))}</h2>
+          <p className="muted small">{t(L('Like a real first round: a timed math test, a market-making round, follow-up questions from the AI interviewer, then a report card with what to drill next.', 'Gerçek bir ilk tur gibi: süreli matematik testi, bir piyasa yapıcılık turu, YZ mülakatçının takip soruları, sonra neye çalışman gerektiğini söyleyen bir karne.'))}</p>
+          <button className="btn primary mt" onClick={() => setView('full')}>{t(UI.start)} · {t(im.name)}</button>
         </div>
         <div className="panel">
           <h2 className="row"><span className="tile-ico" style={{ width: 30, height: 30 }}><Timer size={16} /></span>{t(L('Timed mock interview', 'Süreli deneme mülakatı'))}</h2>
@@ -428,6 +437,148 @@ function MockInterview({ mode, onExit }: { mode: (typeof INTERVIEW_MODES)[number
           {aiText && <div className="msg assistant mt">{aiText}</div>}
         </div>
       )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- full mock interview (4 stages)
+type FStage = 'intro' | 'math' | 'mm' | 'ai' | 'report';
+interface FResult { math?: { n: number; ok: number; medMs: number }; mm?: { pnl: number; informedEdge: number }; ai?: { score: number | null; text: string; asked: number } }
+const MATH_MS = 300_000;
+const AI_QUESTIONS = 3;
+const median = (xs: number[]) => { if (!xs.length) return 0; const s = [...xs].sort((a, b) => a - b); return s[Math.floor(s.length / 2)]; };
+
+function FullInterview({ mode, setMode, onExit }: { mode: (typeof INTERVIEW_MODES)[number]; setMode: (m: (typeof INTERVIEW_MODES)[number]) => void; onExit: () => void }) {
+  const t = useT();
+  const [stage, setStage] = useState<FStage>('intro');
+  const [res, setRes] = useState<FResult>({});
+  const t0 = useRef(Date.now());
+  const saved = useRef(false);
+  const latest = (game: string) => getState().sessions.filter((x) => x.game === game && x.startedAt >= t0.current - 1000).sort((a, b) => b.startedAt - a.startedAt)[0];
+  const stages: { id: FStage; name: L }[] = [
+    { id: 'math', name: L('Math test', 'Matematik testi') }, { id: 'mm', name: L('Market making', 'Piyasa yapıcılık') },
+    { id: 'ai', name: L('Follow-up questions', 'Takip soruları') }, { id: 'report', name: L('Report card', 'Karne') },
+  ];
+  const idx = stages.findIndex((x) => x.id === stage);
+  useEffect(() => {
+    if (stage !== 'report' || saved.current) return;
+    saved.current = true;
+    const mm0 = res.math, a0 = mm0 && mm0.n ? mm0.ok / mm0.n : 0;
+    recordSession({ module: 'arena', game: `fullmock:${mode.id}`, mode: mode.id, status: 'completed', startedAt: t0.current, durationMs: Date.now() - t0.current, items: [], score: Math.round(100 * a0), extra: { mathAcc: a0, mathN: mm0?.n ?? 0, pnl: res.mm?.pnl ?? 0, aiScore: res.ai?.score ?? -1 } });
+  }, [stage]);
+  const Steps = () => (
+    <div className="row wrap gap-s small">{stages.map((x, i) => <span key={x.id} className={`tag ${i < idx ? 'green' : i === idx ? 'amber' : ''}`}>{i < idx ? '✓' : i + 1}. {t(x.name)}</span>)}</div>
+  );
+
+  if (stage === 'intro') return (
+    <div className="col fade-in">
+      <div className="panel col" style={{ gap: 10 }}>
+        <div className="row"><button className="btn sm ghost" data-back onClick={onExit}>← {t(UI.back)}</button><h2>{t(L('Full mock interview', 'Tam deneme mülakatı'))}</h2></div>
+        <ol className="small" style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <li>{t(L('Math test: 10 questions at interview level, 5-minute clock.', 'Matematik testi: mülakat seviyesinde 10 soru, 5 dakika.'))}</li>
+          <li>{t(L('Market making: one full game of the simulator — quote a bid and an ask every round.', 'Piyasa yapıcılık: simülatörde bir tam oyun — her turda alış ve satış kote et.'))}</li>
+          <li>{t(L('Follow-up: the AI interviewer asks 3 questions about how you think, one at a time, and scores your answers (needs the AI key; skipped otherwise).', 'Takip: YZ mülakatçı nasıl düşündüğünü anlamak için tek tek 3 soru sorar ve cevaplarını puanlar (YZ anahtarı gerekir; yoksa atlanır).'))}</li>
+          <li>{t(L('Report card: your numbers from each stage and what to drill next.', 'Karne: her aşamadaki sonuçların ve neye çalışman gerektiği.'))}</li>
+        </ol>
+        <div className="small muted">{t(L('Track', 'Yol'))}</div>
+        <div className="row wrap gap-s">{INTERVIEW_MODES.map((m) => <button key={m.id} className={`btn sm ${m.id === mode.id ? 'primary' : 'ghost'}`} onClick={() => setMode(m)}>{t(m.name)}</button>)}</div>
+        <button className="btn primary" onClick={() => { t0.current = Date.now(); setStage('math'); }}>{t(UI.start)} · {t(mode.name)}</button>
+      </div>
+    </div>
+  );
+
+  if (stage === 'math') return (
+    <div className="col">
+      <Steps />
+      <QuestionRunner module="arena" game={`full:${mode.id}:math`} mode="custom" questionCount={10} timeLimitMs={MATH_MS} fixedLevel={mode.level} gens={mode.gens} title={L('Mock interview · math test', 'Deneme mülakatı · matematik testi')}
+        onExit={() => {
+          const s = latest(`full:${mode.id}:math`);
+          setRes((r) => ({ ...r, math: s ? { n: s.items.length, ok: s.items.filter((i) => i.correct).length, medMs: median(s.items.map((i) => i.ms)) } : { n: 0, ok: 0, medMs: 0 } }));
+          setStage('mm');
+        }} />
+    </div>
+  );
+
+  if (stage === 'mm') return (
+    <div className="col">
+      <Steps />
+      <MarketMaker preset={mode.mm} onExit={() => {
+        const s = latest('mm-sim');
+        setRes((r) => ({ ...r, mm: s ? { pnl: Number(s.extra?.pnl ?? s.score), informedEdge: Number(s.extra?.informedEdge ?? 0) } : undefined }));
+        setStage(aiConfigured() ? 'ai' : 'report');
+      }} />
+    </div>
+  );
+
+  if (stage === 'ai') return <FollowUps mode={mode} res={res} steps={<Steps />} onDone={(ai) => { setRes((r) => ({ ...r, ai })); setStage('report'); }} />;
+
+  // report
+  const m = res.math, mm = res.mm, ai = res.ai;
+  const acc = m && m.n ? m.ok / m.n : 0;
+  const todo: L[] = [];
+  if (!m || m.n < 10) todo.push(L('You did not finish the 10 math questions in 5 minutes: build speed with Trading Math Tests sprints.', '10 matematik sorusunu 5 dakikada bitiremedin: Trading Matematik Testleri sprintleriyle hız kazan.'));
+  if (acc < 0.8) todo.push(Lf('Math accuracy {0}%: retry the misses in the Mistake Notebook, then drill the {1} track questions untimed.', 'Matematik doğruluğu %{0}: Hata Defteri’nde yanlışları tekrar çöz, sonra {1} yolunun sorularını süresiz çalış.', Math.round(acc * 100), mode.name.en));
+  if (mm && mm.pnl < 0) todo.push(L('Negative P&L in market making: open the Bayesian coach after each round and keep your mid near the posterior mean; widen when the informed flow hits you.', 'Piyasa yapıcılıkta negatif K/Z: her turdan sonra Bayesçi koçu aç, orta fiyatını sonsal ortalamaya yakın tut; bilgili akış seni vurduğunda spread’i aç.'));
+  if (ai?.score != null && ai.score < 7) todo.push(L('Follow-up answers: say the method before the number, state assumptions, and sanity-check the order of magnitude.', 'Takip cevapları: sayıdan önce yöntemi söyle, varsayımlarını belirt ve büyüklük mertebesini kontrol et.'));
+  if (!todo.length) todo.push(L('Strong round. Move up one track or one level and repeat next week.', 'Güçlü bir tur. Bir üst yola ya da seviyeye geç ve gelecek hafta tekrarla.'));
+  return (
+    <div className="col fade-in">
+      <Steps />
+      <div className="panel col" style={{ gap: 10 }}>
+        <div className="row between"><h2>{t(L('Report card', 'Karne'))} · {t(mode.name)}</h2><button className="btn sm ghost" onClick={onExit}>{t(L('Done', 'Bitti'))}</button></div>
+        <div className="grid g3">
+          <Stat k={t(L('Math test', 'Matematik testi'))} v={m ? `${m.ok}/10` : '—'} d={m ? `${Math.round(acc * 100)}% · ${t(L('median', 'medyan'))} ${fmtMs(m.medMs)}` : ''} />
+          <Stat k={t(L('Market making P&L', 'Piyasa yapıcılık K/Z'))} v={mm ? mm.pnl.toFixed(2) : '—'} d={mm ? `${t(L('vs informed flow', 'bilgili akışa karşı'))} ${mm.informedEdge.toFixed(2)}` : t(L('not played', 'oynanmadı'))} />
+          <Stat k={t(L('Follow-up questions', 'Takip soruları'))} v={ai?.score != null ? `${ai.score}/10` : '—'} d={ai ? `${ai.asked} ${t(L('answered', 'cevap'))}` : t(L('skipped (no AI key)', 'atlandı (YZ anahtarı yok)'))} />
+        </div>
+        <div><strong>{t(L('What to drill next', 'Sırada neye çalışmalı'))}</strong>
+          <ul className="small" style={{ margin: '6px 0 0', paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 4 }}>{todo.map((x, i) => <li key={i}>{t(x)}</li>)}</ul>
+        </div>
+        {ai?.text && <details><summary className="small">{t(L('Interviewer’s summary', 'Mülakatçının özeti'))}</summary><div className="mt"><Markdown text={ai.text} /></div></details>}
+        <div className="small faint">{t(L('Math and P&L are scored by the engines; the follow-up score is the AI interviewer’s judgement.', 'Matematik ve K/Z motorlar tarafından puanlanır; takip puanı YZ mülakatçının değerlendirmesidir.'))}</div>
+        <button className="btn primary" onClick={() => { saved.current = false; setRes({}); t0.current = Date.now(); setStage('math'); }}><Check size={15} />{t(L('Run it again', 'Tekrar yap'))}</button>
+      </div>
+    </div>
+  );
+}
+
+function FollowUps({ mode, res, steps, onDone }: { mode: (typeof INTERVIEW_MODES)[number]; res: FResult; steps: React.ReactNode; onDone: (ai: NonNullable<FResult['ai']>) => void }) {
+  const t = useT();
+  const [msgs, setMsgs] = useState<ChatMsg[]>([]);
+  const [draft, setDraft] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const asked = msgs.filter((m) => m.role === 'user').length - 1; // first user turn is the brief
+  const brief = `You are interviewing me for a ${mode.name.en} role. Stage results so far — math test: ${res.math ? `${res.math.ok}/${res.math.n} correct, median ${Math.round(res.math.medMs / 1000)} s per question` : 'not taken'}; market-making simulator: ${res.mm ? `P&L ${res.mm.pnl.toFixed(2)}, edge vs informed flow ${res.mm.informedEdge.toFixed(2)}` : 'not played'}.
+Ask me exactly ${AI_QUESTIONS} follow-up questions, ONE AT A TIME, the way a trading interviewer would: about how I reasoned, my quoting and risk decisions, and one short probability or estimation question. After each of my answers give one or two sentences of feedback, then the next question. After my answer to question ${AI_QUESTIONS}, give a short overall summary and end with a final line exactly in the form "SCORE: n/10". Number the questions "Q1", "Q2", "Q3". Reply in the language I use.`;
+  const send = async (next: ChatMsg[]) => {
+    setBusy(true); setErr('');
+    try {
+      const reply = await askAI('interviewer', next, { includeRecentSessions: false });
+      const all = [...next, { role: 'assistant' as const, content: reply }];
+      setMsgs(all);
+      const m = /SCORE:\s*(\d+(?:\.\d+)?)\s*\/\s*10/i.exec(reply);
+      if (m) onDone({ score: Math.max(0, Math.min(10, Number(m[1]))), text: reply.replace(/SCORE:.*$/im, '').trim(), asked: AI_QUESTIONS });
+    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+  };
+  const begin = () => send([{ role: 'user', content: brief }]);
+  return (
+    <div className="col fade-in">
+      {steps}
+      <div className="panel col" style={{ gap: 8 }}>
+        <h2>{t(L('Follow-up questions', 'Takip soruları'))}</h2>
+        {!msgs.length && !busy && <button className="btn primary" onClick={begin}>{t(L('Start the follow-up questions', 'Takip sorularını başlat'))}</button>}
+        {msgs.slice(1).map((m, i) => <div key={i} className={`ai-msg ${m.role}`}>{m.role === 'user' ? <div className="tag" style={{ whiteSpace: 'pre-wrap' }}>{m.content}</div> : <Markdown text={m.content} />}</div>)}
+        {busy && <div className="small muted">{t(L('The interviewer is thinking…', 'Mülakatçı düşünüyor…'))}</div>}
+        {err && <div className="small" style={{ color: 'var(--red)' }}>{err} <button className="btn sm ghost" onClick={() => send(msgs.length ? msgs : [{ role: 'user', content: brief }])}>{t(L('Retry', 'Tekrar dene'))}</button></div>}
+        {msgs.length > 0 && !busy && asked < AI_QUESTIONS && (
+          <div className="col gap-s">
+            <textarea rows={3} className="input" value={draft} placeholder={t(L('Your answer — explain your reasoning', 'Cevabın — düşünce sürecini anlat'))} onChange={(e) => setDraft(e.target.value)} />
+            <button className="btn primary" disabled={!draft.trim()} onClick={() => { const n = [...msgs, { role: 'user' as const, content: draft.trim() }]; setDraft(''); void send(n); }}>{t(L('Send answer', 'Cevabı gönder'))} ({Math.max(0, asked) + 1}/{AI_QUESTIONS})</button>
+          </div>
+        )}
+        <button className="btn ghost sm" onClick={() => onDone({ score: null, text: msgs.filter((m) => m.role === 'assistant').map((m) => m.content).join('\n\n'), asked: Math.max(0, asked) })}>{t(L('Skip to the report card', 'Karneye geç'))}</button>
+      </div>
     </div>
   );
 }

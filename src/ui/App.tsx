@@ -11,7 +11,9 @@ import { Copilot } from './components/Copilot';
 import { canHistoryBack, historyBack, inPageBack, noteNavigation } from './back';
 import { ArrowLeft } from 'lucide-react';
 import { isNativeApp } from '../platform';
-import { BookOpen, ClipboardCheck, Dumbbell, GraduationCap } from 'lucide-react';
+import { BookOpen, ClipboardCheck, Dumbbell, GraduationCap, Sun, Check } from 'lucide-react';
+import { dayKey } from '../core/daily';
+import { startPhoneServices } from './phone';
 import { LogoSymbol } from './components/brand';
 import { CommandPalette } from './components/CommandPalette';
 
@@ -53,11 +55,13 @@ export default function App() {
   const t = useT();
   const settings = useAppState((s) => s.settings);
   const due = useAppState((s) => s.cards.filter((c) => !c.suspended && c.mem.due <= Date.now()).length);
+  const daily = useAppState((s) => s.daily);
   const [{ r, sub }, setRoute] = useState(parseHash);
   const [drawer, setDrawer] = useState(false);
   const [palette, setPalette] = useState(false);
   const [updateReady, setUpdateReady] = useState(false);
   useEffect(() => onAppUpdate(() => setUpdateReady(true)), []);
+  useEffect(() => { startPhoneServices(); }, []);
   const [themeMenu, setThemeMenu] = useState(false);
   const [focus, setFocus] = useState(false);
   const [filter, setFilter] = useState('');
@@ -351,6 +355,13 @@ export default function App() {
           {t(L('More', 'Diğer'))}
         </button>
       </nav>
+      {daily?.active && daily.day === dayKey(Date.now()) && r !== 'today' && (
+        <div className="daily-bar" role="status">
+          <Sun size={15} color="var(--accent)" />
+          <span>{t(L('Today’s training', 'Bugünün antrenmanı'))}</span>
+          <button className="btn sm primary" onClick={() => { setState((s) => { if (s.daily) { s.daily.done = [...new Set([...s.daily.done, s.daily.active!])]; s.daily.active = undefined; } }); go('today'); }}><Check size={14} />{t(L('Done, back', 'Bitti, dön'))}</button>
+        </div>
+      )}
       <Copilot />
       <CommandPalette open={palette} onClose={() => setPalette(false)} go={go} actions={actions} lang={settings.lang} />
       {updateReady && (

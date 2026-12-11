@@ -1,12 +1,12 @@
 /** Visual identity per module: icon, accent colour and tagline. */
 import {
-  LayoutDashboard, GraduationCap, Brain, Calculator, Sigma, Library, Swords, FlaskConical, Sparkles, Repeat2, Activity, Lightbulb, Settings2, Shapes, Percent, ArrowLeftRight, CandlestickChart, Layers, Spline, Waves, Landmark, ShieldAlert, NotebookPen, Dices, BookOpenCheck, Gauge, Waypoints, ListOrdered, Gamepad2, Timer, Store, Spade, type LucideIcon,
+  LayoutDashboard, GraduationCap, Brain, Calculator, Sigma, Library, Swords, FlaskConical, Sparkles, Repeat2, Activity, Lightbulb, Settings2, Shapes, Percent, ArrowLeftRight, CandlestickChart, Layers, Spline, Waves, Landmark, ShieldAlert, NotebookPen, Dices, BookOpenCheck, Gauge, Waypoints, ListOrdered, Gamepad2, Timer, Store, Spade, Sun, Map as MapIcon, type LucideIcon,
 } from 'lucide-react';
 import { L } from '../i18n/core';
 
 export type ModuleId = 'dashboard' | 'academy' | 'memory' | 'math' | 'advmath' | 'vault' | 'arena' | 'lab' | 'coach' | 'srs' | 'analytics' | 'settings'
   | 'annual' | 'fxcarry' | 'futures' | 'indexlab' | 'options' | 'vol' | 'fixed' | 'risk'
-  | 'mistakes' | 'probgym' | 'methods' | 'calibration' | 'stoch' | 'execlab' | 'games' | 'performance' | 'strategies' | 'tmtests' | 'floor' | 'optlab' | 'gamble' | 'basics';
+  | 'mistakes' | 'probgym' | 'methods' | 'calibration' | 'stoch' | 'execlab' | 'games' | 'performance' | 'strategies' | 'tmtests' | 'floor' | 'optlab' | 'gamble' | 'basics' | 'today' | 'mastery';
 
 export interface ModuleIdentity {
   icon: LucideIcon;
@@ -50,5 +50,7 @@ export const MODULES: Record<ModuleId, ModuleIdentity> = {
   strategies: { icon: Lightbulb, accent: '#d9b44a', label: L('Strategy Library', 'Strateji Kütüphanesi'), short: L('Strategies', 'Stratejiler'), tagline: L('Methods for every game from basic to advanced, your focus strategy and personal recommendations', 'Her oyun için temelden ileriye yöntemler, odak stratejiniz ve kişisel öneriler') },
   mistakes: { icon: NotebookPen, accent: '#f2b36b', label: L('Mistake Notebook', 'Hata Defteri'), short: L('Mistakes', 'Hatalar'), tagline: L('Every miss, why it may have happened, and the exact question to retry', 'Her hata, olası nedeni ve tekrar denenecek aynı soru') },
   risk: { icon: ShieldAlert, accent: '#ef8a73', label: L('Portfolio & Risk', 'Portföy ve Risk'), short: L('Risk', 'Risk'), tagline: L('Covariance checks, VaR/ES, Kelly, performance and stress', 'Kovaryans kontrolleri, RMD/BK, Kelly, performans ve stres') },
+  today: { icon: Sun, accent: '#f2b84b', label: L('Today’s training', 'Bugünün antrenmanı'), short: L('Today', 'Bugün'), tagline: L('One tap: due cards, mistakes due for retry, your weakest topics, then one game', 'Tek dokunuş: vadesi gelen kartlar, tekrar zamanı gelen hatalar, en zayıf konuların, sonra bir oyun') },
+  mastery: { icon: MapIcon, accent: '#5fbf8a', label: L('Mastery map', 'Ustalık haritası'), short: L('Mastery', 'Ustalık'), tagline: L('Every topic in green, amber or red from your own answers — and how long since you last practised it', 'Her konu kendi cevaplarına göre yeşil, sarı ya da kırmızı — ve en son ne zaman çalıştığın') },
   settings: { icon: Settings2, accent: '#9aa4b0', label: L('Settings', 'Ayarlar'), short: L('Settings', 'Ayarlar'), tagline: L('Language, appearance, data and integrations', 'Dil, görünüm, veri ve entegrasyonlar') },
 };

@@ -332,7 +332,7 @@ function Lln() {
 // ------------------------------------------------------------------ course tabs + memory cards (spaced repetition)
 type MemState = Record<string, { box: number; due: number; reps: number; first?: number }>;
 const DAY = 86400000;
-const dueCount = (m: MemState | undefined) => { const now = Date.now(); return CARDS.filter((c) => m?.[c.id] && m[c.id].due <= now).length; };
+export const dueCount = (m: MemState | undefined) => { const now = Date.now(); return CARDS.filter((c) => m?.[c.id] && m[c.id].due <= now).length; };
 
 function CourseTabs({ go, active, dueCount: n }: { go: ScreenProps['go']; active: string; dueCount: number }) {
   const t = useT();
@@ -350,7 +350,7 @@ function CourseTabs({ go, active, dueCount: n }: { go: ScreenProps['go']; active
 
 const lessonTitle = (id: string) => { for (const c of COURSES) { const l = c.lessons.find((x) => x.id === id); if (l) return l.title; } return L('', ''); };
 
-function buildQueue(m: MemState | undefined, course: Record<string, Prog> | undefined, cram: boolean): MemCard[] {
+export function buildQueue(m: MemState | undefined, course: Record<string, Prog> | undefined, cram: boolean): MemCard[] {
   if (cram) return [...CARDS];
   const now = Date.now();
   const startOfDay = new Date(); startOfDay.setHours(0, 0, 0, 0);
@@ -361,13 +361,13 @@ function buildQueue(m: MemState | undefined, course: Record<string, Prog> | unde
   return [...due, ...fresh.slice(0, Math.max(0, 10 - newToday))];
 }
 
-function MemoryCards() {
+export function MemoryCards({ onDone, limit }: { onDone?: () => void; limit?: number } = {}) {
   const t = useT();
   const lang = useLang();
   const mem = useAppState((s) => s.memCards);
   const course = useAppState((s) => s.course);
   const [cram, setCram] = useState(false);
-  const [queue, setQueue] = useState<MemCard[]>(() => buildQueue(mem, course, false));
+  const [queue, setQueue] = useState<MemCard[]>(() => { const q = buildQueue(mem, course, false); return limit ? q.slice(0, limit) : q; });
   const [flipped, setFlipped] = useState(false);
   const [doneN, setDoneN] = useState(0);
   const card = queue[0];
@@ -431,6 +431,7 @@ function MemoryCards() {
           <h2>{doneN ? t(L('Done for today', 'Bugünlük bitti')) : t(L('Nothing due right now', 'Şu an tekrar edilecek kart yok'))}</h2>
           <p className="small muted">{nextDue ? t(Lf('Next card due: {0}', 'Sıradaki kart: {0}', new Date(nextDue).toLocaleString(lang === 'tr' ? 'tr-TR' : 'en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))) : ''}</p>
           <div className="bx-actions">
+            {onDone && <button className="btn primary" onClick={onDone}>{t(L('Next step', 'Sonraki adım'))} →</button>}
             <button className="btn" onClick={() => { setCram(true); setQueue(buildQueue(mem, course, true)); setDoneN(0); }}><RotateCcw size={15} />{t(L('Review all cards anyway', 'Yine de tüm kartları çalış'))}</button>
           </div>
         </div>

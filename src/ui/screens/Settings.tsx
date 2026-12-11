@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { getState, resetAll, setState, useAppState, type DailyBlock, type Settings as S } from '../../core/store';
 import { L, Lf, useT } from '../../i18n';
-import { requestNotificationPermission, scheduleDailyReminder } from '../../platform';
+import { isNativeApp } from '../../platform';
+import { refreshReminder, requestReminderPermission, speak, voiceInAvailable, voiceOutAvailable } from '../phone';
 import type { ScreenProps } from '../App';
 import { THEMES } from '../App';
 import { ModuleHeader } from '../components/visual';
@@ -166,11 +167,24 @@ export default function SettingsScreen({ sub }: ScreenProps) {
         <p className="small faint">{t(L('Higher retention = shorter intervals = more reviews.', 'Daha yüksek kalıcılık = daha kısa aralık = daha çok tekrar.'))}</p>
       </>
     ) },
-    { id: 'notifications', label: L('Notifications', 'Bildirimler'), keywords: 'reminder hatırlatma', render: () => (
-      <Row label={L('Daily reminder at', 'Günlük hatırlatma saati')}>
-        <input type="checkbox" checked={s.notifications} aria-label={t(L('Daily reminder', 'Günlük hatırlatma'))} onChange={async (e) => { const on = e.target.checked && (await requestNotificationPermission()); set('notifications', on); if (on) scheduleDailyReminder(s.reminderHour, t(L('Training time', 'Antrenman zamanı')), t(L('Your daily routine and review queue are waiting.', 'Günlük rutininiz ve tekrar kuyruğunuz bekliyor.'))); }} />
-        <input className="input mono" type="number" min={0} max={23} style={{ width: 70 }} value={s.reminderHour} onChange={(e) => set('reminderHour', Math.min(23, Math.max(0, +e.target.value)))} />:00
-      </Row>
+    { id: 'notifications', label: L('Notifications & voice', 'Bildirimler ve ses'), keywords: 'reminder hatırlatma widget voice ses sesli mikrofon', render: () => (
+      <>
+        <Row label={L('Daily reminder at', 'Günlük hatırlatma saati')}>
+          <input type="checkbox" checked={s.notifications} aria-label={t(L('Daily reminder', 'Günlük hatırlatma'))} onChange={async (e) => { const on = e.target.checked && (await requestReminderPermission()); set('notifications', on); setTimeout(() => void refreshReminder(), 50); }} />
+          <input className="input mono" type="number" min={0} max={23} style={{ width: 70 }} value={s.reminderHour} onChange={(e) => { set('reminderHour', Math.min(23, Math.max(0, +e.target.value))); setTimeout(() => void refreshReminder(), 50); }} />:00
+        </Row>
+        <p className="small faint">{isNativeApp()
+          ? t(L('On the phone the reminder is a system notification and arrives even when the app is closed. It says how many cards and mistake retries will be waiting at that hour.', 'Telefonda hatırlatma bir sistem bildirimidir ve uygulama kapalıyken de gelir. O saatte seni kaç kart ve kaç hata tekrarının beklediğini söyler.'))
+          : t(L('On the computer the reminder only appears while the app is open.', 'Bilgisayarda hatırlatma yalnızca uygulama açıkken görünür.'))}</p>
+        <Row label={L('Voice mode', 'Sesli mod')}>
+          <input type="checkbox" checked={!!s.voice} disabled={!voiceOutAvailable()} aria-label={t(L('Voice mode', 'Sesli mod'))} onChange={(e) => set('voice', e.target.checked)} />
+          <button className="btn sm ghost" disabled={!voiceOutAvailable()} onClick={() => void speak(t(L('What is 3/8 as a percentage?', '3/8 yüzde kaçtır?')), s.lang === 'tr' ? 'tr' : 'en')}>{t(L('Test', 'Dene'))}</button>
+        </Row>
+        <p className="small faint">{voiceInAvailable()
+          ? t(L('Each question is read aloud. Tap the microphone next to the answer box and say your answer (e.g. “yüzde 37.5”, “3 bölü 8”).', 'Her soru sesli okunur. Cevap kutusunun yanındaki mikrofona dokun ve cevabını söyle (örn. “yüzde 37.5”, “3 bölü 8”).'))
+          : t(L('Each question is read aloud. Spoken answers (microphone) are available in the Android app.', 'Her soru sesli okunur. Sesle cevap verme (mikrofon) Android uygulamasında var.'))}</p>
+        {isNativeApp() && <p className="small faint">{t(L('Home-screen widget: long-press the home screen → Widgets → this app. It shows today’s cards, mistake retries and your streak; tap it to open the app.', 'Ana ekran widget’ı: ana ekrana uzun bas → Widget’lar → bu uygulama. Bugünkü kartları, hata tekrarlarını ve serini gösterir; dokununca uygulama açılır.'))}</p>}
+      </>
     ) },
     { id: 'data', label: L('Data & backup', 'Veri ve yedek'), keywords: 'export import json csv backup yedek restore', render: () => <BackupPanel /> },
     { id: 'sync', label: L('Synchronization', 'Senkronizasyon'), keywords: 'sync senkron server token', render: () => <SyncPanel /> },

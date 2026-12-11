@@ -4,6 +4,7 @@
  * Mathematics practice sets. Every answer is checked by the deterministic checker.
  */
 import { MathText } from '../mathText';
+import { MicButton, SpeakButton, useReadAloud } from './Voice';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Rng } from '../../core/rng';
 import { appendItem, beginSession, endSession, getState, setState, useAppState, type ItemResult, type Module } from '../../core/store';
@@ -300,6 +301,7 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
   const togglePause = () => { if (paused) { resumeClock(); setPaused(false); } else { pauseClock(); setPaused(true); } };
   useHotkeys({ enter: () => (feedback && !timed ? advance() : undefined), escape: () => { if (paused) resumeClock(); finish(); } }, [feedback, timed, items, paused]);
 
+  useReadAloud(t(live.q.prompt), live.shownAt, !done && !paused && !helpOpen && !live.q.holdMs);
   if (done) return <Results items={items} onExit={onExit} mode={mode} deskPnl={deskPnl} ladder={modeLevel} penaltyMs={penaltyMs} />;
 
   const correct = items.filter((i) => i.correct).length;
@@ -317,6 +319,7 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
           {tutorial && <span className="tag amber">{t(L('PRACTICE — not recorded', 'ALIŞTIRMA — kaydedilmez'))}</span>}
         </div>
         <span className="row gap-s">
+          {!q.holdMs && <SpeakButton text={t(q.prompt)} />}
           {help && <button className="btn sm ghost" onClick={openHelp}><HelpCircle size={14} /> {t(L('How to Play?', 'Nasıl Oynanır?'))}</button>}
           <button className="btn sm ghost" onClick={togglePause} aria-pressed={paused}>{paused ? <Play size={14} /> : <Pause size={14} />} {t(paused ? L('Resume', 'Devam') : L('Pause', 'Duraklat'))}</button>
           <button className="btn sm ghost" onClick={() => { if (paused) resumeClock(); finish(); }}>
@@ -369,6 +372,7 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
         </div>
         {!feedback || timed ? (
           <form
+            className="answer-voice"
             style={{ width: '100%', maxWidth: 420 }}
             onSubmit={(e) => {
               e.preventDefault();
@@ -385,6 +389,7 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
               aria-label={t(UI.yourAnswer)}
               disabled={!!feedback || paused}
             />
+            <MicButton disabled={!!feedback || paused} onText={(v) => { setInput(v); inputRef.current?.focus(); }} />
           </form>
         ) : null}
         {(settings.keypad === 'always' || (settings.keypad === 'auto' && touch)) && !feedback && !paused && <NumPad value={input} onChange={setInput} onEnter={() => submit()} extra={keypadKeys(q, lang)} />}

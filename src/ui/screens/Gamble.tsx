@@ -6,7 +6,7 @@
 import { useMemo, useState } from 'react';
 import { L, useLang, useT } from '../../i18n';
 import { LabHero, ChapterCard, SectionHead, GameTile, LessonReader, useRead, readMinutes } from '../components/LabHero';
-import { Sigma, CircleDot, Dices, Crown, Spade, Club, Diamond, Shuffle, GraduationCap, ChevronRight, Grid3x3 } from 'lucide-react';
+import { Sigma, CircleDot, Dices, Crown, Spade, Club, Diamond, Shuffle, GraduationCap, ChevronRight, Grid3x3, Sun } from 'lucide-react';
 import { COURSES } from '../../data/course';
 import type { ReactNode } from 'react';
 import { useAppState } from '../../core/store';
@@ -17,8 +17,9 @@ import { BOLLMAN_VAR } from '../../data/books/gambling/bollmanVar';
 import { TOPICS, TOPIC_BY_ID, GROUP_NAME, genGQ, checkGQ, gAnswerText, type GTopic, type GGroup, type GQ } from '../../engines/gamble/questions';
 import { baccarat, bacEV, dealerDist, pHit, oddsAgainst, ways2d6, passWin, passWithOddsHA, pNatural } from '../../engines/gamble/math';
 import { Runner } from './optlab/Runner';
+import { BlackjackTrainer, PokerTrainer, BankrollSim } from './gamble/Trainers';
 
-type Tab = 'learn' | 'practice' | 'test' | 'tools';
+type Tab = 'learn' | 'practice' | 'test' | 'tools' | 'sim';
 /** Bollman's chapter overviews, each followed by its section-by-section variation lessons, then Dittmar. */
 const secNo = (l: GLesson) => { const m = /^(\d+)\.(\d+)/.exec(l.title); return m ? +m[1] * 100 + +m[2] : 1e9; };
 /** Bollman in section order (overview lessons and the point-by-point variations interleaved), then Dittmar. */
@@ -42,7 +43,7 @@ const LESSON_GAME = (l: GLesson): GGroup => (/probability/.test(l.group) ? 'prob
 export default function Gamble({ go, sub }: ScreenProps) {
   const t = useT();
   const lang = useLang();
-  const tab: Tab = sub === 'practice' || sub === 'test' || sub === 'tools' ? sub : 'learn';
+  const tab: Tab = sub === 'practice' || sub === 'test' || sub === 'tools' || sub === 'sim' ? sub : 'learn';
   const setTab = (v: Tab) => go('gamble', v === 'learn' ? undefined : v);
   const course = useAppState((s) => s.course);
   // the first course with an unfinished lesson (probability first, then combinatorics)
@@ -84,6 +85,7 @@ export default function Gamble({ go, sub }: ScreenProps) {
   const tabs: { v: Tab; label: string }[] = [
     { v: 'learn', label: t(L('Learn', 'Öğren')) }, { v: 'practice', label: t(L('Practice', 'Alıştırma')) },
     { v: 'test', label: t(L('Test', 'Test')) }, { v: 'tools', label: t(L('Calculators', 'Hesaplayıcılar')) },
+    { v: 'sim', label: t(L('Trainers', 'Simülatörler')) },
   ];
   return (
     <div className="col fade-in">
@@ -94,6 +96,16 @@ export default function Gamble({ go, sub }: ScreenProps) {
       ]} about={t(L('Built from Bollman, Mathematics of the Big Four Casino Table Games (2021) and Dittmar, Practical Poker Math (2008). Lessons are paraphrased in English (the books’ language). Every answer, solution step and calculator value is computed by exact engines (dice and card enumeration, an 8-deck baccarat enumeration, a recursive dealer model); Dittmar’s table drill uses the book’s printed odds.', 'Bollman, Mathematics of the Big Four Casino Table Games (2021) ve Dittmar, Practical Poker Math (2008) kitaplarından. Dersler İngilizce (kitapların dili) özetlenmiştir. Her cevap, çözüm adımı ve hesaplayıcı değeri kesin motorlarla hesaplanır; Dittmar tablo alıştırması kitabın basılı oranlarını kullanır.'))} />
       <div className="tabbar sticky">{tabs.map((x) => <button key={x.v} className={tab === x.v ? 'on' : ''} onClick={() => setTab(x.v)}>{x.label}</button>)}</div>
 
+      {(tab === 'learn' || tab === 'practice') && (
+        <button className="bx-home" onClick={() => go('today')}>
+          <Sun size={26} color="var(--accent-primary)" />
+          <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+            <span className="bx-home-t">{t(L('Today’s training', 'Bugünün antrenmanı'))}</span>
+            <span className="bx-home-s">{t(L('Cards → mistakes to retry → weakest topics → one game', 'Kartlar → tekrar edilecek hatalar → zayıf konular → bir oyun'))}</span>
+          </span>
+          <span className="bx-home-cta">{t(L('Start', 'Başla'))}<ChevronRight size={16} /></span>
+        </button>
+      )}
       {tab === 'learn' && nextC && (
         <button className="bx-home" onClick={() => go('basics', nextC.c.id === 'prob' ? undefined : nextC.c.id)}>
           <GraduationCap size={26} color="var(--accent-primary)" />
@@ -165,6 +177,24 @@ export default function Gamble({ go, sub }: ScreenProps) {
       )}
 
       {tab === 'tools' && <Tools />}
+      {tab === 'sim' && <Sims />}
+    </div>
+  );
+}
+
+function Sims() {
+  const t = useT();
+  const [w, setW] = useState<'bj' | 'poker' | 'bank'>('bj');
+  return (
+    <div className="col" style={{ gap: 10 }}>
+      <div className="tabbar">
+        <button className={w === 'bj' ? 'on' : ''} onClick={() => setW('bj')}>{t(L('Blackjack strategy', 'Blackjack strateji'))}</button>
+        <button className={w === 'poker' ? 'on' : ''} onClick={() => setW('poker')}>{t(L('Poker odds', 'Poker oranları'))}</button>
+        <button className={w === 'bank' ? 'on' : ''} onClick={() => setW('bank')}>{t(L('Bankroll & Kelly', 'Kasa ve Kelly'))}</button>
+      </div>
+      {w === 'bj' && <BlackjackTrainer />}
+      {w === 'poker' && <PokerTrainer />}
+      {w === 'bank' && <BankrollSim />}
     </div>
   );
 }

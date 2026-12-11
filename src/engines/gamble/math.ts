@@ -142,14 +142,14 @@ export const HILO: Record<number, number> = { 1: -1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 
 
 /** Basic strategy for 6 decks, dealer stands on soft 17, no double after split, no surrender — Bollman's Table 5.2
  * summary. H hit, S stand, D double (else hit), d double (else stand), P split. Columns: dealer 2..10, A. */
-const HARD: Record<number, string> = {
+export const BS_HARD: Record<number, string> = {
   8: 'HHHHHHHHHH', 9: 'HDDDDHHHHH', 10: 'DDDDDDDDHH', 11: 'DDDDDDDDDH', 12: 'HHSSSHHHHH',
   13: 'SSSSSHHHHH', 14: 'SSSSSHHHHH', 15: 'SSSSSHHHHH', 16: 'SSSSSHHHHH', 17: 'SSSSSSSSSS',
 };
-const SOFT: Record<number, string> = { // soft total 13 (A2) .. 20 (A9)
+export const BS_SOFT: Record<number, string> = { // soft total 13 (A2) .. 20 (A9)
   13: 'HHHDDHHHHH', 14: 'HHHDDHHHHH', 15: 'HHDDDHHHHH', 16: 'HHDDDHHHHH', 17: 'HDDDDHHHHH', 18: 'SddddSSHHH', 19: 'SSSSSSSSSS', 20: 'SSSSSSSSSS',
 };
-const PAIRS: Record<number, string> = { // pair rank (1 = aces)
+export const BS_PAIRS: Record<number, string> = { // pair rank (1 = aces)
   1: 'PPPPPPPPPP', 2: 'HHPPPPHHHH', 3: 'HHPPPPHHHH', 4: 'HHHHHHHHHH', 5: 'DDDDDDDDHH', 6: 'HPPPPHHHHH',
   7: 'PPPPPPHHHH', 8: 'PPPPPPPPPP', 9: 'PPPPPSPPSS', 10: 'SSSSSSSSSS',
 };
@@ -158,12 +158,12 @@ const col = (up: number) => (up === 1 ? 9 : up - 2);
 export function basicStrategy(c1: number, c2: number, up: number): BJAction {
   const m = (ch: string): BJAction => (ch === 'H' ? 'Hit' : ch === 'S' ? 'Stand' : ch === 'P' ? 'Split' : 'Double');
   // 'd' = double if allowed, otherwise stand — doubling is always allowed on the first two cards here
-  if (c1 === c2) return m(PAIRS[c1][col(up)]);
-  if (c1 === 1 || c2 === 1) { const st = 11 + (c1 === 1 ? c2 : c1); return m(SOFT[st][col(up)] === 'd' ? 'D' : SOFT[st][col(up)]); }
+  if (c1 === c2) return m(BS_PAIRS[c1][col(up)]);
+  if (c1 === 1 || c2 === 1) { const st = 11 + (c1 === 1 ? c2 : c1); return m(BS_SOFT[st][col(up)] === 'd' ? 'D' : BS_SOFT[st][col(up)]); }
   const t = c1 + c2;
   if (t <= 8) return 'Hit';
   if (t >= 17) return 'Stand';
-  return m(HARD[t][col(up)]);
+  return m(BS_HARD[t][col(up)]);
 }
 
 // ───────────────────────── Poker (Dittmar) ─────────────────────────

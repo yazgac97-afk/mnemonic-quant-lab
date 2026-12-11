@@ -1,5 +1,6 @@
 package com.kumcap.mnemonicquantlab;
 
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.os.Bundle;
@@ -10,6 +11,8 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(WidgetBridge.class);
+        noteWidgetOpen(getIntent());
         // After an app update, drop the WebView's HTTP disk cache so the new build's files are used.
         // This does not touch localStorage / IndexedDB, so saved progress is kept.
         try {
@@ -29,6 +32,19 @@ public class MainActivity extends BridgeActivity {
         try {
             if (getBridge() != null && getBridge().getWebView() != null) getBridge().getWebView().getSettings().setTextZoom(100);
         } catch (Exception ignored) {
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        noteWidgetOpen(intent);
+    }
+
+    /** A tap on the home-screen widget asks the web app to open Today's training (read via WidgetBridge.consumeRoute). */
+    private void noteWidgetOpen(Intent intent) {
+        if (intent != null && TodayWidget.ACTION_OPEN.equals(intent.getAction())) {
+            getSharedPreferences(WidgetBridge.PREFS, MODE_PRIVATE).edit().putString("route", "today").apply();
         }
     }
 }

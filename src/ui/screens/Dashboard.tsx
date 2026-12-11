@@ -11,7 +11,7 @@ import { Radar } from '../components/visual';
 import { TRANSFER_NOTE } from '../../data/lessons';
 import { MODULES } from '../modules';
 import { GAMES } from './MemoryGym';
-import { Flame, Clock, ChevronRight, Play, SlidersHorizontal, NotebookPen, Repeat2, Eye, EyeOff, GraduationCap } from 'lucide-react';
+import { Flame, Clock, ChevronRight, Play, SlidersHorizontal, NotebookPen, Repeat2, Eye, EyeOff, GraduationCap, Sun } from 'lucide-react';
 import { COURSE } from '../../data/course/probability';
 import type { Route, ScreenProps } from '../App';
 
@@ -133,6 +133,14 @@ export default function Dashboard({ go }: ScreenProps) {
           <button onClick={() => go('mistakes')}><span className="k">{t(L('Open mistakes', 'Açık hata'))}</span><span className="v mono">{openMistakes}</span></button>
         </div>
       </header>
+      <button className="bx-home" onClick={() => go('today')}>
+        <Sun size={26} color="var(--accent-primary)" />
+        <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+          <span className="bx-home-t">{t(L('Today’s training', 'Bugünün antrenmanı'))}</span>
+          <span className="bx-home-s">{t(L('One tap: due cards → mistakes to retry → weakest topics → one game', 'Tek dokunuş: vadesi gelen kartlar → tekrar edilecek hatalar → zayıf konular → bir oyun'))}</span>
+        </span>
+        <span className="bx-home-cta">{t(L('Start', 'Başla'))}<ChevronRight size={16} /></span>
+      </button>
 
       {(() => {
         const i = COURSE.findIndex((l) => !course?.[l.id]?.done);

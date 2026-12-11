@@ -1,0 +1,201 @@
+/**
+ * Today's training — one tap. Four steps chosen from the learner's own data:
+ *  1. cards that are due (spaced repetition),
+ *  2. mistakes whose retry date has come (1 day after a miss, 3 days after one correct retry),
+ *  3. the two weakest topics from the mastery map (red, then amber, then not practised lately, then new),
+ *  4. one game (gambling app: blackjack or poker trainer, alternating by day; main app: a game screen).
+ * Steps with nothing to do are shown as such and skipped. Progress is kept for the day.
+ */
+import { useMemo, useState, type ReactNode } from 'react';
+import { L, Lf, useLang, useT } from '../../i18n';
+import { getState, setState, useAppState, type MistakeRecord } from '../../core/store';
+import { dayKey, dueMistakes, mastery, pickWeak, streakDays, type WeakReason } from '../../core/daily';
+import { ModuleHeader } from '../components/visual';
+import type { Route, ScreenProps } from '../routes';
+import { IS_GAMBLE_APP } from '../../appKind';
+import { allAnswers, GAMBLE_CANDIDATES, isGambleKey, topicName } from './daily/topics';
+import { buildQueue, MemoryCards } from './Basics';
+import { Runner } from './optlab/Runner';
+import { genGQ, checkGQ, gAnswerText, TOPIC_BY_ID, type GQ, type GTopic } from '../../engines/gamble/questions';
+import { QuestionRunner } from '../components/QuestionRunner';
+import { ANY_GEN } from '../../engines/registry';
+import { BlackjackTrainer, PokerTrainer } from './gamble/Trainers';
+import { Layers, RotateCcw, Target, Gamepad2, Check, ChevronRight, Flame, Map as MapIcon, NotebookPen, Play } from 'lucide-react';
+import './daily/daily.css';
+
+type StepId = 'cards' | 'retry' | 'weak' | 'game';
+interface Step {
+  id: StepId;
+  title: L;
+  detail: L;
+  minutes: number;
+  /** nothing to do today */
+  empty?: boolean;
+  /** opens another screen instead of running here */
+  route?: { r: Route; sub?: string };
+}
+
+const isG = (m: MistakeRecord) => !!m.gen?.startsWith('gamble:') && m.seed != null && m.difficulty != null && !!TOPIC_BY_ID[m.gen.slice(7) as GTopic];
+const isDrill = (m: MistakeRecord) => !!m.gen && m.seed != null && m.difficulty != null && !!ANY_GEN[m.gen];
+const gName = (x: string): [string, string] => { const d = TOPIC_BY_ID[x as GTopic]; return d ? [d.en, d.tr] : [x, x]; };
+const WHY: Record<WeakReason, L> = { red: L('red', 'kırmızı'), amber: L('amber', 'sarı'), stale: L('not practised lately', 'uzun süredir çalışılmadı'), fresh: L('new topic', 'yeni konu') };
+const STARTER_DRILLS = ['mul', 'pctOf', 'fracToDec', 'add'];
+const GAME_ROUTES: { r: Route; name: L }[] = [
+  { r: 'memory', name: L('Memory Gym', 'Hafıza Spor Salonu') },
+  { r: 'floor', name: L('Trading Floor', 'Trading Masası') },
+  { r: 'arena', name: L('Market-making simulator', 'Piyasa yapıcılık simülatörü') },
+];
+
+/** Everything the plan needs, computed once when the screen opens so the list does not move while you work. */
+function makePlan(now: number) {
+  const s = getState();
+  const m = mastery(allAnswers(s.sessions), now);
+  const dayN = Math.floor(now / 86_400_000);
+  const memQueue = buildQueue(s.memCards, s.course, false).slice(0, 15);
+  const srsDue = s.cards.filter((c) => !c.suspended && c.mem.due <= now).length;
+  const gDue = dueMistakes(s.mistakes, now, isG).slice(0, 10);
+  const dDue = IS_GAMBLE_APP ? [] : dueMistakes(s.mistakes, now, isDrill).slice(0, 10);
+
+  let weak: { key: string; why: WeakReason }[];
+  if (IS_GAMBLE_APP) weak = pickWeak(m, GAMBLE_CANDIDATES, 2);
+  else {
+    const practised = [...m.keys()].filter((k) => ANY_GEN[k]);
+    weak = pickWeak(m, practised.length >= 2 ? practised : [...practised, ...STARTER_DRILLS.filter((x) => ANY_GEN[x] && !practised.includes(x))], 2);
+  }
+  const game = IS_GAMBLE_APP ? (dayN % 2 === 0 ? 'bj' : 'poker') : GAME_ROUTES[dayN % GAME_ROUTES.length].r;
+
+  const steps: Step[] = [];
+  if (!IS_GAMBLE_APP && srsDue > 0) steps.push({ id: 'cards', title: L('Due reviews', 'Vadesi gelen tekrarlar'), detail: Lf('{0} cards are due in Spaced Repetition.', 'Aralıklı Tekrar’da {0} kartın vadesi geldi.', srsDue), minutes: Math.max(2, Math.round(srsDue * 0.15)), route: { r: 'srs', sub: 'review' } });
+  else steps.push({ id: 'cards', title: L('Memory cards', 'Hafıza kartları'), detail: memQueue.length ? Lf('{0} cards (due ones first, then new).', '{0} kart (önce vadesi gelenler, sonra yeniler).', memQueue.length) : L('No card is due right now.', 'Şu an vadesi gelen kart yok.'), minutes: Math.max(1, Math.round(memQueue.length * 0.25)), empty: !memQueue.length });
+  const nRetry = gDue.length + dDue.length;
+  steps.push({ id: 'retry', title: L('Mistakes due for retry', 'Tekrar zamanı gelen hatalar'), detail: nRetry ? Lf('{0} questions you missed earlier, asked again exactly as before.', 'Daha önce yanlış yaptığın {0} soru, aynısıyla tekrar.', nRetry) : L('No mistake is due today.', 'Bugün tekrar zamanı gelen hata yok.'), minutes: Math.max(1, Math.round(nRetry * 0.6)), empty: !nRetry });
+  steps.push({ id: 'weak', title: L('Your weakest topics', 'En zayıf konuların'), detail: weak.length ? L(weak.map((w) => `${topicName(w.key, 'en')} (${WHY[w.why].en})`).join(' · '), weak.map((w) => `${topicName(w.key, 'tr')} (${WHY[w.why].tr})`).join(' · ')) : L('Nothing to choose from yet.', 'Henüz seçilecek konu yok.'), minutes: 5, empty: !weak.length });
+  if (IS_GAMBLE_APP) steps.push({ id: 'game', title: game === 'bj' ? L('Game: blackjack strategy', 'Oyun: blackjack strateji') : L('Game: poker odds', 'Oyun: poker oranları'), detail: game === 'bj' ? L('10 hands against Bollman’s basic-strategy table.', 'Bollman’ın temel strateji tablosuna karşı 10 el.') : L('4 hands: outs, chance by the river, call or fold.', '4 el: out, river’a kadar şans, call ya da fold.'), minutes: 4 });
+  else { const g = GAME_ROUTES.find((x) => x.r === game)!; steps.push({ id: 'game', title: Lf('Game: {0}', 'Oyun: {0}', g.name), detail: L('One round of your choice, then come back here.', 'Seçtiğin bir tur, sonra buraya dön.'), minutes: 5, route: { r: g.r } }); }
+  return { steps, memLimit: memQueue.length, gDue, dDue, weak, game };
+}
+
+export default function Today({ go }: ScreenProps) {
+  const t = useT();
+  const lang = useLang();
+  const now = useMemo(() => Date.now(), []);
+  const today = dayKey(now);
+  const daily = useAppState((s) => s.daily);
+  const sessions = useAppState((s) => s.sessions);
+  const [plan] = useState(() => makePlan(now));
+  const [running, setRunning] = useState<StepId | null>(null);
+  const [phase, setPhase] = useState(0);
+  const done = new Set(daily?.day === today ? daily.done : []);
+  const isDone = (s: Step) => done.has(s.id) || !!s.empty;
+  const next = plan.steps.find((s) => !isDone(s));
+  const markDone = (id: StepId) => setState((s) => { const d = s.daily?.day === today ? s.daily : { day: today, done: [] }; s.daily = { day: today, done: [...new Set([...d.done, id])] }; });
+  const finishStep = (id: StepId) => { markDone(id); setRunning(null); setPhase(0); };
+
+  const start = (st: Step) => {
+    if (st.route) {
+      setState((s) => { const d = s.daily?.day === today ? s.daily : { day: today, done: [] }; s.daily = { ...d, active: st.id }; });
+      go(st.route.r, st.route.sub);
+      return;
+    }
+    setRunning(st.id);
+  };
+
+  // ── a step running inside this screen
+  if (running === 'cards') return <div className="col fade-in basics"><StepBar n={1} title={t(L('Memory cards', 'Hafıza kartları'))} onQuit={() => setRunning(null)} /><MemoryCards limit={plan.memLimit} onDone={() => finishStep('cards')} /></div>;
+  if (running === 'retry') {
+    if (phase === 0 && plan.dDue.length) return <QuestionRunner module="math" game="today:retry" mode="learn" gens={[...new Set(plan.dDue.map((m) => m.gen!))]} replay={plan.dDue.map((m) => ({ gen: m.gen!, seed: m.seed!, level: m.difficulty! }))} title={L('Mistake retry', 'Hata tekrarı')} onExit={() => (plan.gDue.length ? setPhase(1) : finishStep('retry'))} />;
+    const items = plan.gDue;
+    return <Runner<GQ> title={t(L('Mistake retry', 'Hata tekrarı'))} make={(i) => genGQ(items[i].gen!.slice(7) as GTopic, items[i].seed!, items[i].difficulty!)} count={items.length} game="retry" prefix="gamble" accent="#e8c46a" check={checkGQ} answerOf={gAnswerText} topicName={gName} onExit={() => finishStep('retry')} />;
+  }
+  if (running === 'weak') {
+    const ks = plan.weak.map((w) => w.key);
+    if (ks.every(isGambleKey)) {
+      const base = now % 1e7;
+      return <Runner<GQ> title={t(L('Weakest topics', 'Zayıf konular'))} make={(i) => genGQ(ks[i % ks.length].slice(7) as GTopic, base + i * 7919, 3)} count={8} game="weak" prefix="gamble" accent="#e8c46a" check={checkGQ} answerOf={gAnswerText} topicName={gName} onExit={() => finishStep('weak')} />;
+    }
+    return <QuestionRunner module="math" game="today:weak" mode="fixed" questionCount={8} gens={ks.filter((k) => ANY_GEN[k])} title={L('Weakest topics', 'Zayıf konular')} onExit={() => finishStep('weak')} />;
+  }
+  if (running === 'game') return (
+    <div className="col fade-in">
+      <StepBar n={4} title={t(plan.steps[3].title)} onQuit={() => setRunning(null)} />
+      {plan.game === 'bj' ? <BlackjackTrainer rounds={10} onDone={() => finishStep('game')} /> : <PokerTrainer rounds={4} onDone={() => finishStep('game')} />}
+    </div>
+  );
+
+  // ── the plan
+  const todays = sessions.filter((s) => dayKey(s.startedAt) === today);
+  const its = todays.flatMap((s) => s.items);
+  const acc = its.length ? its.filter((i) => i.correct).length / its.length : null;
+  const streak = streakDays(sessions, now);
+  const nDone = plan.steps.filter(isDone).length;
+  const allDone = !next;
+  const icon: Record<StepId, ReactNode> = { cards: <Layers size={18} />, retry: <RotateCcw size={18} />, weak: <Target size={18} />, game: <Gamepad2 size={18} /> };
+
+  return (
+    <div className="col fade-in today">
+      <ModuleHeader id="today" chips={[
+        { k: t(L('Steps', 'Adım')), v: `${nDone}/${plan.steps.length}` },
+        { k: <Flame size={13} />, v: streak },
+        { k: t(L('Answered today', 'Bugün cevap')), v: its.length },
+        { k: t(L('Accuracy', 'Doğruluk')), v: acc == null ? '—' : `${Math.round(acc * 100)}%` },
+      ]} />
+      <div className="progress"><div style={{ width: `${(100 * nDone) / plan.steps.length}%` }} /></div>
+      {next && (
+        <button className="btn primary td-go" onClick={() => start(next)}>
+          <Play size={18} />
+          <span className="td-go-t">{done.size === 0 ? t(L('Start today’s training', 'Bugünün antrenmanını başlat')) : t(L('Continue', 'Devam et'))}</span>
+          <span className="td-go-s">{t(next.title)} · ~{plan.steps.reduce((a, s) => a + (isDone(s) ? 0 : s.minutes), 0)} {t(L('min', 'dk'))}</span>
+          <ChevronRight size={18} />
+        </button>
+      )}
+      <ol className="td-steps">
+        {plan.steps.map((s, i) => {
+          const d = isDone(s);
+          const active = daily?.day === today && daily.active === s.id;
+          return (
+            <li key={s.id} className={`td-step ${d ? 'done' : ''} ${next?.id === s.id ? 'next' : ''}`}>
+              <span className="td-n">{d ? <Check size={15} strokeWidth={3} /> : i + 1}</span>
+              <span className="td-ico">{icon[s.id]}</span>
+              <span className="td-body">
+                <span className="td-t">{t(s.title)}</span>
+                <span className="td-d">{t(s.detail)}</span>
+              </span>
+              <span className="td-act">
+                {s.empty ? <span className="small faint">—</span>
+                  : active && !done.has(s.id) ? <button className="btn sm primary" onClick={() => { markDone(s.id); setState((st) => { if (st.daily) st.daily.active = undefined; }); }}>{t(L('Done', 'Bitti'))} ✓</button>
+                    : <button className={`btn sm ${d ? 'ghost' : ''}`} onClick={() => start(s)}>{d ? t(L('Again', 'Tekrar')) : `~${s.minutes} ${t(L('min', 'dk'))}`}</button>}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      {allDone && (
+        <div className="panel td-end">
+          <Check size={32} strokeWidth={3} className="bx-ok-icon" />
+          <h2>{t(L('Today’s training is done', 'Bugünün antrenmanı tamam'))}</h2>
+          <p className="small muted">{its.length ? t(Lf('{0} answers today, {1}% correct. Streak: {2} days.', 'Bugün {0} cevap, %{1} doğru. Seri: {2} gün.', its.length, Math.round(100 * (acc ?? 0)), streak)) : t(Lf('Streak: {0} days.', 'Seri: {0} gün.', streak))}</p>
+          <div className="row wrap gap-s" style={{ justifyContent: 'center' }}>
+            <button className="btn" onClick={() => go('mastery')}><MapIcon size={15} />{t(L('Mastery map', 'Ustalık haritası'))}</button>
+            <button className="btn" onClick={() => go('mistakes')}><NotebookPen size={15} />{t(L('Mistake notebook', 'Hata defteri'))}</button>
+          </div>
+        </div>
+      )}
+      <div className="row wrap gap-s">
+        <button className="btn ghost" onClick={() => go('mastery')}><MapIcon size={15} />{t(L('Mastery map', 'Ustalık haritası'))}</button>
+        <button className="btn ghost" onClick={() => go('mistakes')}><NotebookPen size={15} />{t(L('Mistake notebook', 'Hata defteri'))}</button>
+      </div>
+      <div className="small faint">{lang === 'tr' ? 'Plan kendi verinden seçilir: vadesi gelen kartlar, tekrar zamanı gelen hatalar (yanlıştan 1 gün, bir doğru tekrardan 3 gün sonra), ustalık haritasındaki en zayıf iki konu ve bir oyun.' : 'The plan is chosen from your own data: due cards, mistakes whose retry date has come (1 day after a miss, 3 days after one correct retry), the two weakest topics on the mastery map, and one game.'}</div>
+    </div>
+  );
+}
+
+function StepBar({ n, title, onQuit }: { n: number; title: string; onQuit: () => void }) {
+  const t = useT();
+  return (
+    <div className="q-top">
+      <button className="btn sm ghost" data-back onClick={onQuit}>← {t(L('Today', 'Bugün'))}</button>
+      <span className="grow" />
+      <span className="pill">{t(L('Step', 'Adım'))} {n}/4 · {title}</span>
+    </div>
+  );
+}

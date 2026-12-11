@@ -131,6 +131,8 @@ export interface Settings {
   dailyPlan: DailyBlock[];
   notifications: boolean;
   reminderHour: number;
+  /** voice mode: read each question aloud (and show the mic on Android) */
+  voice?: boolean;
 }
 
 export type ThemeId = 'tt' | 'tt-light' | 'obsidian' | 'amber' | 'navy' | 'graphite' | 'amoled' | 'light' | 'hc-dark' | 'hc-light' | 'system';
@@ -206,6 +208,8 @@ export interface AppState {
   course?: Record<string, { step: number; done?: boolean; right: number; asked: number; t?: number }>;
   /** spaced-repetition state of the course memory cards (box 0–5, next due time) */
   memCards?: Record<string, { box: number; due: number; reps: number; first?: number }>;
+  /** Today's training: which steps are done today, and a step opened on another screen (shows the return bar). */
+  daily?: { day: string; done: string[]; active?: string };
 }
 
 /**

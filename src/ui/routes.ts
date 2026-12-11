@@ -62,6 +62,8 @@ export const SCREENS: Record<Route, Lazy> = {
   optlab: lazy(() => import('./screens/OptLab')),
   gamble: lazy(() => import('./screens/Gamble')),
   basics: lazy(() => import('./screens/Basics')),
+  today: lazy(() => import('./screens/Today')),
+  mastery: lazy(() => import('./screens/Mastery')),
 };
 
 /** A navigation entry: a route, optionally with a sub-route (e.g. academy/major). */
@@ -86,6 +88,8 @@ const e = (route: Route, ws: WorkspaceId, sub?: string, label?: L, keywords?: st
 /** Order inside each workspace = sidebar order. Every v0.2 module is present. */
 const FULL_NAV: NavEntry[] = [
   e('dashboard', 'today', undefined, L('Command Center', 'Komuta Merkezi'), 'dashboard panel home today plan'),
+  e('today', 'today', undefined, undefined, 'today daily session training plan one tap bugün günlük antrenman seans'),
+  e('mastery', 'today', undefined, undefined, 'mastery map heatmap weak topics green amber red ustalık haritası zayıf konular'),
   e('basics', 'today', undefined, undefined, 'probability basics beginner course start from scratch olasılık sıfırdan başlangıç kurs ders'),
   e('basics', 'today', 'combi', L('Combinatorics for gambling', 'Kumar için kombinatorik'), 'combinatorics counting permutations combinations lottery keno binomial kombinatorik sayma permütasyon kombinasyon loto'),
   e('basics', 'today', 'cards', L('Memory cards', 'Hafıza kartları'), 'memory cards flashcards spaced repetition mnemonics hafıza kartları tekrar'),
@@ -116,6 +120,7 @@ const FULL_NAV: NavEntry[] = [
   e('risk', 'finance', undefined, undefined, 'portfolio var expected shortfall kelly sharpe drawdown stress covariance pca'),
   e('lab', 'finance', undefined, L('Desk Calculators (v0.2)', 'Masa Hesapları (v0.2)'), 'fx forward futures options bonds risk scenario calendar'),
   e('arena', 'trading', undefined, undefined, 'interview market making mock'),
+  e('arena', 'trading', 'full', L('Full mock interview', 'Tam deneme mülakatı'), 'full mock interview math test market making ai follow up report card tam deneme mülakatı karne'),
   e('floor', 'trading', undefined, undefined, 'trading floor market making cards dice product table bots kelly betting next card etf arbitrage creation redemption live total basketball rank likelihood sequences kart zar masa bahis arbitraj dizi'),
   e('execlab', 'trading', undefined, undefined, 'order book lob limit market queue slippage execution twap vwap almgren chriss implementation shortfall'),
   e('performance', 'intel', undefined, undefined, 'performance reports daily weekly monthly weak points records progress rapor'),
@@ -134,6 +139,7 @@ const GAMBLE_WORKSPACES: { id: WorkspaceId; label: L }[] = [
   { id: 'personal', label: L('App', 'Uygulama') },
 ];
 const GAMBLE_NAV: NavEntry[] = [
+  e('today', 'today', undefined, undefined, 'today daily session training plan bugün günlük antrenman seans'),
   e('basics', 'today', undefined, undefined, 'probability basics beginner course olasılık sıfırdan'),
   e('basics', 'today', 'combi', L('Combinatorics for gambling', 'Kumar için kombinatorik'), 'combinatorics counting permutations combinations lottery keno binomial kombinatorik sayma permütasyon kombinasyon loto'),
   e('basics', 'today', 'cards', L('Memory cards', 'Hafıza kartları'), 'memory cards flashcards spaced repetition mnemonics hafıza kartları tekrar'),
@@ -141,6 +147,9 @@ const GAMBLE_NAV: NavEntry[] = [
   e('gamble', 'math', 'practice', L('Practice', 'Alıştırma'), 'practice exercises drills alıştırma'),
   e('gamble', 'math', 'test', L('Tests', 'Testler'), 'test exam sınav'),
   e('gamble', 'math', 'tools', L('Calculators', 'Hesaplayıcılar'), 'calculator simulator hesaplayıcı'),
+  e('gamble', 'math', 'sim', L('Trainers', 'Simülatörler'), 'blackjack basic strategy trainer poker odds outs bankroll kelly risk of ruin simulator simülatör kasa iflas'),
+  e('mastery', 'personal', undefined, undefined, 'mastery map weak topics ustalık haritası zayıf konular'),
+  e('mistakes', 'personal', undefined, undefined, 'mistake notebook errors retry wrong answers hata defteri'),
   e('settings', 'personal', undefined, undefined, 'preferences theme language backup'),
 ];
 
@@ -148,9 +157,9 @@ export const WORKSPACES = IS_GAMBLE_APP ? GAMBLE_WORKSPACES : FULL_WORKSPACES;
 export const NAV_ENTRIES: NavEntry[] = IS_GAMBLE_APP ? GAMBLE_NAV : FULL_NAV;
 
 /** v0.2 Alt+1…0,−,= order (kept for muscle memory). */
-export const HOTKEY_ORDER: Route[] = IS_GAMBLE_APP ? ['basics', 'gamble', 'settings'] : ['dashboard', 'academy', 'memory', 'math', 'advmath', 'vault', 'arena', 'lab', 'coach', 'srs', 'analytics', 'settings'];
+export const HOTKEY_ORDER: Route[] = IS_GAMBLE_APP ? ['basics', 'gamble', 'settings', 'today'] : ['dashboard', 'academy', 'memory', 'math', 'advmath', 'vault', 'arena', 'lab', 'coach', 'srs', 'analytics', 'settings'];
 
-export const ALL_ROUTES = (IS_GAMBLE_APP ? ['basics', 'gamble', 'settings'] : Object.keys(SCREENS)) as Route[];
+export const ALL_ROUTES = (IS_GAMBLE_APP ? ['basics', 'gamble', 'settings', 'today', 'mastery', 'mistakes'] : Object.keys(SCREENS)) as Route[];
 export const HOME_ROUTE: Route = IS_GAMBLE_APP ? 'gamble' : 'dashboard';
 export function workspaceOf(r: Route): WorkspaceId {
   return NAV_ENTRIES.find((n) => n.route === r && !n.sub)?.ws ?? NAV_ENTRIES.find((n) => n.route === r)?.ws ?? 'today';

@@ -2,13 +2,15 @@
 import { MathText } from '../../mathText';
 import { useMemo, useRef, useState } from 'react';
 import { L, useLang, useT } from '../../../i18n';
-import { recordSession } from '../../../core/store';
+import { recordSession, setState } from '../../../core/store';
+import { noteAnswer, seedFromId } from '../../../core/daily';
 import { Markdown, MdInline } from '../../components/Markdown';
 import { AskAI } from '../../components/AskAI';
 import { checkOQ, answerText, QTYPE_NAME, type OQ } from '../../../engines/optstruct/questions';
 import { PayoffChart } from './charts';
 import { Flame } from 'lucide-react';
 import { ResultsView } from '../../components/LabHero';
+import { MicButton, SpeakButton, useReadAloud } from '../../components/Voice';
 
 /** Minimal question shape the runner needs (OQ from the options engine, GQ from the gambling engine, …). */
 export interface RQ {
@@ -70,6 +72,9 @@ export function Runner<Q extends RQ = OQ>({ title, make, count, timed, game, onE
     const d: Done = { q, given: q.answer.kind === 'choice' ? q.answer.choices[g as number] : String(g), ok, ms: Date.now() - tq.current };
     setRes(d);
     setLog((x) => [...x, d]);
+    // gambling questions can be rebuilt from topic + seed + level: misses go to the Mistake Notebook, retries are logged there
+    const seed = prefix === 'gamble' ? seedFromId(q.id) : null;
+    if (seed != null) setState((s) => noteAnswer(s.mistakes, { module: 'gamble', gen: `gamble:${q.topic}`, seed, level: q.level, prompt: q.prompt, given: d.given, answer: answerText_(q), ok, ms: d.ms, now: Date.now() }));
     if (!timed) setShow((s) => ({ ...s, sol: !ok }));
   };
   const next = () => {
@@ -89,6 +94,7 @@ export function Runner<Q extends RQ = OQ>({ title, make, count, timed, game, onE
     setFinished(true);
   };
 
+  useReadAloud(q.prompt, q.id, !finished);
   if (finished) {
     return (
       <div style={accent ? { ['--lab-accent' as string]: accent } : undefined}>
@@ -109,6 +115,7 @@ export function Runner<Q extends RQ = OQ>({ title, make, count, timed, game, onE
       <div className="q-top">
         <button className="btn sm ghost" onClick={() => (log.length ? finish(log) : onExit())}>← {t(log.length ? L('Finish', 'Bitir') : L('Back', 'Geri'))}</button>
         <span className="grow" />
+        <SpeakButton text={q.prompt} />
         <span className="pill">{fns.name(q.topic)[lang === 'tr' ? 1 : 0]}</span>
         {streak >= 2 && <span className="streak"><Flame size={14} />{streak}</span>}
         <span className="pill mono">{count ? `${i + 1}/${count}` : `#${i + 1}`} · ✓{okCount}</span>
@@ -128,6 +135,7 @@ export function Runner<Q extends RQ = OQ>({ title, make, count, timed, game, onE
         ) : (
           <div className="answer-row">
             <input className="input mono" inputMode={q.answer.unit === 'p' ? 'text' : 'decimal'} value={raw} disabled={!!res} placeholder={q.answer.unit === 'p' ? t(L('0.1234, 12.3% or a/b', '0.1234, %12.3 ya da a/b')) : q.answer.unit === '%' ? t(L('percent, e.g. 5.26', 'yüzde, örn. 5.26')) : t(L('your answer', 'cevabınız'))} onChange={(e) => setRaw(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') (res ? next() : submit()); }} autoFocus />
+            <MicButton disabled={!!res} onText={setRaw} />
             {prefix === 'optlab' && !res && <button className="btn ghost sm" onClick={() => submit('unlimited')}>∞</button>}
             {!res && <button className="btn primary" onClick={() => submit()}>{t(L('Check', 'Kontrol'))}</button>}
           </div>

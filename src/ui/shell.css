@@ -141,3 +141,13 @@
 .topbar .back-btn:hover { border-color: var(--accent-primary); color: var(--accent-primary); }
 /* course tabs never wrap; they scroll sideways on narrow screens */
 .basics .seg.bx-tabs { flex-wrap: nowrap; overflow-x: auto; }
+
+/* return bar while a step of today's training is open on another screen */
+.daily-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(64px + env(safe-area-inset-bottom, 0px)); z-index: 60; display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; border-radius: 999px; background: var(--bg-2, #1b1f27); border: 1px solid var(--accent); box-shadow: 0 4px 16px rgb(0 0 0 / 0.3); font-size: 0.82rem; max-width: calc(100vw - 90px); }
+.daily-bar span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (min-width: 900px) { .daily-bar { bottom: 18px; } }
+
+/* voice mode: microphone next to the answer box */
+.answer-voice { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.answer-voice .input { flex: 1; min-width: 0; }
+.mic-btn { min-width: 44px; min-height: 44px; display: inline-grid; place-items: center; }

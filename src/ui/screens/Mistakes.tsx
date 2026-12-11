@@ -12,12 +12,21 @@ import type { ScreenProps } from '../App';
 import { ModuleHeader } from '../components/visual';
 import { QuestionRunner } from '../components/QuestionRunner';
 import { fmtMs } from '../components/kit';
-import { RotateCcw, Check, Undo2, BookmarkPlus, Target, Search } from 'lucide-react';
+import { RotateCcw, Check, Undo2, BookmarkPlus, Target, Search, CalendarClock, Sparkles } from 'lucide-react';
+import { genGQ, checkGQ, gAnswerText, TOPIC_BY_ID, type GQ, type GTopic } from '../../engines/gamble/questions';
+import { Runner } from './optlab/Runner';
+import { Markdown } from '../components/Markdown';
+import { AskAI } from '../components/AskAI';
+import { MathText } from '../mathText';
+import { isRetryDue, retryAt } from '../../core/daily';
 
-type Status = 'open' | 'resolved' | 'all';
-type Run = { kind: 'replay'; items: { gen: string; seed: number; level: number }[] } | { kind: 'similar'; gens: string[] };
+type Status = 'open' | 'due' | 'resolved' | 'all';
+type Run = { kind: 'replay'; items: { gen: string; seed: number; level: number }[] } | { kind: 'similar'; gens: string[] } | { kind: 'gamble'; items: { topic: GTopic; seed: number; level: number }[] };
 
 const canRebuild = (m: MistakeRecord) => !!m.gen && m.seed != null && m.difficulty != null && !!ANY_GEN[m.gen];
+/** Gambling questions (gen "gamble:<topic>") are rebuilt by the gambling engine. */
+const isG = (m: MistakeRecord) => !!m.gen?.startsWith('gamble:') && m.seed != null && m.difficulty != null && !!TOPIC_BY_ID[m.gen.slice(7) as GTopic];
+const gq = (m: MistakeRecord): GQ | null => { try { return genGQ(m.gen!.slice(7) as GTopic, m.seed!, m.difficulty!); } catch { return null; } };
 
 export default function Mistakes(_: ScreenProps) {
   const t = useT();
@@ -30,9 +39,11 @@ export default function Mistakes(_: ScreenProps) {
   const [gen, setGen] = useState('all');
   const [run, setRun] = useState<Run | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
+  const now = Date.now();
 
   // Prompt and answer in the current language when the question can be rebuilt; stored text otherwise.
   const view = useMemo(() => mistakes.map((m) => {
+    if (isG(m)) { const g = gq(m); return g ? { m, prompt: g.prompt, answer: gAnswerText(g), g } : { m, prompt: m.prompt, answer: m.answer }; }
     if (!canRebuild(m)) return { m, prompt: m.prompt, answer: m.answer };
     try {
       const qq = buildQuestion(m.gen!, m.seed!, m.difficulty!);
@@ -47,7 +58,7 @@ export default function Mistakes(_: ScreenProps) {
   const tags = [...new Set(mistakes.flatMap((m) => m.tags))];
   const needle = q.trim().toLowerCase();
   const rows = view.filter(({ m, prompt }) =>
-    (status === 'all' || (status === 'open' ? !m.resolved : !!m.resolved)) &&
+    (status === 'all' || (status === 'open' ? !m.resolved : status === 'due' ? isRetryDue(m, now) : !!m.resolved)) &&
     (mod === 'all' || m.module === mod) &&
     (tag === 'all' || m.tags.includes(tag)) &&
     (gen === 'all' || m.gen === gen) &&
@@ -57,10 +68,16 @@ export default function Mistakes(_: ScreenProps) {
   const byTag = Object.entries(open.reduce<Record<string, number>>((a, m) => { for (const x of m.tags.length ? m.tags : ['untagged']) a[x] = (a[x] ?? 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1]);
   const byGen = Object.entries(open.reduce<Record<string, number>>((a, m) => { if (m.gen) a[m.gen] = (a[m.gen] ?? 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1]).slice(0, 6);
   const tagName = (x: string) => (x in ERROR_LABELS ? t(ERROR_LABELS[x as ErrorTag]) : x === 'untagged' ? t(L('No tag', 'Etiket yok')) : x);
-  const genName = (id: string) => (ANY_GEN[id] ? t(ANY_GEN[id].name) : id);
+  const genName = (id: string) => (ANY_GEN[id] ? t(ANY_GEN[id].name) : id.startsWith('gamble:') && TOPIC_BY_ID[id.slice(7) as GTopic] ? (lang === 'tr' ? TOPIC_BY_ID[id.slice(7) as GTopic].tr : TOPIC_BY_ID[id.slice(7) as GTopic].en) : id);
+  const dueNow = open.filter((m) => isRetryDue(m, now));
+  const [why, setWhy] = useState<string | null>(null);
 
   const update = (id: string, fn: (m: MistakeRecord) => void) => setState((s) => { const m = s.mistakes.find((x) => x.id === id); if (m) fn(m); });
 
+  if (run?.kind === 'gamble') {
+    const items = run.items;
+    return <Runner<GQ> title={t(L('Mistake retry', 'Hata tekrarı'))} make={(i) => genGQ(items[i].topic, items[i].seed, items[i].level)} count={items.length} game="retry" prefix="gamble" accent="#e8c46a" check={checkGQ} answerOf={gAnswerText} topicName={(x) => { const d = TOPIC_BY_ID[x as GTopic]; return d ? [d.en, d.tr] : [x, x]; }} onExit={() => setRun(null)} />;
+  }
   if (run) {
     return run.kind === 'replay'
       ? <QuestionRunner module="math" game="mistakes:retry" mode="learn" gens={[...new Set(run.items.map((i) => i.gen))]} replay={run.items} title={L('Mistake retry', 'Hata tekrarı')} onExit={() => setRun(null)} />
@@ -68,18 +85,21 @@ export default function Mistakes(_: ScreenProps) {
   }
 
   const replayable = rows.filter(({ m }) => canRebuild(m) && !m.resolved).slice(0, 20).map(({ m }) => ({ gen: m.gen!, seed: m.seed!, level: m.difficulty! }));
+  const gReplayable = rows.filter(({ m }) => isG(m) && !m.resolved).slice(0, 20).map(({ m }) => ({ topic: m.gen!.slice(7) as GTopic, seed: m.seed!, level: m.difficulty! }));
   const similarGens = [...new Set(rows.filter(({ m }) => canRebuild(m)).map(({ m }) => m.gen!))];
 
   return (
     <div className="col fade-in">
       <ModuleHeader id="mistakes" chips={[
         { k: t(L('Open', 'Açık')), v: open.length },
+        { k: t(L('Due today', 'Bugün tekrar')), v: dueNow.length },
         { k: t(L('Resolved', 'Çözüldü')), v: mistakes.length - open.length },
         { k: t(L('Retried', 'Tekrar denenen')), v: mistakes.filter((m) => m.attempts.length).length },
       ]} />
 
       {mistakes.length === 0 ? (
-        <div className="panel"><p className="muted">{t(L('No mistakes recorded yet. Wrong answers from Mental Math, the Arena drills and Advanced Mathematics land here automatically, with the exact question so you can retry it.', 'Henüz kayıtlı hata yok. Zihinsel Matematik, Arena alıştırmaları ve İleri Matematik’teki yanlış cevaplar, aynı soruyu tekrar deneyebilmeniz için otomatik olarak buraya düşer.'))}</p></div>
+        <div className="panel"><p className="muted">{t(L('No mistakes recorded yet. Wrong answers from Mental Math, the Arena drills and Advanced Mathematics land here automatically, with the exact question so you can retry it.', 'Henüz kayıtlı hata yok. Zihinsel Matematik, Arena alıştırmaları ve İleri Matematik’teki yanlış cevaplar, aynı soruyu tekrar deneyebilmeniz için otomatik olarak buraya düşer.'))}</p>
+          <p className="muted small">{t(L('Gambling practice and tests are recorded too. A missed question comes back one day later; after one correct retry it comes back three days later; two correct retries in a row close it.', 'Kumar alıştırma ve testleri de kaydedilir. Yanlış yapılan soru bir gün sonra tekrar gelir; bir doğru tekrardan sonra üç gün sonra gelir; art arda iki doğru tekrar onu kapatır.'))}</p></div>
       ) : (
         <>
           <div className="grid g2">
@@ -116,6 +136,7 @@ export default function Mistakes(_: ScreenProps) {
               </label>
               <select value={status} onChange={(e) => setStatus(e.target.value as Status)} aria-label="status">
                 <option value="open">{t(L('Open', 'Açık'))}</option>
+                <option value="due">{t(L('Due for retry today', 'Bugün tekrar zamanı gelenler'))}</option>
                 <option value="resolved">{t(L('Resolved', 'Çözüldü'))}</option>
                 <option value="all">{t(L('All', 'Tümü'))}</option>
               </select>
@@ -133,12 +154,15 @@ export default function Mistakes(_: ScreenProps) {
               </select>
             </div>
             <div className="row wrap gap-s mt">
-              <button className="btn primary" disabled={!replayable.length} onClick={() => setRun({ kind: 'replay', items: replayable })}>
+{(replayable.length > 0 || !gReplayable.length) && <button className="btn primary" disabled={!replayable.length} onClick={() => setRun({ kind: 'replay', items: replayable })}>
                 <RotateCcw size={15} /> {t(Lf('Retry {0} exact questions', '{0} sorunun aynısını tekrar dene', replayable.length))}
-              </button>
-              <button className="btn" disabled={!similarGens.length} onClick={() => setRun({ kind: 'similar', gens: similarGens })}>
+              </button>}
+              {gReplayable.length > 0 && <button className="btn primary" onClick={() => setRun({ kind: 'gamble', items: gReplayable })}>
+                <RotateCcw size={15} /> {t(Lf('Retry {0} gambling questions', '{0} kumar sorusunu tekrar dene', gReplayable.length))}
+              </button>}
+{(similarGens.length > 0 || !gReplayable.length) && <button className="btn" disabled={!similarGens.length} onClick={() => setRun({ kind: 'similar', gens: similarGens })}>
                 <Target size={15} /> {t(Lf('New questions from these {0} drills', 'Bu {0} alıştırmadan yeni sorular', similarGens.length))}
-              </button>
+              </button>}
               <span className="small faint">{t(L('Two correct retries in a row close an entry automatically.', 'Art arda iki doğru tekrar kaydı otomatik kapatır.'))}</span>
             </div>
             {flash && <div className="small mt" role="status">{flash}</div>}
@@ -146,8 +170,9 @@ export default function Mistakes(_: ScreenProps) {
 
           <div className="col gap-s">
             {rows.length === 0 && <div className="panel muted small">{t(L('Nothing matches these filters.', 'Bu filtrelere uyan kayıt yok.'))}</div>}
-            {rows.slice(0, 200).map(({ m, prompt, answer }) => {
+            {rows.slice(0, 200).map(({ m, prompt, answer, g }) => {
               const lastTwo = m.attempts.slice(-2);
+              const nextAt = m.resolved ? null : retryAt(m);
               return (
                 <div key={m.id} className="panel tight" style={m.resolved ? { opacity: 0.7 } : undefined}>
                   <div className="row between wrap gap-s">
@@ -160,6 +185,8 @@ export default function Mistakes(_: ScreenProps) {
                     </div>
                     <div className="row gap-s">
                       {canRebuild(m) && <button className="btn sm" onClick={() => setRun({ kind: 'replay', items: [{ gen: m.gen!, seed: m.seed!, level: m.difficulty! }] })}><RotateCcw size={14} /> {t(L('Retry', 'Tekrar'))}</button>}
+                      {isG(m) && <button className="btn sm" onClick={() => setRun({ kind: 'gamble', items: [{ topic: m.gen!.slice(7) as GTopic, seed: m.seed!, level: m.difficulty! }] })}><RotateCcw size={14} /> {t(L('Retry', 'Tekrar'))}</button>}
+                      <button className="btn sm ghost" aria-expanded={why === m.id} onClick={() => setWhy(why === m.id ? null : m.id)}><Sparkles size={14} /> {t(L('Why wrong?', 'Neden yanlış?'))}</button>
                       <button className="btn sm ghost" onClick={() => {
                         const ok = addCard('custom:mistakes', { en: prompt, tr: prompt }, { en: answer, tr: answer }, canRebuild(m) ? `q:${m.gen}:${m.seed}:${m.difficulty}` : `mistake:${m.id}`);
                         setFlash(ok ? t(L('Card added to the “Mistakes” deck.', 'Kart “Hatalar” destesine eklendi.')) : t(L('That question is already a card.', 'Bu soru zaten bir kart.')));
@@ -169,15 +196,23 @@ export default function Mistakes(_: ScreenProps) {
                         : <button className="btn sm ghost" onClick={() => update(m.id, (x) => { x.resolved = true; })}><Check size={14} /> {t(L('Resolve', 'Çözüldü'))}</button>}
                     </div>
                   </div>
-                  <div className="mt" style={{ fontSize: 'calc(1rem * var(--fs-q, 1))' }}>{prompt}</div>
+                  <div className="mt" style={{ fontSize: 'calc(1rem * var(--fs-q, 1))' }}>{g || /\$/.test(prompt) ? <Markdown text={prompt} /> : <MathText text={prompt} />}</div>
                   <div className="row wrap gap-s small mt">
                     <span>{t(L('Your answer', 'Cevabınız'))}: <span className="mono" style={{ color: 'var(--red)' }}>{m.given || '∅'}</span></span>
-                    <span>{t(L('Correct', 'Doğru'))}: <span className="mono" style={{ color: 'var(--green)' }}>{answer}</span></span>
+                    <span>{t(L('Correct', 'Doğru'))}: <span className="mono" style={{ color: 'var(--green)' }}><MathText text={answer} /></span></span>
+                    {nextAt != null && <span className="row gap-s" style={{ color: nextAt <= now ? 'var(--amber)' : undefined }}><CalendarClock size={13} />{nextAt <= now ? t(L('retry due', 'tekrar zamanı')) : t(Lf('next retry {0}', 'sonraki tekrar {0}', new Date(nextAt).toLocaleDateString(lang === 'tr' ? 'tr-TR' : 'en-GB', { day: 'numeric', month: 'short' })))}</span>}
                     <span className="faint">{fmtMs(m.ms)}</span>
                     {m.attempts.length > 0 && (
                       <span className="faint">{t(Lf('{0} retries · last: {1}', '{0} tekrar · son: {1}', m.attempts.length, lastTwo.map((a) => (a.correct ? '✓' : '✗')).join(' ')))}</span>
                     )}
                   </div>
+                  {why === m.id && (
+                    <div className="col gap-s mt">
+                      {g && <div className="panel tight small"><strong>{t(L('Worked solution', 'Çözüm'))}</strong><ol style={{ margin: '6px 0 0', paddingLeft: 18 }}>{g.solution.map((x, j) => <li key={j}><Markdown text={x} /></li>)}</ol></div>}
+                      <AskAI context={`Question:\n${prompt}\n\nCorrect answer: ${answer}\nMy (wrong) answer: ${m.given || '(blank)'}${g ? `\n\nWorked solution:\n${g.solution.map((x, j) => `${j + 1}. ${x}`).join('\n')}\n\nRationale: ${g.rationale}` : ''}`}
+                        suggestions={lang === 'tr' ? ['Neden yanlış yaptım? Hangi adımda hata yapmış olabilirim?', 'Bunu hızlı çözmenin kısayolu ne?', 'Bir dahaki sefere nasıl hatırlarım?'] : ['Why was my answer wrong? Which step did I probably miss?', 'What is the shortcut for this?', 'How do I remember this next time?']} />
+                    </div>
+                  )}
                   <textarea className="mt" rows={1} style={{ width: '100%' }} placeholder={t(L('Note: what went wrong, the method to use next time…', 'Not: ne yanlış gitti, bir dahaki yöntem…'))}
                     defaultValue={m.note ?? ''} onBlur={(e) => { const v = e.target.value.trim(); if (v !== (m.note ?? '')) update(m.id, (x) => { x.note = v || undefined; }); }} />
                 </div>

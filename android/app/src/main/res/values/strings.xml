@@ -4,4 +4,6 @@
     <string name="title_activity_main">Mnemonic Quant Lab</string>
     <string name="package_name">com.kumcap.mnemonicquantlab</string>
     <string name="custom_url_scheme">com.kumcap.mnemonicquantlab</string>
+    <string name="widget_desc">Today: cards, mistake retries and streak</string>
+    <string name="widget_empty">Open the app once to load today\'s plan</string>
 </resources>
