@@ -2,6 +2,7 @@
  * Interactive step-by-step tutorial built from the real game components (question card, exhibit,
  * input, feedback). Lightweight CSS animations; respects reduced motion. Nothing here is recorded.
  */
+import { MathText } from '../mathText';
 import { useEffect, useMemo, useState } from 'react';
 import type { Game20 } from '../../engines/games20/types';
 import { buildQuestion } from '../../engines/registry';
@@ -83,7 +84,7 @@ export function GameTutorial({ g, onPractice, onStart, onClose }: { g: Game20; o
           const val = s.view === 'typing' ? typed : s.view === 'correct' ? answer : s.view === 'wrong' ? wrong : '';
           return (
             <div className="tut-card">
-              <div className="tut-callout" data-n="1"><div className="prompt text" style={{ margin: 0 }}>{t(q.prompt)}</div>{q.exhibit && <Exhibit ex={q.exhibit} />}</div>
+              <div className="tut-callout" data-n="1"><div className="prompt text" style={{ margin: 0 }}><MathText text={t(q.prompt)} /></div>{q.exhibit && <Exhibit ex={q.exhibit} />}</div>
               <div className="row gap-s mt">
                 <div className={`tut-callout ${hl ? 'tut-pulse' : ''}`} data-n="2" style={{ flex: 1 }}><input className="input big" readOnly value={val} aria-label="demo answer" /></div>
                 <div className={`tut-callout ${hl ? 'tut-pulse' : ''}`} data-n="3"><button className="btn primary" tabIndex={-1}>{t(L('Submit', 'Gönder'))} <span className="kbd">Enter</span></button></div>

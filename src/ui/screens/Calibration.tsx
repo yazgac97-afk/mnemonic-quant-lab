@@ -1,4 +1,5 @@
 /** Estimation & Calibration: 90% intervals on computable quantities + a personal forecast log. */
+import { MathText } from '../mathText';
 import { useMemo, useRef, useState } from 'react';
 import { Rng } from '../../core/rng';
 import { recordSession, setState, useAppState, type ForecastRecord } from '../../core/store';
@@ -95,7 +96,7 @@ function Intervals() {
         <h2>{t(Lf('Question {0} of {1}', 'Soru {0} / {1}', Math.min(done.length + (shown ? 0 : 1), ROUND), ROUND))}</h2>
         <span className="small faint">{t(L('Give a range you are 90% sure contains the exact value. No calculator.', 'Kesin değeri içerdiğinden %90 emin olduğunuz bir aralık verin. Hesap makinesi yok.'))}</span>
       </div>
-      <div style={{ fontSize: 'calc(1.4rem * var(--fs-q, 1))' }} className="mono">{t(q.prompt)}</div>
+      <div style={{ fontSize: 'calc(1.4rem * var(--fs-q, 1))' }} className="mono"><MathText text={t(q.prompt)} /></div>
       <div className="row wrap gap-s mt">
         <label className="col gap-s small">{t(L('Low', 'Alt'))}<input className="input mono" inputMode="decimal" value={lo} disabled={!!shown} onChange={(e) => setLo(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && submit()} /></label>
         <label className="col gap-s small">{t(L('High', 'Üst'))}<input className="input mono" inputMode="decimal" value={hi} disabled={!!shown} onChange={(e) => setHi(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && submit()} /></label>

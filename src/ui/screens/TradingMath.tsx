@@ -3,6 +3,7 @@
  * difficulty modes and a custom builder. Every question is generated with an exact answer; results are
  * saved after each answer (durable) under game id "tm:<test id>".
  */
+import { MathText } from '../mathText';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { appendItem, beginSession, endSession, getState, setState, useAppState, type ItemResult } from '../../core/store';
 import { activeNow } from '../../core/clock';
@@ -462,7 +463,7 @@ function Runner({ test, onExit, onDone }: { test: TMTest; onExit: () => void; on
         </div>
         <div className="timerbar" style={{ maxWidth: 760 }}><div style={{ width: `${(left / clockMs) * 100}%` }} /></div>
         <div className="stage-screen">
-          {q.prompt && !q.mq && <div className="small muted" style={{ textAlign: 'center', marginBottom: 6 }}>{t(q.prompt)}</div>}
+          {q.prompt && !q.mq && <div className="small muted" style={{ textAlign: 'center', marginBottom: 6 }}><MathText text={t(q.prompt)} /></div>}
           {showText
             ? (q.mq ? <div className="prompt text" style={{ margin: '0 auto' }}><RichText text={q.mq.prompt[lang]} /></div>
               : <div className={`prompt ${q.text.length > 34 ? 'text' : ''}`} style={{ margin: '0 auto' }}>{loc(q.text, lang)}</div>)

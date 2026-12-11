@@ -2,6 +2,7 @@
  * Game Center: every 20-level game, its introduction, worked examples, guided practice, level ladder,
  * personal progress and start panel. A game never starts on selection — the Start button starts it.
  */
+import { MathText } from '../mathText';
 import { useMemo, useState } from 'react';
 import { setState, useAppState, type SessionRecord } from '../../core/store';
 import { BANDS, bandOf, DIFF_MODES, LEVEL_NAMES, STATUS_INFO, clampLevel, defaultPrefs, levelLabel, type GamePrefs } from '../../core/difficulty';
@@ -255,10 +256,10 @@ function Examples({ g }: { g: Game20 }) {
         {qs.map(({ lv, q }) => (
           <div key={lv} className="col gap-s" style={{ minWidth: 0 }}>
             <span className="tag" style={{ alignSelf: 'flex-start' }}>{t(levelLabel(lv))}</span>
-            <div>{t(q.prompt)}</div>
+            <div><MathText text={t(q.prompt)} /></div>
             {q.exhibit && <Exhibit ex={q.exhibit} />}
             <details><summary className="small">{t(L('Show the solution', 'Çözümü göster'))}</summary>
-              <div className="small mt"><span className="mono" style={{ color: 'var(--correct)' }}>{t(q.answerText)}</span></div>
+              <div className="small mt"><span className="mono" style={{ color: 'var(--correct)' }}><MathText text={t(q.answerText)} /></span></div>
               <div className="small" style={{ fontWeight: 600 }}><Zap size={12} /> {t(L('How to calculate mentally', 'Zihinden nasıl hesaplanır'))}: {t(q.fastest.title)}</div>
               <ol className="small" style={{ margin: 0, paddingLeft: 18 }}>{q.fastest.steps.map((s, i) => <li key={i}>{t(s)}</li>)}</ol>
               {q.alternatives.map((m, i) => <div key={i} className="small faint">{t(m.title)}: {m.steps.map((s) => t(s)).join(' · ')}</div>)}

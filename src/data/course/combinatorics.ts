@@ -47,7 +47,7 @@ export const COMBI: CLesson[] = [
   },
   {
     id: 'k3', title: L('Order doesn’t matter: combinations', 'Sıra önemsiz: kombinasyon'),
-    goal: L('Hands, tickets and subsets: “n choose k”.', 'Eller, kuponlar ve alt kümeler: “n’nin k’lı kombinasyonu”.'),
+    goal: L('Hands, tickets and subsets: $\\binom{n}{k}$.', 'Eller, kuponlar ve alt kümeler: $\\binom{n}{k}$.'),
     steps: [
       say('A poker hand is a **set** of cards: A♠K♠ is the same hand as K♠A♠. Counting ordered deals counts each hand $k!$ times, so divide:\n\n$$\\binom{n}{k} = \\frac{n!}{k!\\,(n-k)!} = \\frac{n(n-1)\\cdots(n-k+1)}{k!}$$\n\nRead $\\binom{n}{k}$ as "**n choose k**". It is also written $C(n,k)$ or ${}_nC_k$.',
         'Bir poker eli kartlardan oluşan bir **kümedir**: A♠K♠ ile K♠A♠ aynı eldir. Sıralı dağıtımları sayınca her eli $k!$ kez sayarız; o yüzden böleriz:\n\n$$\\binom{n}{k} = \\frac{n!}{k!\\,(n-k)!} = \\frac{n(n-1)\\cdots(n-k+1)}{k!}$$\n\n$\\binom{n}{k}$ "**n\'nin k\'lı kombinasyonu**" diye okunur; $C(n,k)$ ya da ${}_nC_k$ diye de yazılır.'),
@@ -79,7 +79,7 @@ export const COMBI: CLesson[] = [
   },
   {
     id: 'k5', title: L('Lotteries and keno: the hypergeometric count', 'Loto ve keno: hipergeometrik sayım'),
-    goal: L('“Exactly k of my numbers come up” = choose the hits × choose the misses.', '"Sayılarımın tam k tanesi çıkar" = isabetleri seç × ıskaları seç.'),
+    goal: L('“Exactly $k$ of my numbers come up” = hits × misses ÷ all tickets.', '"Sayılarımın tam $k$ tanesi çıkar" = isabetler × ıskalar ÷ tüm kuponlar.'),
     steps: [
       say('**6/49 lottery.** You pick 6 of 49; 6 are drawn. Only one ticket in $\\binom{49}{6} = 13{,}983{,}816$ wins the jackpot.\n\nFor **exactly 3 matches**: choose which 3 of your 6 numbers hit, $\\binom{6}{3}$, and which 3 of the 43 other numbers fill the draw, $\\binom{43}{3}$:\n\n$$P(3) = \\frac{\\binom{6}{3}\\binom{43}{3}}{\\binom{49}{6}} = \\frac{20 \\times 12{,}341}{13{,}983{,}816} \\approx 0.0177$$',
         '**6/49 loto.** 49 sayıdan 6\'sını seçersin; 6 sayı çekilir. Büyük ikramiyeyi $\\binom{49}{6} = 13{,}983{,}816$ kupondan yalnızca biri kazanır.\n\n**Tam 3 bilmek** için: 6 sayının hangi 3\'ünün tuttuğunu seç, $\\binom{6}{3}$; çekilişin geri kalan 3 sayısını diğer 43 sayıdan seç, $\\binom{43}{3}$:\n\n$$P(3) = \\frac{\\binom{6}{3}\\binom{43}{3}}{\\binom{49}{6}} = \\frac{20 \\times 12{,}341}{13{,}983{,}816} \\approx 0{,}0177$$'),
@@ -156,7 +156,7 @@ export const COMBI: CLesson[] = [
   },
   {
     id: 'k10', title: L('Repeated bets: the binomial count', 'Tekrarlanan bahisler: binom sayımı'),
-    goal: L('“n choose k” counts the ways k wins can fall among n plays.', '“n’nin k’lı kombinasyonu”, n oyunda k kazancın kaç farklı şekilde dağılabileceğini sayar.'),
+    goal: L('$\\binom{n}{k}$ counts the ways $k$ wins can fall among $n$ plays.', '$\\binom{n}{k}$, $n$ oyunda $k$ kazancın kaç farklı şekilde dağılabileceğini sayar.'),
     steps: [
       say('Bet red on an American wheel 5 times ($p = \\frac{18}{38}$). The chance of the pattern WWLLL is $p^2(1-p)^3$. But **which** 2 spins win can be chosen in $\\binom52 = 10$ ways, so\n\n$$P(\\text{exactly 2 wins}) = \\binom52 p^2 (1-p)^3 \\approx 0.327$$\n\nIn general: $P(k) = \\binom{n}{k}p^k(1-p)^{n-k}$ — the **binomial** formula.',
         'Amerikan çarkında 5 kez kırmızıya oyna ($p = \\frac{18}{38}$). KKYYY (K = kazanç, Y = kayıp) dizisinin olasılığı $p^2(1-p)^3$. Ama **hangi** 2 çevirmenin kazandığı $\\binom52 = 10$ şekilde seçilebilir:\n\n$$P(\\text{tam 2 kazanç}) = \\binom52 p^2 (1-p)^3 \\approx 0{,}327$$\n\nGenel olarak $P(k) = \\binom{n}{k}p^k(1-p)^{n-k}$; buna **binom** formülü denir.'),

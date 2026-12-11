@@ -97,7 +97,7 @@ export const COURSE: CLesson[] = [
   },
   {
     id: 'c4', title: L('The opposite: "not"', 'Tersi: "olmaması"'),
-    goal: L('P(not A) = 1 − P(A).', 'P(A olmaz) = 1 − P(A).'),
+    goal: L('$P(\\text{not } A) = 1 - P(A)$', '$P(A \\text{ olmaz}) = 1 - P(A)$'),
     steps: [
       say('Something either happens or it doesn\'t, so the two chances add up to 1:\n\n$$P(\\text{not } A) = 1 - P(A)$$\n\nA 6 comes up with $\\frac16$, so "no 6" has $1 - \\frac16 = \\frac56$.',
         'Bir şey ya olur ya olmaz; bu iki olasılığın toplamı 1\'dir:\n\n$$P(A \\text{ olmaz}) = 1 - P(A)$$\n\n6 gelme olasılığı $\\frac16$ ise "6 gelmeme" olasılığı $1 - \\frac16 = \\frac56$.'),
@@ -187,7 +187,7 @@ export const COURSE: CLesson[] = [
   },
   {
     id: 'c9', title: L('"At least one": think backwards', '"En az bir": tersten düşün'),
-    goal: L('P(at least one) = 1 − P(none).', 'P(en az bir) = 1 − P(hiç).'),
+    goal: L('$P(\\text{at least one}) = 1 - P(\\text{none})$', '$P(\\text{en az bir}) = 1 - P(\\text{hiç})$'),
     steps: [
       say('"At least one six in 4 rolls" has many cases (one six, two sixes…). The opposite has just one: **no six at all**.\n\n$$P(\\text{at least one}) = 1 - P(\\text{none}) = 1 - \\left(\\frac56\\right)^4 \\approx 0.518$$\n\nThis was a famous gambler\'s question in 17th-century France.',
         '"4 atışta en az bir 6" pek çok durum içerir (bir 6, iki 6…). Tersinin ise tek durumu var: **hiç 6 gelmemesi**.\n\n$$P(\\text{en az bir}) = 1 - P(\\text{hiç}) = 1 - \\left(\\frac56\\right)^4 \\approx 0{,}518$$\n\nBu, 17. yüzyıl Fransa\'sında ünlü bir kumarbaz sorusuydu.'),

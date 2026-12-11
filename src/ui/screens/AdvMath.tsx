@@ -172,7 +172,7 @@ function ExpViz() {
   return (
     <div>
       <Slider label="r" value={r} min={0.01} max={0.3} step={0.01} onChange={setR} />
-      <LineChart series={[{ name: 'e^{rt}', color: 'var(--cyan)', points: xs.map((x) => ({ x, y: Math.exp(r * x) })) }, { name: '(1+r)^t', color: 'var(--amber)', points: xs.map((x) => ({ x, y: (1 + r) ** x })) }, { name: '1+rt', color: 'var(--green)', points: xs.map((x) => ({ x, y: 1 + r * x })) }]} />
+      <LineChart series={[{ name: 'eʳᵗ', color: 'var(--cyan)', points: xs.map((x) => ({ x, y: Math.exp(r * x) })) }, { name: '(1+r)ᵗ', color: 'var(--amber)', points: xs.map((x) => ({ x, y: (1 + r) ** x })) }, { name: '1+rt', color: 'var(--green)', points: xs.map((x) => ({ x, y: 1 + r * x })) }]} />
       <div className="small faint">ln 2 / r = {(Math.LN2 / r).toFixed(2)} · 72 / (100r) = {(72 / (100 * r)).toFixed(2)}</div>
     </div>
   );

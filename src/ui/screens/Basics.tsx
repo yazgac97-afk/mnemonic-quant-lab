@@ -9,6 +9,7 @@ import { L, Lf } from '../../i18n/core';
 import { useLang, useT } from '../../i18n';
 import { setState, useAppState } from '../../core/store';
 import { Markdown } from '../components/Markdown';
+import { MathText } from '../mathText';
 import { checkNum, type CLesson, type Step, type Widget } from '../../data/course/probability';
 import { BOX_DAYS, CARDS, HOOKS, METHODS, type MemCard } from '../../data/course/memory';
 
@@ -75,7 +76,7 @@ export default function Basics({ go, sub }: ScreenProps) {
               <span className="bx-n">{p?.done ? <Check size={15} strokeWidth={3} /> : i + 1}</span>
               <span className="bx-body">
                 <span className="bx-t">{t(l.title)}</span>
-                <span className="bx-g">{t(l.goal)}</span>
+                <span className="bx-g"><MathText text={t(l.goal)} /></span>
               </span>
               <span className="bx-meta mono">{p?.done ? `${p.right}/${p.asked}` : p?.step ? `${Math.min(p.step, n)}/${n}` : ''}</span>
             </button>

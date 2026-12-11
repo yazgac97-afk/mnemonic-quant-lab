@@ -3,6 +3,7 @@
  * by the Trading Interview Arena drills, the Derivatives Lab drills and the Advanced
  * Mathematics practice sets. Every answer is checked by the deterministic checker.
  */
+import { MathText } from '../mathText';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Rng } from '../../core/rng';
 import { appendItem, beginSession, endSession, getState, setState, useAppState, type ItemResult, type Module } from '../../core/store';
@@ -360,7 +361,7 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
         <div className="stage-screen">
           {mode === 'desk' && <div className="tiny amber" style={{ marginBottom: 8 }}>{t(L('Client request', 'Müşteri talebi'))}</div>}
           {qLimit && !feedback && !paused && !helpOpen && <div className="qtimer" key={live.shownAt}><span style={{ animationDuration: `${qLimit}ms` }} /></div>}
-          {paused || helpOpen ? <div className="prompt text faint" style={{ margin: '0 auto' }}>{t(L('Paused — the clock is stopped and the question is hidden.', 'Duraklatıldı — saat durdu ve soru gizlendi.'))}</div> : held && !feedback ? <div className="prompt text faint" style={{ margin: '0 auto' }} role="status">{t(L('Prompt hidden — answer from memory.', 'Soru gizlendi — aklınızda tuttuğunuzla cevaplayın.'))}</div> : <div className={`prompt ${q.prompt.en.length > 40 ? 'text' : ''}`} style={{ margin: '0 auto' }}>{t(q.prompt)}</div>}
+          {paused || helpOpen ? <div className="prompt text faint" style={{ margin: '0 auto' }}>{t(L('Paused — the clock is stopped and the question is hidden.', 'Duraklatıldı — saat durdu ve soru gizlendi.'))}</div> : held && !feedback ? <div className="prompt text faint" style={{ margin: '0 auto' }} role="status">{t(L('Prompt hidden — answer from memory.', 'Soru gizlendi — aklınızda tuttuğunuzla cevaplayın.'))}</div> : <div className={`prompt ${q.prompt.en.length > 40 ? 'text' : ''}`} style={{ margin: '0 auto' }}><MathText big text={t(q.prompt)} /></div>}
           {q.holdMs && !held && !feedback && !paused && !helpOpen && <div className="tiny faint" style={{ textAlign: 'center' }}>{t(Lf('Memorise: the prompt hides after {0} s.', 'Ezberleyin: soru {0} sn sonra gizlenir.', +(q.holdMs / 1000).toFixed(1)))}</div>}
           {q.exhibit && !paused && !helpOpen && <Exhibit ex={q.exhibit} />}
           {q.inputHint && <div className="small faint" style={{ marginTop: 8 }}>{t(q.inputHint)}</div>}
@@ -389,10 +390,10 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
         {(settings.keypad === 'always' || (settings.keypad === 'auto' && touch)) && !feedback && !paused && <NumPad value={input} onChange={setInput} onEnter={() => submit()} extra={keypadKeys(q, lang)} />}
         {feedback && timed && (
           <div className={feedback.res.ok ? 'green' : 'red'}>
-            {feedback.res.ok ? '✓' : `✗ ${t(feedback.q.answerText)}`}
+            {feedback.res.ok ? '✓' : <>✗ <MathText text={t(feedback.q.answerText)} /></>}
           </div>
         )}
-        {feedback && fbMode === 'brief' && <div className={feedback.res.ok ? 'green' : 'red'}>{feedback.res.ok ? '✓' : `✗ ${t(feedback.q.answerText)}`}</div>}
+        {feedback && fbMode === 'brief' && <div className={feedback.res.ok ? 'green' : 'red'}>{feedback.res.ok ? '✓' : <>✗ <MathText text={t(feedback.q.answerText)} /></>}</div>}
         {feedback && !timed && fbMode !== 'brief' && fbMode !== 'after' && <FeedbackPanel q={feedback.q} res={feedback.res} ms={feedback.ms} onNext={advance} given={input} openMethod={fbMode === 'full' || mode === 'learn'} />}
       </div>
     </div>
@@ -431,7 +432,7 @@ export function FeedbackPanel({ q, res, ms, onNext, given, openMethod }: { q: Ma
       <div className="mt small">
         {res.parsed == null && !res.ok && given != null && <>{t(L('You', 'Siz'))}: <span className="mono">{given || '∅'}</span> · </>}
         {res.parsed != null && !res.ok && <>{t(L('You', 'Siz'))}: <span className="mono">{res.parsed}</span> · {t(L('difference', 'fark'))} <span className="mono">{+(res.parsed - q.value).toPrecision(6)}</span> · </>}
-        {t(UI.answer)}: <span className="mono cyan">{t(q.answerText)}</span>
+        {t(UI.answer)}: <span className="mono cyan"><MathText text={t(q.answerText)} /></span>
         {q.tolerance.kind !== 'exact' && <span className="faint"> ({t(q.tolerance.kind === 'abs' ? Lf('±{0}', '±{0}', q.tolerance.value) : Lf('±{0}%', '±%{0}', q.tolerance.value * 100))})</span>}
       </div>
       <div className="method">
@@ -439,7 +440,7 @@ export function FeedbackPanel({ q, res, ms, onNext, given, openMethod }: { q: Ma
         <strong className="small">{t(q.fastest.title)}</strong>
         <ol>
           {q.fastest.steps.map((s, i) => (
-            <li key={i}>{t(s)}</li>
+            <li key={i}><MathText text={t(s)} /></li>
           ))}
         </ol>
       </div>
@@ -449,7 +450,7 @@ export function FeedbackPanel({ q, res, ms, onNext, given, openMethod }: { q: Ma
           <strong className="small">{t(m.title)}</strong>
           <ol>
             {m.steps.map((s, j) => (
-              <li key={j}>{t(s)}</li>
+              <li key={j}><MathText text={t(s)} /></li>
             ))}
           </ol>
         </div>
@@ -526,9 +527,9 @@ function Results({ items, onExit, mode, deskPnl, ladder, penaltyMs }: { items: (
             <Fragment key={i}>
               <tr className="click" onClick={() => setOpen(open === i ? null : i)}>
                 <td className={it.correct ? 'green' : 'red'}>{it.correct ? '✓' : '✗'}</td>
-                <td>{t(it.q.prompt)}</td>
+                <td><MathText text={t(it.q.prompt)} /></td>
                 <td className="num">{it.given}</td>
-                <td className="num">{t(it.q.answerText)}</td>
+                <td className="num"><MathText text={t(it.q.answerText)} /></td>
                 <td className="num">{fmtMs(it.ms)}</td>
               </tr>
               {open === i && (

@@ -1,4 +1,5 @@
 /** Question runner for the option-structures module: answer → check → solution / rationale / Ask AI on demand. */
+import { MathText } from '../../mathText';
 import { useMemo, useRef, useState } from 'react';
 import { L, useLang, useT } from '../../../i18n';
 import { recordSession } from '../../../core/store';
@@ -121,7 +122,7 @@ export function Runner<Q extends RQ = OQ>({ title, make, count, timed, game, onE
             {q.answer.choices.map((c, j) => {
               const correct = j === (q.answer as { correct: number }).correct;
               const cls = res ? (correct ? 'choice ok' : res.given === c ? 'choice no' : 'choice') : 'choice';
-              return <button key={j} className={cls} disabled={!!res} onClick={() => { setChoice(j); submit(j); }}>{c.includes('$') || c.includes('**') ? <MdInline text={c} /> : c}</button>;
+              return <button key={j} className={cls} disabled={!!res} onClick={() => { setChoice(j); submit(j); }}>{c.includes('**') ? <MdInline text={c} /> : <MathText text={c} />}</button>;
             })}
           </div>
         ) : (
@@ -134,7 +135,7 @@ export function Runner<Q extends RQ = OQ>({ title, make, count, timed, game, onE
         {res && (
           <>
             <div className={`verdict ${res.ok ? 'ok' : 'no'}`}>
-              {res.ok ? '✓ ' + t(L('Correct', 'Doğru')) : '✗ ' + t(L('Not quite', 'Olmadı'))} — {t(L('answer', 'cevap'))}: <span className="mono">{answerText_(q).includes('$') ? <MdInline text={answerText_(q)} /> : answerText_(q)}</span>{!res.ok && q.answer.kind !== 'choice' && <> · {t(L('yours', 'sizin'))}: <span className="mono">{res.given}</span></>}
+              {res.ok ? '✓ ' + t(L('Correct', 'Doğru')) : '✗ ' + t(L('Not quite', 'Olmadı'))} — {t(L('answer', 'cevap'))}: <span className="mono"><MathText text={answerText_(q)} /></span>{!res.ok && q.answer.kind !== 'choice' && <> · {t(L('yours', 'sizin'))}: <span className="mono">{res.given}</span></>}
             </div>
             <div className="reveal">
               <button className={show.sol ? 'on' : ''} onClick={() => toggle('sol')}>{t(L('Solution', 'Çözüm'))}</button>

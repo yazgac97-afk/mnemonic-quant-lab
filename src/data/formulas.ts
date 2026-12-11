@@ -87,7 +87,7 @@ export const FORMULAS: FormulaEntry[] = [
     related: ['compound-interest', 'continuous'],
   },
   {
-    id: 'continuous', group: 'interest', name: L('Continuous compounding  e^{rT}', 'Sürekli bileşik  e^{rT}'),
+    id: 'continuous', group: 'interest', name: L('Continuous compounding  eʳᵀ', 'Sürekli bileşik  eʳᵀ'),
     latex: 'FV = P\\,e^{rT}', expr: 'P*exp(r*T)',
     result: { tex: 'FV', desc: L('Future value', 'Gelecek değer'), unit: ccy },
     vars: [{ sym: 'P', tex: 'P', desc: L('Principal', 'Anapara'), unit: ccy, range: [100, 10000, 0] }, { sym: 'r', tex: 'r', desc: L('Continuously compounded rate', 'Sürekli bileşik oran'), unit: pct, range: [0.01, 0.4, 3] }, { sym: 'T', tex: 'T', desc: L('Years', 'Yıl'), unit: yrs, range: [0.25, 5, 2] }],

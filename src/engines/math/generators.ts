@@ -804,7 +804,7 @@ const expApprox: Generator = {
       Math.exp(x),
       { kind: 'abs', value: 0.0005 },
       M(L('Taylor series: 1 + x + x²/2 + x³/6', 'Taylor serisi: 1 + x + x²/2 + x³/6'), Lf('1 + {0} + {1} = {2}', '1 + {0} + {1} = {2}', x, +((x * x) / 2).toFixed(6), +t2.toFixed(6)), Lf('+ x³/6 = {0} → {1}', '+ x³/6 = {0} → {1}', +(x ** 3 / 6).toFixed(6), +t3.toFixed(5))),
-      [M(L('Finance use', 'Finansta kullanım'), L('e^{rT} is the continuous-compounding growth factor; for small rT it is close to 1 + rT + (rT)²/2.', 'e^{rT} sürekli bileşik büyüme çarpanıdır; küçük rT için 1 + rT + (rT)²/2’ye yakındır.'))],
+      [M(L('Finance use', 'Finansta kullanım'), L('$e^{rT}$ is the continuous-compounding growth factor; for small $rT$ it is close to $1 + rT + \\frac{(rT)^2}{2}$.', '$e^{rT}$ sürekli bileşik büyüme çarpanıdır; küçük $rT$ için $1 + rT + \\frac{(rT)^2}{2}$’ye yakındır.'))],
       8000
     );
   },
@@ -950,7 +950,7 @@ const futuresBasis: Generator = {
         Lf('Simulated: spot {0}, future {1}, {2} days. Implied yield, LINEAR annualisation ACT/365, in %?', 'Simüle: spot {0}, vadeli {1}, {2} gün. Zımni getiri, DOĞRUSAL yıllıklandırma ACT/365, % olarak?', S.toNumber(), Fr.toNumber(), days),
         y,
         M(L('(F/S − 1) × 365/d', '(F/S − 1) × 365/g'), Lf('F/S − 1 = {0}', 'F/S − 1 = {0}', +Fr.div(S).sub(1).toNumber().toFixed(6)), Lf('× 365/{0} = {1}%', '× 365/{0} = %{1}', days, +y.toNumber().toFixed(3))),
-        [M(L('Not compound, not continuous', 'Bileşik değil, sürekli değil'), L('This is simple (linear) annualisation. Compound: (F/S)^{365/d} − 1. Continuous: ln(F/S) × 365/d. The Lab shows all three side by side.', 'Bu basit (doğrusal) yıllıklandırmadır. Bileşik: (F/S)^{365/g} − 1. Sürekli: ln(F/S) × 365/g. Laboratuvar üçünü yan yana gösterir.'))],
+        [M(L('Not compound, not continuous', 'Bileşik değil, sürekli değil'), L('This is simple (linear) annualisation. Compound: $\\left(\\frac{F}{S}\\right)^{365/d} - 1$. Continuous: $\\ln\\frac{F}{S} \\times \\frac{365}{d}$. The Lab shows all three side by side.', 'Bu basit (doğrusal) yıllıklandırmadır. Bileşik: $\\left(\\frac{F}{S}\\right)^{365/g} - 1$. Sürekli: $\\ln\\frac{F}{S} \\times \\frac{365}{g}$. Laboratuvar üçünü yan yana gösterir.'))],
         14000
       ),
       tolerance: { kind: 'abs', value: 0.02 },
