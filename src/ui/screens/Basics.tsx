@@ -432,18 +432,25 @@ export function MemoryCards({ onDone, limit, deck = CARDS, titleOf = lessonTitle
   const learned = CARDS.filter((c) => (mem?.[c.id]?.box ?? 0) >= 3).length;
   const seen = CARDS.filter((c) => mem?.[c.id]).length;
 
+  /** the schedule a grade would give this card — the same rule `rate` saves, so the buttons show the real next due */
+  const plan = (grade: 0 | 1 | 2 | 3, now = Date.now()) => {
+    const cur = card ? mem?.[card.id] : undefined;
+    const box = grade === 0 ? 0 : grade === 1 ? Math.max(1, cur?.box ?? 1) : Math.min(5, (cur?.box ?? 0) + grade - 1);
+    const days = grade === 0 ? 0 : Math.max(1, grade === 1 ? Math.ceil(BOX_DAYS[box] / 2) : BOX_DAYS[box]);
+    return { box, days, due: grade === 0 ? now + 60000 : now + days * DAY };
+  };
   const rate = (grade: 0 | 1 | 2 | 3) => {
     if (!card) return;
     const now = Date.now();
     const cur = mem?.[card.id];
-    const box = grade === 0 ? 0 : grade === 1 ? Math.max(1, cur?.box ?? 1) : Math.min(5, (cur?.box ?? 0) + grade - 1);
-    const due = grade === 0 ? now + 60000 : now + Math.max(1, grade === 1 ? Math.ceil(BOX_DAYS[box] / 2) : BOX_DAYS[box]) * DAY;
+    const { box, due } = plan(grade, now);
     setState((s) => { s.memCards = { ...(s.memCards ?? {}), [card.id]: { box, due, reps: (cur?.reps ?? 0) + 1, first: cur?.first ?? now } }; });
     setFlipped(false);
     setDoneN((n) => n + 1);
     setQueue((q) => (grade === 0 ? [...q.slice(1), q[0]] : q.slice(1)));
   };
 
+  const inDays = (d: number) => (lang === 'tr' ? `${d} gün sonra` : d === 1 ? 'in 1 day' : `in ${d} days`);
   const nextDue = CARDS.map((c) => mem?.[c.id]?.due ?? 0).filter((d) => d > Date.now()).sort((a, b) => a - b)[0];
   const hook = card ? HOOKS[card.lesson]?.[0] : undefined;
 
@@ -456,7 +463,7 @@ export function MemoryCards({ onDone, limit, deck = CARDS, titleOf = lessonTitle
       </header>
       {card ? (
         <>
-          <div className="small muted">{queue.length} {t(L('left in this session', 'kart kaldı'))}{cram ? ` · ${t(L('review all', 'hepsini çalış'))}` : ''}</div>
+          <div className="small muted">{t(Lf('Card {0} / {1}', 'Kart {0} / {1}', doneN + 1, doneN + queue.length))} · {queue.length} {t(L('left in this session', 'kart kaldı'))}{cram ? ` · ${t(L('review all', 'hepsini çalış'))}` : ''}</div>
           <div className="panel bx-card bx-flash">
             <div className="bx-flash-tag small muted">{t(titleOf(card.lesson))}</div>
             <div className="bx-flash-q"><Markdown text={t(card.front)} /></div>
@@ -477,9 +484,9 @@ export function MemoryCards({ onDone, limit, deck = CARDS, titleOf = lessonTitle
           {flipped && (
             <div className="bx-grades">
               <button className="btn" onClick={() => rate(0)}><span>{t(L('Again', 'Tekrar'))}</span><small>{t(L('today', 'bugün'))}</small></button>
-              <button className="btn" onClick={() => rate(1)}><span>{t(L('Hard', 'Zor'))}</span><small>{lang === 'tr' ? 'kısa' : 'shorter'}</small></button>
-              <button className="btn primary" onClick={() => rate(2)}><span>{t(L('Good', 'İyi'))}</span><small>{t(L('next step', 'sonraki aralık'))}</small></button>
-              <button className="btn" onClick={() => rate(3)}><span>{t(L('Easy', 'Kolay'))}</span><small>{t(L('skip ahead', 'atla'))}</small></button>
+              <button className="btn" onClick={() => rate(1)}><span>{t(L('Hard', 'Zor'))}</span><small>{inDays(plan(1).days)}</small></button>
+              <button className="btn" onClick={() => rate(2)}><span>{t(L('Good', 'İyi'))}</span><small>{inDays(plan(2).days)}</small></button>
+              <button className="btn" onClick={() => rate(3)}><span>{t(L('Easy', 'Kolay'))}</span><small>{inDays(plan(3).days)}</small></button>
             </div>
           )}
         </>
