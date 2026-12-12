@@ -75,3 +75,5 @@
 .cp-chip:hover:not(:disabled) { border-color: var(--accent-primary); background: var(--tv-hover); }
 .cp-chip:disabled { opacity: .5; }
 :root[data-look='tt'] .cp-chip { border-radius: 2px; }
+.ai-ctx-pre { white-space: pre-wrap; font-size: 11px; max-height: 220px; overflow: auto; background: var(--background-canvas); border: 1px solid var(--border-subtle); border-radius: 4px; padding: 8px; margin: 6px 0 0; }
+.ai-local { border-left: 2px solid var(--border-default); }

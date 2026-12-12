@@ -212,7 +212,16 @@ export interface AppState {
   memCards?: Record<string, { box: number; due: number; reps: number; first?: number }>;
   /** Today's training: which steps are done today, and a step opened on another screen (shows the return bar). */
   daily?: { day: string; done: string[]; active?: string };
+  /** Gambling tests: the running test (questions fixed at the start, so it resumes exactly) and finished tests. */
+  gexam?: { active?: ExamState; history: ExamRecord[] };
+  /** Cards the user made (e.g. from a mistake); reviewed with the same schedule as the built-in deck (state in memCards). */
+  userCards?: UserCard[];
 }
+
+export interface ExamItem { topic: string; seed: number; level: number }
+export interface ExamState { id: string; title: string; kind: string; items: ExamItem[]; answers: (string | null)[]; flags: boolean[]; i: number; startedAt: number }
+export interface ExamRecord { id: string; title: string; kind: string; items: ExamItem[]; answers: (string | null)[]; correct: boolean[]; startedAt: number; endedAt: number }
+export interface UserCard { id: string; front: string; back: string; lesson: string; createdAt: number; mistakeId?: string; source?: 'user' | 'ai' }
 
 /**
  * Language edition baked in at build time (VITE_APP_LANG=tr|en) for the separate Turkish and

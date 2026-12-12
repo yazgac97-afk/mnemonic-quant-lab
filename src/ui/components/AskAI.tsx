@@ -2,38 +2,72 @@
  * "Ask the AI about this question" panel. Sends the question, the engine's worked solution and the
  * rationale as context, so the tutor explains *this* problem. Numbers in the answer must come from the
  * engine (the server-side tutor prompt enforces [[calc:]] tags); nothing is fabricated client-side.
+ *
+ * The exact context is viewable before sending. Without a key or a network the panel switches to clearly
+ * labelled "Local explanations": the engine's own worked solution and rationale (never dressed up as an AI reply).
+ * Pending requests can be cancelled; failed ones can be retried.
  */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { askAI, aiConfigured, type ChatMsg } from '../../ai/client';
 import { L, useT } from '../../i18n';
 import { Markdown } from './Markdown';
 
-export function AskAI({ context, suggestions = [] }: { context: string; suggestions?: string[] }) {
+/** Turn the plain-text context ("Question: … Worked solution: … Rationale: …") into a readable local explanation. */
+export function localExplanation(context: string): string {
+  return context
+    .replace(/^Question:\s*/m, '**Question / Soru**\n\n')
+    .replace(/^Student answer:/m, '**Your answer / Senin cevabın:**')
+    .replace(/^My \(wrong\) answer:/m, '**Your answer / Senin cevabın:**')
+    .replace(/^Correct answer:/m, '**Correct answer / Doğru cevap:**')
+    .replace(/^Worked solution:\s*/m, '\n**Worked solution / Çözüm adımları**\n\n')
+    .replace(/^Rationale:/m, '\n**Why / Neden:**');
+}
+
+export function AskAI({ context, suggestions = [], local }: { context: string; suggestions?: string[]; local?: string }) {
   const t = useT();
   const [msgs, setMsgs] = useState<ChatMsg[]>([]);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  const ready = aiConfigured();
+  const [showCtx, setShowCtx] = useState(false);
+  const [lastQ, setLastQ] = useState('');
+  const token = useRef(0);
+  const online = typeof navigator === 'undefined' ? true : navigator.onLine !== false;
+  const ready = aiConfigured() && online;
 
-  const send = async (text: string) => {
+  const send = async (text: string, base = msgs) => {
     const q = text.trim();
     if (!q || busy) return;
     const first: ChatMsg = { role: 'user', content: `Here is the exercise I am studying, with its verified worked solution.\n\n${context}\n\n---\nMy question: ${q}` };
-    const next: ChatMsg[] = msgs.length ? [...msgs, { role: 'user', content: q }] : [first];
-    setMsgs(next); setDraft(''); setBusy(true); setErr('');
+    const next: ChatMsg[] = base.length ? [...base, { role: 'user', content: q }] : [first];
+    const my = ++token.current;
+    setMsgs(next); setDraft(''); setBusy(true); setErr(''); setLastQ(q);
     try {
       const reply = await askAI('tutor', next, { includeRecentSessions: false });
+      if (my !== token.current) return; // cancelled
       setMsgs([...next, { role: 'assistant', content: reply }]);
     } catch (e) {
+      if (my !== token.current) return;
       setErr(e instanceof Error ? e.message : String(e));
-    } finally { setBusy(false); }
+      setMsgs(base); // keep the conversation as it was; the question can be retried
+      setDraft(q);
+    } finally { if (my === token.current) setBusy(false); }
   };
+  const cancel = () => { token.current++; setBusy(false); setMsgs((m) => (m.length && m[m.length - 1].role === 'user' ? m.slice(0, -1) : m)); setDraft(lastQ); };
+
+  const ctxView = (
+    <div className="ai-ctx">
+      <button className="btn sm ghost" aria-expanded={showCtx} onClick={() => setShowCtx(!showCtx)}>{showCtx ? t(L('Hide context', 'Bağlamı gizle')) : t(L('View context', 'Bağlamı gör'))}</button>
+      {showCtx && <pre className="ai-ctx-pre">{context}</pre>}
+    </div>
+  );
 
   if (!ready) {
     return (
-      <div className="panel tight small muted">
-        {t(L('The AI tutor needs your Anthropic API key (Settings → AI, or the “Ask AI” button). The worked solution and rationale above are always available offline.', 'Yapay zekâ eğitmeni için Anthropic API anahtarın gerekir (Ayarlar → YZ ya da “YZ’ye sor” düğmesi). Yukarıdaki çözüm ve gerekçe çevrimdışı da her zaman görünür.'))}
+      <div className="panel tight col gap-s ai-local">
+        <div className="small"><span className="tag">{t(L('Local explanations', 'Yerel açıklamalar'))}</span> {!online ? t(L('No network connection.', 'Ağ bağlantısı yok.')) : t(L('No Anthropic API key on this device (Settings → AI).', 'Bu cihazda Anthropic API anahtarı yok (Ayarlar → YZ).'))} {t(L('This is the app’s own worked solution, not an AI reply.', 'Bu, uygulamanın kendi çözümüdür; YZ yanıtı değildir.'))}</div>
+        <Markdown text={local ?? localExplanation(context)} />
+        {ctxView}
       </div>
     );
   }
@@ -41,21 +75,28 @@ export function AskAI({ context, suggestions = [] }: { context: string; suggesti
   return (
     <div className="panel tight col gap-s">
       <div className="small muted">{t(L('Ask anything about this exact question — the tutor sees the question, the worked solution and the rationale.', 'Bu soruyla ilgili her şeyi sorun — eğitmen soruyu, çözümü ve gerekçeyi görür.'))}</div>
+      {ctxView}
       {shown.map((m, i) => (
         <div key={i} className={`ai-msg ${m.role}`} style={{ alignSelf: m.role === 'user' ? 'flex-end' : 'stretch', maxWidth: '100%' }}>
           {m.role === 'user' ? <div className="tag">{m.content}</div> : <Markdown text={m.content} />}
         </div>
       ))}
-      {busy && <div className="small muted">{t(L('Thinking…', 'Düşünüyor…'))}</div>}
-      {err && <div className="small" style={{ color: 'var(--red)' }}>{err}</div>}
+      {busy && <div className="row gap-s small muted">{t(L('Thinking…', 'Düşünüyor…'))}<button className="btn sm ghost" onClick={cancel}>{t(L('Cancel', 'İptal'))}</button></div>}
+      {err && (
+        <div className="col gap-s">
+          <div className="small" style={{ color: 'var(--red)' }}>{err}</div>
+          <div className="row gap-s"><button className="btn sm" onClick={() => send(lastQ)}>{t(L('Try again', 'Tekrar dene'))}</button></div>
+          <details className="small"><summary>{t(L('Local explanation meanwhile', 'Bu arada yerel açıklama'))}</summary><Markdown text={local ?? localExplanation(context)} /></details>
+        </div>
+      )}
       {!msgs.length && suggestions.length > 0 && (
         <div className="row wrap gap-s">
           {suggestions.map((s) => <button key={s} className="btn ghost small" onClick={() => send(s)}>{s}</button>)}
         </div>
       )}
       <div className="row gap-s">
-        <input className="input" style={{ flex: 1 }} value={draft} placeholder={t(L('Your question…', 'Sorunuz…'))} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') send(draft); }} />
-        <button className="btn primary" disabled={busy || !draft.trim()} onClick={() => send(draft)}>{t(L('Ask', 'Sor'))}</button>
+        <input className="input" style={{ flex: 1 }} aria-label={t(L('Your question', 'Sorunuz'))} value={draft} placeholder={t(L('Your question…', 'Sorunuz…'))} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') send(draft); }} />
+        <button className="btn primary" disabled={busy || !draft.trim()} onClick={() => send(draft)}>{t(L('Send', 'Gönder'))}</button>
       </div>
     </div>
   );

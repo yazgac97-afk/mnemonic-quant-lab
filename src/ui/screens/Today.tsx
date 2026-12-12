@@ -14,7 +14,10 @@ import { ModuleHeader } from '../components/visual';
 import type { Route, ScreenProps } from '../routes';
 import { IS_GAMBLE_APP } from '../../appKind';
 import { allAnswers, GAMBLE_CANDIDATES, isGambleKey, topicName } from './daily/topics';
-import { buildQueue, MemoryCards } from './Basics';
+import { buildQueue, MemoryCards, userDeck } from './Basics';
+import { CARDS, type MemCard } from '../../data/course/memory';
+import { ALL_BOOK_CARDS, chapterTitle } from '../../data/books';
+import { COURSES } from '../../data/course';
 import { Runner } from './optlab/Runner';
 import { genGQ, checkGQ, gAnswerText, TOPIC_BY_ID, type GQ, type GTopic } from '../../engines/gamble/questions';
 import { QuestionRunner } from '../components/QuestionRunner';
@@ -51,7 +54,9 @@ function makePlan(now: number) {
   const s = getState();
   const m = mastery(allAnswers(s.sessions), now);
   const dayN = Math.floor(now / 86_400_000);
-  const memQueue = buildQueue(s.memCards, s.course, false).slice(0, 15);
+  // built-in deck + the learner's own cards (+ book-academy cards already started, so the academies decide when new ones begin)
+  const deck: MemCard[] = [...CARDS, ...userDeck(s.userCards), ...(IS_GAMBLE_APP ? [] : ALL_BOOK_CARDS.filter((c) => s.memCards?.[c.id]))];
+  const memQueue = buildQueue(s.memCards, s.course, false, deck).slice(0, 15);
   const srsDue = s.cards.filter((c) => !c.suspended && c.mem.due <= now).length;
   const gDue = dueMistakes(s.mistakes, now, isG).slice(0, 10);
   const dDue = IS_GAMBLE_APP ? [] : dueMistakes(s.mistakes, now, isDrill).slice(0, 10);
@@ -72,7 +77,7 @@ function makePlan(now: number) {
   steps.push({ id: 'weak', title: L('Your weakest topics', 'En zayıf konuların'), detail: weak.length ? L(weak.map((w) => `${topicName(w.key, 'en')} (${WHY[w.why].en})`).join(' · '), weak.map((w) => `${topicName(w.key, 'tr')} (${WHY[w.why].tr})`).join(' · ')) : L('Nothing to choose from yet.', 'Henüz seçilecek konu yok.'), minutes: 5, empty: !weak.length });
   if (IS_GAMBLE_APP) steps.push({ id: 'game', title: game === 'bj' ? L('Game: blackjack strategy', 'Oyun: blackjack strateji') : L('Game: poker odds', 'Oyun: poker oranları'), detail: game === 'bj' ? L('10 hands against Bollman’s basic-strategy table.', 'Bollman’ın temel strateji tablosuna karşı 10 el.') : L('4 hands: outs, chance by the river, call or fold.', '4 el: out, river’a kadar şans, call ya da fold.'), minutes: 4 });
   else { const g = GAME_ROUTES.find((x) => x.r === game)!; steps.push({ id: 'game', title: Lf('Game: {0}', 'Oyun: {0}', g.name), detail: L('One round of your choice, then come back here.', 'Seçtiğin bir tur, sonra buraya dön.'), minutes: 5, route: { r: g.r } }); }
-  return { steps, memLimit: memQueue.length, gDue, dDue, weak, game };
+  return { steps, memLimit: memQueue.length, gDue, dDue, weak, game, deck, nDueCards: deck.filter((c) => s.memCards?.[c.id] && s.memCards[c.id].due <= now).length, nRetry };
 }
 
 export default function Today({ go }: ScreenProps) {
@@ -101,7 +106,7 @@ export default function Today({ go }: ScreenProps) {
   };
 
   // ── a step running inside this screen
-  if (running === 'cards') return <div className="col fade-in basics"><StepBar n={1} title={t(L('Memory cards', 'Hafıza kartları'))} onQuit={() => setRunning(null)} /><MemoryCards limit={plan.memLimit} onDone={() => finishStep('cards')} /></div>;
+  if (running === 'cards') return <div className="col fade-in basics"><StepBar n={1} title={t(L('Memory cards', 'Hafıza kartları'))} onQuit={() => setRunning(null)} /><MemoryCards limit={plan.memLimit} deck={plan.deck} titleOf={(id) => (id.startsWith('hor-') || id.startsWith('oak-') || id.startsWith('mis-') || id.startsWith('smi-') ? chapterTitle(id) : L(id, id))} onDone={() => finishStep('cards')} /></div>;
   if (running === 'retry') {
     if (phase === 0 && plan.dDue.length) return <QuestionRunner module="math" game="today:retry" mode="learn" gens={[...new Set(plan.dDue.map((m) => m.gen!))]} replay={plan.dDue.map((m) => ({ gen: m.gen!, seed: m.seed!, level: m.difficulty! }))} title={L('Mistake retry', 'Hata tekrarı')} onExit={() => (plan.gDue.length ? setPhase(1) : finishStep('retry'))} />;
     const items = plan.gDue;
@@ -129,6 +134,10 @@ export default function Today({ go }: ScreenProps) {
   const streak = streakDays(sessions, now);
   const nDone = plan.steps.filter(isDone).length;
   const allDone = !next;
+  const course = getState().course;
+  const isNewUser = sessions.length === 0 && !Object.keys(course ?? {}).length;
+  const lessonOpen = COURSES.flatMap((c) => c.lessons.map((l) => ({ course: c.id, id: l.id, title: l.title }))).find((l) => course?.[l.id]?.step && !course?.[l.id]?.done);
+  const nextLesson = lessonOpen ?? COURSES.flatMap((c) => c.lessons.map((l) => ({ course: c.id, id: l.id, title: l.title }))).find((l) => !course?.[l.id]?.done);
   const icon: Record<StepId, ReactNode> = { cards: <Layers size={18} />, retry: <RotateCcw size={18} />, weak: <Target size={18} />, game: <Gamepad2 size={18} /> };
 
   return (
@@ -140,10 +149,39 @@ export default function Today({ go }: ScreenProps) {
         { k: t(L('Accuracy', 'Doğruluk')), v: acc == null ? '—' : `${Math.round(acc * 100)}%` },
       ]} />
       <div className="progress"><div style={{ width: `${(100 * nDone) / plan.steps.length}%` }} /></div>
-      {next && (
+      <div className="td-counters">
+        <button className="btn sm" onClick={() => go('basics', 'cards')}><Layers size={14} />{t(Lf('{0} cards today', 'bugün {0} kart', plan.memLimit))}</button>
+        <button className="btn sm" onClick={() => go('mistakes', 'due')}><RotateCcw size={14} />{t(Lf('{0} mistakes to retry', '{0} hata tekrarı', plan.nRetry))}</button>
+        {nextLesson && <button className="btn sm" onClick={() => go('basics', nextLesson.course === 'prob' ? undefined : nextLesson.course)}><ChevronRight size={14} />{t(L('Next study', 'Sıradaki çalışma'))}: {t(nextLesson.title)}</button>}
+        <span className="btn sm" aria-label={t(L('Streak', 'Seri'))}><Flame size={14} />{t(Lf('{0}-day streak', '{0} günlük seri', streak))}</span>
+      </div>
+      {isNewUser && nextLesson && (
+        <button className="btn primary td-go" onClick={() => go('basics', nextLesson.course === 'prob' ? undefined : nextLesson.course)}>
+          <Play size={18} />
+          <span className="td-go-t">{t(L('Start the first lesson', 'İlk derse başla'))}</span>
+          <span className="td-go-s">{t(nextLesson.title)}</span>
+          <ChevronRight size={18} />
+        </button>
+      )}
+      {!isNewUser && lessonOpen && done.size === 0 && (
+        <button className="btn td-go" onClick={() => go('basics', lessonOpen.course === 'prob' ? undefined : lessonOpen.course)}>
+          <Play size={18} />
+          <span className="td-go-t">{t(L('Continue the lesson', 'Derse devam et'))}</span>
+          <span className="td-go-s">{t(lessonOpen.title)}</span>
+          <ChevronRight size={18} />
+        </button>
+      )}
+      {allDone && (
+        <button className="btn primary td-go" onClick={() => document.querySelector('.td-end')?.scrollIntoView({ behavior: 'smooth' })}>
+          <Check size={18} />
+          <span className="td-go-t">{t(L('See today’s summary', 'Bugünkü özeti gör'))}</span>
+          <ChevronRight size={18} />
+        </button>
+      )}
+      {next && !isNewUser && (
         <button className="btn primary td-go" onClick={() => start(next)}>
           <Play size={18} />
-          <span className="td-go-t">{done.size === 0 ? t(L('Start today’s training', 'Bugünün antrenmanını başlat')) : t(L('Continue', 'Devam et'))}</span>
+          <span className="td-go-t">{done.size === 0 ? t(L('Start training', 'Antrenmana başla')) : t(L('Continue training', 'Antrenmana devam et'))}</span>
           <span className="td-go-s">{t(next.title)} · ~{plan.steps.reduce((a, s) => a + (isDone(s) ? 0 : s.minutes), 0)} {t(L('min', 'dk'))}</span>
           <ChevronRight size={18} />
         </button>

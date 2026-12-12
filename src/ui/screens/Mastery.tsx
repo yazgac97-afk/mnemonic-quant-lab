@@ -14,10 +14,11 @@ import { Runner } from './optlab/Runner';
 import { genGQ, checkGQ, gAnswerText, TOPIC_BY_ID, type GQ, type GTopic } from '../../engines/gamble/questions';
 import { QuestionRunner } from '../components/QuestionRunner';
 import { BlackjackTrainer, PokerTrainer } from './gamble/Trainers';
-import { Clock } from 'lucide-react';
+import { Clock, Info } from 'lucide-react';
+import { AIButton } from '../components/AIButton';
 import './daily/daily.css';
 
-type Filter = 'all' | 'red' | 'amber' | 'green' | 'new' | 'stale';
+type Filter = 'all' | 'weak' | 'red' | 'amber' | 'green' | 'new' | 'stale';
 
 export function PracticeKey({ k, onExit }: { k: string; onExit: () => void }) {
   const t = useT();
@@ -35,6 +36,7 @@ export default function Mastery({ go }: ScreenProps) {
   const sessions = useAppState((s) => s.sessions);
   const [filter, setFilter] = useState<Filter>('all');
   const [open, setOpen] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
   const now = Date.now();
   const m = useMemo(() => mastery(allAnswers(sessions), now), [sessions]);
   const groups: TopicGroup[] = useMemo(() => {
@@ -50,7 +52,7 @@ export default function Mastery({ go }: ScreenProps) {
   const st = (k: string): M['status'] => m.get(k)?.status ?? 'new';
   const count = (s: M['status']) => all.filter((k) => st(k) === s).length;
   const stale = all.filter((k) => m.get(k)?.stale);
-  const show = (k: string) => filter === 'all' || (filter === 'stale' ? !!m.get(k)?.stale : st(k) === filter);
+  const show = (k: string) => filter === 'all' || (filter === 'stale' ? !!m.get(k)?.stale : filter === 'weak' ? st(k) === 'red' || st(k) === 'amber' : st(k) === filter);
   const ago = (d: number) => (d <= 0 ? t(L('today', 'bugün')) : d === 1 ? t(L('yesterday', 'dün')) : t(Lf('{0} days ago', '{0} gün önce', d)));
   // the main app lists only drills you have practised, with the count of the rest
   const visible = (g: TopicGroup) => g.keys.filter((k) => show(k) && (IS_GAMBLE_APP || isGambleKey(k) || TRAINERS[k] || m.has(k)));
@@ -67,7 +69,7 @@ export default function Mastery({ go }: ScreenProps) {
         {t(Lf('Colour = accuracy over your last {0} answers in that topic: green ≥ 85%, amber ≥ 60%, red below. Grey = fewer than {1} answers yet. The clock marks topics you have not practised for {2}+ days. Tap any topic to practise it.', 'Renk = o konudaki son {0} cevabındaki doğruluk: yeşil ≥ %85, sarı ≥ %60, kırmızı altı. Gri = henüz {1} cevaptan az. Saat işareti {2}+ gündür çalışmadığın konuları gösterir. Çalışmak için herhangi bir konuya dokun.', RECENT, MIN_ANSWERS, STALE_DAYS))}
       </div>
       <div className="tabbar sticky">
-        {([['all', L('All', 'Hepsi')], ['red', L('Red', 'Kırmızı')], ['amber', L('Amber', 'Sarı')], ['green', L('Green', 'Yeşil')], ['stale', L('Not practised lately', 'Uzun süredir yok')], ['new', L('Not enough data', 'Az veri')]] as [Filter, L][]).map(([f, n]) => (
+        {([['all', L('All', 'Hepsi')], ['weak', L('Weak topics', 'Zayıf konular')], ['red', L('Red', 'Kırmızı')], ['amber', L('Amber', 'Sarı')], ['green', L('Green', 'Yeşil')], ['stale', L('Not practised lately', 'Uzun süredir yok')], ['new', L('Not enough data', 'Az veri')]] as [Filter, L][]).map(([f, n]) => (
           <button key={f} className={filter === f ? 'on' : ''} onClick={() => setFilter(f)}>{t(n)}</button>
         ))}
       </div>
@@ -84,15 +86,34 @@ export default function Mastery({ go }: ScreenProps) {
               {ks.map((k) => {
                 const x = m.get(k);
                 return (
-                  <button key={k} className={`ms-cell ms-${st(k)}`} onClick={() => setOpen(k)}>
-                    <span className="ms-name">{topicName(k, lang)}</span>
-                    <span className="ms-meta mono">
-                      {x ? <>{x.status === 'new' ? `${x.n}/${MIN_ANSWERS}` : `${Math.round(100 * x.acc)}%`} · {ago(x.daysSince)}{x.stale && <Clock size={11} />}</> : t(L('not started', 'başlanmadı'))}
-                    </span>
-                  </button>
+                  <div key={k} className={`ms-cell-wrap ${info === k ? 'on' : ''}`}>
+                    <button className={`ms-cell ms-${st(k)}`} onClick={() => setOpen(k)}>
+                      <span className="ms-name">{topicName(k, lang)}</span>
+                      <span className="ms-meta mono">
+                        {x ? <>{x.status === 'new' ? `${x.n}/${MIN_ANSWERS}` : `${Math.round(100 * x.acc)}%`} · {ago(x.daysSince)}{x.stale && <Clock size={11} />}</> : t(L('not started', 'başlanmadı'))}
+                      </span>
+                    </button>
+                    <button className="ms-info" aria-label={t(L('Why this colour?', 'Neden bu renk?'))} aria-expanded={info === k} onClick={() => setInfo(info === k ? null : k)}><Info size={13} /></button>
+                  </div>
                 );
               })}
             </div>
+            {info && ks.includes(info) && (() => {
+              const x = m.get(info);
+              const n = x ? Math.min(x.n, RECENT) : 0;
+              const k = x ? Math.round(x.acc * n) : 0;
+              const why = !x ? t(L('No answers yet.', 'Henüz cevap yok.')) : x.status === 'new' ? t(Lf('Grey: {0} answers so far, colours start at {1}.', 'Gri: şu ana kadar {0} cevap, renkler {1} cevapta başlar.', x.n, MIN_ANSWERS)) : t(Lf('{0} correct of your last {1} answers = {2}% → {3}.', 'Son {1} cevabından {0} doğru = %{2} → {3}.', k, n, Math.round(100 * x.acc), st(info) === 'green' ? t(L('green (≥ 85%)', 'yeşil (≥ %85)')) : st(info) === 'amber' ? t(L('amber (60–84.99%)', 'sarı (%60–84.99)')) : t(L('red (< 60%)', 'kırmızı (< %60)'))));
+              return (
+                <div className="panel tight col" style={{ gap: 6 }}>
+                  <strong className="small">{topicName(info, lang)}</strong>
+                  <div className="small">{why}{x?.stale ? ' ' + t(Lf('Last practised {0} days ago.', 'En son {0} gün önce çalışıldı.', Math.round(x.daysSince ?? 0))) : ''}</div>
+                  <div className="row wrap gap-s">
+                    <button className="btn sm primary" onClick={() => setOpen(info)}>{t(L('Practise this topic', 'Bu konuyu çalış'))}</button>
+                  </div>
+                  <AIButton label={L('How should I study this topic?', 'Bu konuyu nasıl çalışayım?')} context={`Topic: ${topicName(info, 'en')}\nAnswers counted: ${x?.n ?? 0} (last ${RECENT} used). Accuracy: ${x ? Math.round(100 * x.acc) + '%' : 'n/a'}. Status: ${st(info)}. Days since last practice: ${x?.daysSince ?? 'n/a'}.`} suggestions={[t(L('Give me a short study plan for this topic', 'Bu konu için kısa bir çalışma planı ver'))]} />
+                </div>
+              );
+            })()}
             {hidden > 0 && <div className="small faint">{t(Lf('+ {0} drills not started yet', '+ henüz başlanmamış {0} alıştırma', hidden))}</div>}
           </section>
         );

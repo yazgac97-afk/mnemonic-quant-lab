@@ -11,6 +11,9 @@ import { PayoffChart } from './charts';
 import { Flame } from 'lucide-react';
 import { ResultsView } from '../../components/LabHero';
 import { MicButton, SpeakButton, useReadAloud } from '../../components/Voice';
+import { Feedback } from '../gamble/Feedback';
+import { AddCardButton } from '../gamble/AddCard';
+import type { GQ } from '../../../engines/gamble/questions';
 
 /** Minimal question shape the runner needs (OQ from the options engine, GQ from the gambling engine, …). */
 export interface RQ {
@@ -59,6 +62,7 @@ export function Runner<Q extends RQ = OQ>({ title, make, count, timed, game, onE
   const [res, setRes] = useState<Done | null>(null);
   const [show, setShow] = useState<{ sol: boolean; why: boolean; ai: boolean; chart: boolean }>({ sol: false, why: false, ai: false, chart: false });
   const [log, setLog] = useState<Done[]>([]);
+  const [hint, setHint] = useState(false);
   const [finished, setFinished] = useState(false);
   const t0 = useRef(Date.now());
   const tq = useRef(Date.now());
@@ -79,7 +83,7 @@ export function Runner<Q extends RQ = OQ>({ title, make, count, timed, game, onE
   };
   const next = () => {
     if (count && i + 1 >= count) return finish([...log]);
-    setI(i + 1); setRaw(''); setChoice(null); setRes(null); setShow({ sol: false, why: false, ai: false, chart: false });
+    setI(i + 1); setRaw(''); setChoice(null); setRes(null); setHint(false); setShow({ sol: false, why: false, ai: false, chart: false });
     tq.current = Date.now();
     requestAnimationFrame(() => topRef.current?.scrollIntoView({ block: 'start' }));
   };
@@ -140,11 +144,21 @@ export function Runner<Q extends RQ = OQ>({ title, make, count, timed, game, onE
             {!res && <button className="btn primary" onClick={() => submit()}>{t(L('Check', 'Kontrol'))}</button>}
           </div>
         )}
+        {!res && !timed && prefix === 'gamble' && q.solution.length > 1 && (
+          hint ? <div className="ex-fb-note warn small"><b>{t(L('Hint', 'İpucu'))}:</b> <Markdown text={q.solution[0]} /></div>
+            : <button className="btn sm ghost" style={{ alignSelf: 'flex-start' }} onClick={() => setHint(true)}>{t(L('Get a hint', 'İpucu al'))}</button>
+        )}
         {res && (
           <>
             <div className={`verdict ${res.ok ? 'ok' : 'no'}`}>
               {res.ok ? '✓ ' + t(L('Correct', 'Doğru')) : '✗ ' + t(L('Not quite', 'Olmadı'))} — {t(L('answer', 'cevap'))}: <span className="mono"><MathText text={answerText_(q)} /></span>{!res.ok && q.answer.kind !== 'choice' && <> · {t(L('yours', 'sizin'))}: <span className="mono">{res.given}</span></>}
             </div>
+            {prefix === 'gamble' && !res.ok && (
+              <div className="col" style={{ gap: 8, margin: '8px 0' }}>
+                <Feedback q={q as unknown as GQ} given={res.given} ok={res.ok} steps={false} />
+                <AddCardButton q={q as unknown as GQ} />
+              </div>
+            )}
             <div className="reveal">
               <button className={show.sol ? 'on' : ''} onClick={() => toggle('sol')}>{t(L('Solution', 'Çözüm'))}</button>
               <button className={show.why ? 'on' : ''} onClick={() => toggle('why')}>{t(L('Why', 'Neden'))}</button>

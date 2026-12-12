@@ -1,3 +1,4 @@
+import { IS_GAMBLE_APP } from '../../appKind';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { getState, resetAll, setState, useAppState, type DailyBlock, type Settings as S } from '../../core/store';
 import { L, Lf, useT } from '../../i18n';
@@ -205,6 +206,12 @@ export default function SettingsScreen({ sub }: ScreenProps) {
     ) },
   ];
 
+  // Gambling Math Lab: the brief's twelve sections — no mental-maths keypad or financial-convention pages there
+  if (IS_GAMBLE_APP) {
+    for (let i = cats.length - 1; i >= 0; i--) if (cats[i].id === 'math' || cats[i].id === 'finance') cats.splice(i, 1);
+    const ai = cats.find((c) => c.id === 'ai'); if (ai) ai.label = L('AI assistant', 'YZ Asistanı');
+    const r = cats.find((c) => c.id === 'routine'); if (r) r.label = L('Daily routine', 'Günlük Rutin');
+  }
   const ql = q.trim().toLocaleLowerCase(s.lang);
   const shown = useMemo(() => (ql ? cats.filter((c) => `${c.label.en} ${c.label.tr} ${c.keywords}`.toLocaleLowerCase(s.lang).includes(ql)) : cats), [ql, s]);
   const active = ql ? shown : shown.filter((c) => c.id === cat);

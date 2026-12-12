@@ -3,6 +3,7 @@
  * ring, chapter cards with read state, game tiles with per-topic accuracy, a lesson reader with reading progress
  * and prev/next, and a results view. Phone-first (Galaxy Z Fold cover ≈ 360 px, open ≈ 840 px).
  */
+import { AIButton } from './AIButton';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Check, ChevronRight, Clock3 } from 'lucide-react';
 import { MODULES, type ModuleId } from '../modules';
@@ -107,6 +108,10 @@ export function LessonReader({ group, title, md, onBack, prev, next, practice, o
         <h1 className="reader-title">{title}</h1>
         <Markdown text={md} className="md-reader" />
       </article>
+      <div className="row wrap gap-s">
+        <AIButton label={L('Explain the intuition', 'Sezgiyi açıkla')} context={`Lesson: ${title}\n\n${md.slice(0, 6000)}`} suggestions={[t(L('Explain the key idea of this lesson in plain words', 'Bu dersin ana fikrini sade dille anlat'))]} local={md} />
+        <AIButton label={L('Find a memory hook', 'Hafıza tekniği bul')} context={`Lesson: ${title}\n\n${md.slice(0, 6000)}`} suggestions={[t(L('Give me a vivid image or story to remember the main formula of this lesson', 'Bu dersin ana formülünü hatırlamak için canlı bir imge ya da hikâye ver'))]} local={md} />
+      </div>
       {practice && <button className="btn primary next-btn" onClick={() => { onRead?.(); practice(); }}>{t(L('Practise this lesson', 'Bu dersi çalış'))} →</button>}
       <div className="reader-nav">
         {prev ? <button className="lrow" onClick={prev.go}><span className="go" style={{ marginLeft: 0 }}>‹</span><span><span className="s">{t(L('Previous', 'Önceki'))}</span><span className="t" style={{ display: 'block' }}>{prev.title}</span></span></button> : <span />}

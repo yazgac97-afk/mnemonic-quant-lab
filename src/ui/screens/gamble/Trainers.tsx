@@ -3,6 +3,7 @@
  * Hold'em outs & pot odds (outs counted by trying every unseen card), and a bankroll / Kelly / risk-of-ruin
  * simulator (Monte Carlo, labelled as simulation, next to the closed-form values).
  */
+import { AIButton } from '../../components/AIButton';
 import { useMemo, useRef, useState } from 'react';
 import { L, Lf, useLang, useT } from '../../../i18n';
 import { Rng } from '../../../core/rng';
@@ -322,6 +323,7 @@ export function BankrollSim() {
             { name: t(L('Median', 'Medyan')), color: 'var(--accent)', points: res.bands.map((b) => ({ x: b.step, y: b.p50 })) },
             { name: t(L('10th percentile', '10. yüzdelik')), color: 'var(--red)', points: res.bands.map((b) => ({ x: b.step, y: b.p10 })) },
           ]} yMin={0} />
+          <AIButton label={L('Explain the chart', 'Grafiği açıkla')} context={`Bankroll simulation (2,000 seeded paths; simulation, not an analytic result). Ruined: ${pc(res.pRuin)} ± ${pc(1.96 * res.ruinSE)} (95%). Ended ahead: ${pc(res.pAhead)}. Median final bankroll ${res.medianFinal.toFixed(1)}, mean ${res.meanFinal.toFixed(1)}. Ruin = cannot cover the minimum bet of 1 unit within the horizon.`} suggestions={[t(L('Why is the mean above the median?', 'Ortalama neden medyanın üstünde?')), t(L('What does the 10th percentile line tell me?', '10. yüzdelik çizgisi bana ne söylüyor?'))]} />
           <div className="small muted">{t(L('Simulation: 2,000 random paths from the stated probabilities (grey lines are six of them). A path is ruined when it cannot cover the minimum bet of 1 unit. The ± band is the Monte Carlo error.', 'Simülasyon: verilen olasılıklardan 2.000 rastgele yol (gri çizgiler bunlardan altısı). Bir yol, en küçük bahis olan 1 birimi karşılayamadığında iflas etmiş sayılır. ± aralığı Monte Carlo hatasıdır.'))}</div>
         </div>
       )}

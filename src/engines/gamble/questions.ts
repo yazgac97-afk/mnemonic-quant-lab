@@ -684,18 +684,45 @@ export function checkGQ(q: GQ, raw: string | number): boolean {
   const a = q.answer;
   if (a.kind === 'choice') return raw === a.correct;
   let s = String(raw).trim().toLowerCase().replace(',', '.').replace('−', '-').replace('$', '');
-  const hadPct = s.endsWith('%');
+  const hadPct = s.includes('%');
   s = s.replace('%', '');
-  let v: number;
-  if (/^-?\d+(\.\d+)?\s*\/\s*\d+(\.\d+)?$/.test(s)) { const [x, y] = s.split('/').map(Number); v = x / y; }
-  else v = Number(s);
-  if (!Number.isFinite(v)) return false;
+  const v = parseGNum(s, a.unit);
+  if (v === null || !Number.isFinite(v)) return false;
   const ok = (x: number) => Math.abs(x - a.value) <= a.tol + 1e-9;
   if (ok(v)) return true;
   // probability answers: accept a percentage; percentage answers: accept a decimal fraction
   if (a.unit === 'p' && (hadPct || v > 1)) return ok(v / 100);
   if (a.asPct && !hadPct && Math.abs(v) < 1) return ok(v * 100);
   return false;
+}
+
+/** Parse a typed answer: 0.375 · 37.5 · 3/8 · "x : 1" (odds, read as x/1 — not accepted for probability answers). */
+export function parseGNum(raw: string, unit?: string): number | null {
+  const s = raw.trim().toLowerCase().replace(',', '.').replace('−', '-').replace('$', '').replace('%', '');
+  const frac = /^(-?\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/.exec(s);
+  if (frac) return +frac[2] === 0 ? null : +frac[1] / +frac[2];
+  const ratio = /^(\d+(?:\.\d+)?)\s*:\s*(\d+(?:\.\d+)?)$/.exec(s);
+  if (ratio) return unit === 'p' || +ratio[2] === 0 ? null : +ratio[1] / +ratio[2];
+  if (!s || !/^-?\d*\.?\d+(e-?\d+)?$/.test(s)) return null;
+  return Number(s);
+}
+
+/** Why a typed answer was not accepted: unreadable, division by zero, rounding, a flipped ratio, or a ×100 slip. */
+export type GDiag = 'format' | 'zero' | 'rounding' | 'ratio-swap' | 'pct-scale' | null;
+export function gDiagnose(q: GQ, raw: string): GDiag {
+  const a = q.answer;
+  if (a.kind !== 'num') return null;
+  const s = raw.trim();
+  if (/\/\s*0+(\.0*)?$/.test(s) || /:\s*0+(\.0*)?$/.test(s)) return 'zero';
+  const v = parseGNum(s, a.unit);
+  if (v === null) return 'format';
+  if (checkGQ(q, raw)) return null;
+  const near = (x: number) => Math.abs(x - a.value) <= Math.max(5 * a.tol, Math.abs(a.value) * 0.02);
+  const m = /^(\d+(?:\.\d+)?)\s*:\s*(\d+(?:\.\d+)?)$/.exec(s.replace(',', '.'));
+  if (m && +m[1] !== 0 && Math.abs(+m[2] / +m[1] - a.value) <= a.tol + 1e-9) return 'ratio-swap';
+  if (v !== 0 && a.value !== 0 && (Math.abs(v * 100 - a.value) <= a.tol || Math.abs(v / 100 - a.value) <= a.tol)) return 'pct-scale';
+  if (near(v) || (a.unit === 'p' && v > 1 && near(v / 100))) return 'rounding';
+  return null;
 }
 
 export const gAnswerText = (q: GQ): string => {

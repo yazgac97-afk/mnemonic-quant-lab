@@ -3,7 +3,7 @@
  * Lessons (paraphrased, English), generated practice and tests with worked solutions, rationale and an AI tutor,
  * and exact calculators. Every number in questions and tools is computed by the engine in engines/gamble.
  */
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useCallback } from 'react';
 import { L, useLang, useT } from '../../i18n';
 import { LabHero, ChapterCard, SectionHead, GameTile, LessonReader, useRead, readMinutes } from '../components/LabHero';
 import { Sigma, CircleDot, Dices, Crown, Spade, Club, Diamond, Shuffle, GraduationCap, ChevronRight, Grid3x3, Sun } from 'lucide-react';
@@ -18,6 +18,9 @@ import { TOPICS, TOPIC_BY_ID, GROUP_NAME, genGQ, checkGQ, gAnswerText, type GTop
 import { baccarat, bacEV, dealerDist, pHit, oddsAgainst, ways2d6, passWin, passWithOddsHA, pNatural } from '../../engines/gamble/math';
 import { Runner } from './optlab/Runner';
 import { BlackjackTrainer, PokerTrainer, BankrollSim } from './gamble/Trainers';
+import { ExamRunner, ExamReview, ExamHistory, startExam } from './gamble/Exam';
+import { RouletteCalc, CrapsCalc } from './gamble/Calcs';
+import type { ExamRecord } from '../../core/store';
 
 type Tab = 'learn' | 'practice' | 'test' | 'tools' | 'sim';
 /** Bollman's chapter overviews, each followed by its section-by-section variation lessons, then Dittmar. */
@@ -51,6 +54,12 @@ export default function Gamble({ go, sub }: ScreenProps) {
   const [lesson, setLesson] = useState<GLesson | null>(null);
   const [topics, setTopics] = useState<GTopic[]>([...ALL]);
   const [run, setRun] = useState<null | { kind: 'practice' | 'test'; topics: GTopic[]; title: string }>(null);
+  const activeExam = useAppState((s) => s.gexam?.active);
+  const [inExam, setInExam] = useState(false);
+  const [review, setReview] = useState<ExamRecord | null>(null);
+  const [testView, setTestView] = useState<'final' | 'topics' | 'history'>('final');
+  const exitExam = useCallback(() => setInExam(false), []);
+  const begin = (title: string, topics: GTopic[]) => { startExam('gamble', title, topics); setInExam(true); };
   const sessions = useAppState((s) => s.sessions.filter((x) => x.game.startsWith('gamble:')));
   const answered = sessions.reduce((a, s) => a + s.items.length, 0);
   const correct = sessions.reduce((a, s) => a + s.items.filter((i) => i.correct).length, 0);
@@ -69,6 +78,8 @@ export default function Gamble({ go, sub }: ScreenProps) {
   }, [run]);
   const name = (x: string): [string, string] => { const d = TOPIC_BY_ID[x as GTopic]; return d ? [d.en, d.tr] : [x, x]; };
 
+  if (review) return <ExamReview rec={review} onExit={() => setReview(null)} />;
+  if (inExam) return <ExamRunner onExit={exitExam} />;
   if (run) return <Runner<GQ> title={run.title} make={make} count={run.kind === 'test' ? 20 : undefined} timed={run.kind === 'test'} game={run.kind} prefix="gamble" accent={ACCENT} check={checkGQ} answerOf={gAnswerText} topicName={name} onExit={() => setRun(null)} />;
   if (lesson) {
     const j = LESSONS.findIndex((x) => x.id === lesson.id);
@@ -168,11 +179,31 @@ export default function Gamble({ go, sub }: ScreenProps) {
 
       {tab === 'test' && (
         <div className="col" style={{ gap: 10 }}>
-          <div className="small muted" style={{ padding: '0 2px' }}>{t(L('20 questions, scored and saved to your history. Solutions are reviewed at the end.', '20 soru, puanlanır ve geçmişinize kaydedilir. Çözümler sonda incelenir.'))}</div>
-          <div className="tiles">
-            <GameTile icon={<Shuffle size={18} />} color={ACCENT} name={t(L('Final exam', 'Final sınavı'))} sub={t(L('All games, 20 questions', 'Tüm oyunlar, 20 soru'))} acc={answered ? correct / answered : null} n={20} onClick={() => setRun({ kind: 'test', topics: ALL, title: t(L('Test — everything', 'Test — hepsi')) })} />
-            {GROUPS.map((g) => { const a = accBy.get(g); return <GameTile key={g} icon={GAME[g].icon} color={GAME[g].color} name={GROUP_NAME[g][lang === 'tr' ? 1 : 0]} sub={t(L('20-question test', '20 soruluk test'))} acc={a ? a.k / a.n : null} n={20} onClick={() => setRun({ kind: 'test', topics: TOPICS.filter((x) => x.group === g).map((x) => x.id), title: `${t(L('Test', 'Test'))} — ${GROUP_NAME[g][lang === 'tr' ? 1 : 0]}` })} />; })}
+          {activeExam && (
+            <button className="btn primary bx-continue" onClick={() => setInExam(true)}>
+              <span>{t(L('Continue your test', 'Teste devam et'))}</span>
+              <span className="bx-continue-sub">{activeExam.title} · {activeExam.answers.filter((a) => a !== null && a !== '').length}/{activeExam.items.length}</span>
+              <ChevronRight size={20} />
+            </button>
+          )}
+          <div className="seg" role="tablist">
+            {([['final', L('Final exam', 'Final sınavı')], ['topics', L('Topic tests', 'Konu testleri')], ['history', L('History', 'Geçmiş')]] as const).map(([k, lb]) => (
+              <button key={k} role="tab" aria-selected={testView === k} className={testView === k ? 'on' : ''} onClick={() => setTestView(k)}>{t(lb)}</button>
+            ))}
           </div>
+          <div className="small muted" style={{ padding: '0 2px' }}>{t(L('20 questions fixed at the start. Move back and forward, flag questions to check later; answers and solutions open after you submit. Your test is saved if you leave.', 'Başta sabitlenen 20 soru. İleri geri gidebilir, sonra bakmak için işaretleyebilirsin; cevaplar ve çözümler teslimden sonra açılır. Çıkarsan testin kaydedilir.'))}</div>
+          {activeExam && testView !== 'history' && <div className="small" style={{ color: 'var(--status-warning)' }}>{t(L('Starting a new test replaces the unfinished one.', 'Yeni test başlatmak bitmemiş testin yerini alır.'))}</div>}
+          {testView === 'final' && (
+            <div className="tiles">
+              <GameTile icon={<Shuffle size={18} />} color={ACCENT} name={t(L('Final exam', 'Final sınavı'))} sub={t(L('All games, 20 questions', 'Tüm oyunlar, 20 soru'))} acc={answered ? correct / answered : null} n={20} onClick={() => begin(t(L('Final exam', 'Final sınavı')), ALL)} />
+            </div>
+          )}
+          {testView === 'topics' && (
+            <div className="tiles">
+              {GROUPS.map((g) => { const a = accBy.get(g); return <GameTile key={g} icon={GAME[g].icon} color={GAME[g].color} name={GROUP_NAME[g][lang === 'tr' ? 1 : 0]} sub={t(L('20-question test', '20 soruluk test'))} acc={a ? a.k / a.n : null} n={20} onClick={() => begin(`${t(L('Test', 'Test'))} — ${GROUP_NAME[g][lang === 'tr' ? 1 : 0]}`, TOPICS.filter((x) => x.group === g).map((x) => x.id))} />; })}
+            </div>
+          )}
+          {testView === 'history' && <ExamHistory onOpen={setReview} />}
         </div>
       )}
 
@@ -226,6 +257,9 @@ function Tools() {
         </div>
       </div>
 
+      <div className="small muted">{t(L('Assumptions: outs are “clean” (each one makes the winning hand) and stay the same across both cards; the pot shown is the amount before your call; call/fold is a simplified training scenario (no future bets, no implied odds). The “rule of 4” is an approximation shown beside the exact value.', 'Varsayımlar: out’lar “temiz” (her biri kazanan eli yapar) ve iki kart boyunca aynı kalır; gösterilen pot senin call’undan önceki tutardır; call/fold basitleştirilmiş bir eğitim senaryosudur (gelecek bahis yok, implied odds yok). “4 kuralı”, kesin değerin yanında gösterilen bir yaklaşımdır.'))}</div>
+      <RouletteCalc />
+      <CrapsCalc />
       <div className="panel col" style={{ gap: 8 }}>
         <div className="row between"><strong>{t(L('Baccarat (exact enumeration)', 'Bakara (kesin sayım)'))}</strong>
           <div className="tabbar">{[1, 6, 8].map((d) => <button key={d} className={decks === d ? 'on' : ''} onClick={() => setDecks(d)}>{d} {t(L('deck', 'deste'))}</button>)}</div></div>

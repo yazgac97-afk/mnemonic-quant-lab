@@ -107,6 +107,11 @@ export function mergeStates(local: AppState, remote: AppState): { state: AppStat
     notes: byId(local.notes ?? [], remote.notes ?? [], (x, y) => (y.t > x.t ? y : x)),
     records,
     aiLog,
+    // learning progress from the course, memory cards, own cards and tests: union, the further-along side wins per item
+    course: mergeRecord(local.course, remote.course, (x, y) => (!!y.done !== !!x.done ? (y.done ? y : x) : y.step !== x.step ? (y.step > x.step ? y : x) : (y.t ?? 0) > (x.t ?? 0) ? y : x)),
+    memCards: mergeRecord(local.memCards, remote.memCards, (x, y) => (y.reps !== x.reps ? (y.reps > x.reps ? y : x) : y.due > x.due ? y : x)),
+    userCards: local.userCards || remote.userCards ? byId(local.userCards ?? [], remote.userCards ?? [], (x) => x) : undefined,
+    gexam: local.gexam || remote.gexam ? { active: local.gexam?.active ?? remote.gexam?.active, history: byId(local.gexam?.history ?? [], remote.gexam?.history ?? [], (x) => x).sort((x, y) => x.endedAt - y.endedAt).slice(-200) } : undefined,
   };
   return {
     state,
@@ -117,6 +122,13 @@ export function mergeStates(local: AppState, remote: AppState): { state: AppStat
       mistakesAdded: (state.mistakes.length - (local.mistakes ?? []).length),
     },
   };
+}
+
+function mergeRecord<V>(a: Record<string, V> | undefined, b: Record<string, V> | undefined, pick: (local: V, remote: V) => V): Record<string, V> | undefined {
+  if (!a && !b) return undefined;
+  const out: Record<string, V> = { ...(b ?? {}) };
+  for (const [k, v] of Object.entries(a ?? {})) out[k] = k in out ? pick(v, out[k]) : v;
+  return out;
 }
 
 /** Adaptive levels: keep the entry updated most recently (ties → more observations). */

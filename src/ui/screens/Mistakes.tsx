@@ -13,6 +13,7 @@ import { ModuleHeader } from '../components/visual';
 import { QuestionRunner } from '../components/QuestionRunner';
 import { fmtMs } from '../components/kit';
 import { RotateCcw, Check, Undo2, BookmarkPlus, Target, Search, CalendarClock, Sparkles } from 'lucide-react';
+import { AddCardButton } from './gamble/AddCard';
 import { genGQ, checkGQ, gAnswerText, TOPIC_BY_ID, type GQ, type GTopic } from '../../engines/gamble/questions';
 import { Runner } from './optlab/Runner';
 import { Markdown } from '../components/Markdown';
@@ -28,12 +29,12 @@ const canRebuild = (m: MistakeRecord) => !!m.gen && m.seed != null && m.difficul
 const isG = (m: MistakeRecord) => !!m.gen?.startsWith('gamble:') && m.seed != null && m.difficulty != null && !!TOPIC_BY_ID[m.gen.slice(7) as GTopic];
 const gq = (m: MistakeRecord): GQ | null => { try { return genGQ(m.gen!.slice(7) as GTopic, m.seed!, m.difficulty!); } catch { return null; } };
 
-export default function Mistakes(_: ScreenProps) {
+export default function Mistakes({ sub }: ScreenProps) {
   const t = useT();
   const lang = useLang();
   const mistakes = useAppState((s) => s.mistakes);
   const [q, setQ] = useState('');
-  const [status, setStatus] = useState<Status>('open');
+  const [status, setStatus] = useState<Status>(sub === 'due' || sub === 'resolved' || sub === 'all' ? sub : 'open');
   const [mod, setMod] = useState('all');
   const [tag, setTag] = useState('all');
   const [gen, setGen] = useState('all');
@@ -187,10 +188,10 @@ export default function Mistakes(_: ScreenProps) {
                       {canRebuild(m) && <button className="btn sm" onClick={() => setRun({ kind: 'replay', items: [{ gen: m.gen!, seed: m.seed!, level: m.difficulty! }] })}><RotateCcw size={14} /> {t(L('Retry', 'Tekrar'))}</button>}
                       {isG(m) && <button className="btn sm" onClick={() => setRun({ kind: 'gamble', items: [{ topic: m.gen!.slice(7) as GTopic, seed: m.seed!, level: m.difficulty! }] })}><RotateCcw size={14} /> {t(L('Retry', 'Tekrar'))}</button>}
                       <button className="btn sm ghost" aria-expanded={why === m.id} onClick={() => setWhy(why === m.id ? null : m.id)}><Sparkles size={14} /> {t(L('Why wrong?', 'Neden yanlış?'))}</button>
-                      <button className="btn sm ghost" onClick={() => {
+                      {g ? <AddCardButton q={g} /> : <button className="btn sm ghost" onClick={() => {
                         const ok = addCard('custom:mistakes', { en: prompt, tr: prompt }, { en: answer, tr: answer }, canRebuild(m) ? `q:${m.gen}:${m.seed}:${m.difficulty}` : `mistake:${m.id}`);
                         setFlash(ok ? t(L('Card added to the “Mistakes” deck.', 'Kart “Hatalar” destesine eklendi.')) : t(L('That question is already a card.', 'Bu soru zaten bir kart.')));
-                      }}><BookmarkPlus size={14} /> {t(L('Card', 'Kart'))}</button>
+                      }}><BookmarkPlus size={14} /> {t(L('Card', 'Kart'))}</button>}
                       {m.resolved
                         ? <button className="btn sm ghost" onClick={() => update(m.id, (x) => { x.resolved = false; })}><Undo2 size={14} /> {t(L('Reopen', 'Yeniden aç'))}</button>
                         : <button className="btn sm ghost" onClick={() => update(m.id, (x) => { x.resolved = true; })}><Check size={14} /> {t(L('Resolve', 'Çözüldü'))}</button>}

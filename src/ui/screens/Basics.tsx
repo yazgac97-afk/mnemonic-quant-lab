@@ -3,12 +3,13 @@
  * one question after each idea; a hint after the first wrong answer, the answer after the second.
  * Progress lives in AppState.course so it is exported, synced and survives updates.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Brain, Check, ChevronRight, Lightbulb, RotateCcw } from 'lucide-react';
 import { L, Lf } from '../../i18n/core';
 import { useLang, useT } from '../../i18n';
 import { setState, useAppState } from '../../core/store';
 import { Markdown } from '../components/Markdown';
+import { AIButton } from '../components/AIButton';
 import { MathText } from '../mathText';
 import { checkNum, type CLesson, type Step, type Widget } from '../../data/course/probability';
 import { BOX_DAYS, CARDS, HOOKS, METHODS, type MemCard } from '../../data/course/memory';
@@ -21,6 +22,7 @@ function withHooks(l: CLesson): Step[] {
   return [...l.steps.slice(0, -1), mem, l.steps[l.steps.length - 1]];
 }
 import { COURSES, courseById } from '../../data/course';
+import { TOPIC_BY_ID, type GTopic } from '../../engines/gamble/questions';
 import type { ScreenProps } from '../routes';
 import './basics.css';
 
@@ -37,15 +39,16 @@ export default function Basics({ go, sub }: ScreenProps) {
   const course = useAppState((s) => s.course);
   const def = courseById(sub);
   const memDue = useAppState((s) => s.memCards);
+  const userCards = useAppState((s) => s.userCards);
   const COURSE = def.lessons;
   const [open, setOpen] = useState<number | null>(null);
   const done = COURSE.filter((l) => course?.[l.id]?.done).length;
   const next = nextLesson(course, COURSE);
 
-  if (sub === 'cards') return (
+  if (sub === 'cards' || sub?.startsWith('cards/')) return (
     <div className="col fade-in basics">
-      <CourseTabs go={go} active="cards" dueCount={dueCount(memDue)} />
-      <MemoryCards />
+      <CourseTabs go={go} active="cards" dueCount={dueCount(memDue, [...CARDS, ...userDeck(userCards)])} />
+      <CardsHub go={go} view={sub.split('/')[1] ?? 'today'} />
     </div>
   );
 
@@ -243,6 +246,12 @@ function StepViewInner({ step, onDone, onBack }: { step: Step; onDone: (firstTry
         )}
       </div>
 
+      {(step.k === 'say' || step.k === 'mem' || step.k === 'claims') && (
+        <div className="row wrap gap-s">
+          <AIButton label={L('Explain the intuition', 'Sezgiyi açıkla')} context={`Lesson step:\n${t(step.md)}${step.k === 'claims' ? '\n' + step.claims.map((c) => '- ' + t(c.md)).join('\n') : ''}`} suggestions={[t(L('Explain this in plain words with an everyday example', 'Bunu günlük bir örnekle sade dille anlat'))]} />
+          <AIButton label={L('Find a memory hook', 'Hafıza tekniği bul')} context={`Lesson step:\n${t(step.md)}${step.k === 'claims' ? '\n' + step.claims.map((c) => '- ' + t(c.md)).join('\n') : ''}`} suggestions={[t(L('Give me one vivid image, story or rhyme to remember this', 'Bunu hatırlamak için tek bir canlı imge, hikâye ya da kafiye ver'))]} />
+        </div>
+      )}
       {isQ && tries > 0 && solved === null && (
         <div className="panel bx-fb hint"><Lightbulb size={16} /><div><strong>{t(L('Not quite — a hint:', 'Tam değil, bir ipucu:'))}</strong> <Markdown text={t(step.hint)} /></div></div>
       )}
@@ -439,8 +448,13 @@ export function MemoryCards({ onDone, limit, deck = CARDS, titleOf = lessonTitle
     const days = grade === 0 ? 0 : Math.max(1, grade === 1 ? Math.ceil(BOX_DAYS[box] / 2) : BOX_DAYS[box]);
     return { box, days, due: grade === 0 ? now + 60000 : now + days * DAY };
   };
+  const rated = useRef<string | null>(null);
   const rate = (grade: 0 | 1 | 2 | 3) => {
     if (!card) return;
+    // one grade per showing: a double tap must not write two reviews
+    const key = `${card.id}:${doneN}`;
+    if (rated.current === key) return;
+    rated.current = key;
     const now = Date.now();
     const cur = mem?.[card.id];
     const { box, due } = plan(grade, now);
@@ -470,6 +484,7 @@ export function MemoryCards({ onDone, limit, deck = CARDS, titleOf = lessonTitle
             {flipped ? (
               <>
                 <div className="bx-flash-a"><Markdown text={t(card.back)} /></div>
+                <AIButton label={L('Make it easier to remember', 'Hatırlamayı kolaylaştır')} context={`Flash card.\nFront: ${t(card.front)}\nBack: ${t(card.back)}${hook ? `\nCurrent memory hook: ${t(hook.md)}` : ''}`} suggestions={[t(L('Give me a better memory hook for this card', 'Bu kart için daha iyi bir hafıza kancası ver'))]} />
                 {hook && (
                   <div className="bx-hook">
                     <div className="bx-hook-m"><Brain size={14} /> {t(METHODS[hook.m].name)}</div>
@@ -499,6 +514,98 @@ export function MemoryCards({ onDone, limit, deck = CARDS, titleOf = lessonTitle
             {onDone && <button className="btn primary" onClick={onDone}>{t(L('Next step', 'Sonraki adım'))} →</button>}
             <button className="btn" onClick={() => { setCram(true); setQueue(buildQueue(mem, course, true, deck)); setDoneN(0); }}><RotateCcw size={15} />{t(L('Review all cards anyway', 'Yine de tüm kartları çalış'))}</button>
           </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+
+// ------------------------------------------------------------------ card hub: Today · Decks · My cards · History
+type UC = NonNullable<ReturnType<typeof getUserCards>>[number];
+function getUserCards(s: { userCards?: { id: string; front: string; back: string; lesson: string; createdAt: number; mistakeId?: string; source?: 'user' | 'ai' }[] }) { return s.userCards; }
+/** user cards as a deck (same schedule store as the built-in cards) */
+export const userDeck = (u: UC[] | undefined): MemCard[] => (u ?? []).map((c) => ({ id: c.id, lesson: c.lesson, front: L(c.front, c.front), back: L(c.back, c.back) }));
+const userTitle = (lesson: string): L => {
+  if (lesson.startsWith('gamble:')) { const d = TOPIC_BY_ID[lesson.slice(7) as GTopic]; return d ? L(d.en, d.tr) : L(lesson, lesson); }
+  return lessonTitle(lesson);
+};
+const titleAny = (lesson: string): L => (lesson.startsWith('gamble:') ? userTitle(lesson) : lessonTitle(lesson).en ? lessonTitle(lesson) : L(lesson, lesson));
+
+function CardsHub({ go, view }: { go: ScreenProps['go']; view: string }) {
+  const t = useT();
+  const lang = useLang();
+  const mem = useAppState((s) => s.memCards);
+  const users = useAppState((s) => s.userCards);
+  const [deck, setDeck] = useState<null | 'course' | 'mine'>(null);
+  const [edit, setEdit] = useState<null | { id: string; front: string; back: string }>(null);
+  const mine = userDeck(users);
+  const all = [...CARDS, ...mine];
+  const tabs: [string, L][] = [['today', L('Today', 'Bugün')], ['decks', L('Decks', 'Desteler')], ['mine', L('My cards', 'Kartlarım')], ['history', L('History', 'Geçmiş')]];
+  const when = (d?: number) => (d ? new Date(d).toLocaleDateString(lang === 'tr' ? 'tr-TR' : 'en-GB', { day: 'numeric', month: 'short' }) : '—');
+  return (
+    <>
+      <div className="seg" role="tablist">
+        {tabs.map(([k, lb]) => <button key={k} role="tab" aria-selected={view === k} className={view === k ? 'on' : ''} onClick={() => { setDeck(null); go('basics', k === 'today' ? 'cards' : `cards/${k}`); }}>{t(lb)}</button>)}
+      </div>
+      {view === 'today' && <MemoryCards key="all" deck={all} titleOf={titleAny} />}
+      {view === 'decks' && (deck ? (
+        <>
+          <button className="btn sm ghost" style={{ alignSelf: 'flex-start' }} onClick={() => setDeck(null)}><ArrowLeft size={15} />{t(L('All decks', 'Tüm desteler'))}</button>
+          <MemoryCards key={deck} deck={deck === 'course' ? CARDS : mine} titleOf={titleAny} title={deck === 'course' ? L('Course deck', 'Kurs destesi') : L('My cards', 'Kartlarım')} />
+        </>
+      ) : (
+        <div className="bx-list">
+          {([['course', L('Course deck', 'Kurs destesi'), CARDS], ['mine', L('My cards', 'Kartlarım'), mine]] as const).map(([k, lb, d]) => (
+            <button key={k} className="bx-row" disabled={!d.length} onClick={() => setDeck(k)}>
+              <span className="bx-n"><Brain size={14} /></span>
+              <span className="bx-body"><span className="bx-t">{t(lb)}</span><span className="bx-g">{d.length} {t(L('cards', 'kart'))}</span></span>
+              <span className="bx-meta mono">{dueCount(mem, d as MemCard[])} {t(L('due', 'vadeli'))}</span>
+            </button>
+          ))}
+        </div>
+      ))}
+      {view === 'mine' && (
+        !users?.length ? <div className="empty small muted">{t(L('No cards of your own yet. Use “Add to cards” under a wrong answer.', 'Henüz kendi kartın yok. Yanlış bir cevabın altındaki “Karta ekle”yi kullan.'))}</div> : (
+          <div className="col" style={{ gap: 8 }}>
+            {users.map((c) => (
+              <div key={c.id} className="panel tight col" style={{ gap: 6 }}>
+                <div className="small muted">{t(userTitle(c.lesson))} · {when(c.createdAt)} · {t(L('next', 'sıradaki'))}: {when(mem?.[c.id]?.due)}</div>
+                {edit?.id === c.id ? (
+                  <>
+                    <textarea className="input" rows={2} value={edit.front} onChange={(e) => setEdit({ ...edit, front: e.target.value })} aria-label={t(L('Front', 'Ön yüz'))} />
+                    <textarea className="input" rows={3} value={edit.back} onChange={(e) => setEdit({ ...edit, back: e.target.value })} aria-label={t(L('Back', 'Arka yüz'))} />
+                    <div className="row gap-s">
+                      <button className="btn sm" onClick={() => setEdit(null)}>{t(L('Cancel', 'Vazgeç'))}</button>
+                      <button className="btn sm primary" disabled={!edit.front.trim() || !edit.back.trim()} onClick={() => { setState((s) => { const x = s.userCards?.find((u) => u.id === edit.id); if (x) { x.front = edit.front.trim(); x.back = edit.back.trim(); } }, { durable: true }); setEdit(null); }}>{t(L('Save', 'Kaydet'))}</button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="md-q"><Markdown text={c.front} /></div>
+                    <div className="small"><Markdown text={c.back} /></div>
+                    <div className="row gap-s wrap">
+                      <button className="btn sm" onClick={() => setEdit({ id: c.id, front: c.front, back: c.back })}>{t(L('Edit', 'Düzenle'))}</button>
+                      {c.mistakeId && <button className="btn sm ghost" onClick={() => go('mistakes')}>{t(L('Open the mistake', 'Hatayı aç'))}</button>}
+                      <button className="btn sm ghost" onClick={() => { if (confirm(t(L('Delete this card and its schedule?', 'Bu kart ve tekrar takvimi silinsin mi?')))) setState((s) => { s.userCards = (s.userCards ?? []).filter((u) => u.id !== c.id); if (s.memCards) delete s.memCards[c.id]; }, { durable: true }); }}>{t(L('Delete', 'Sil'))}</button>
+                    </div>
+                  </>
+                )}
+              </div>
+            ))}
+          </div>
+        ))}
+      {view === 'history' && (
+        <div className="bk-table-wrap">
+          <table className="t" style={{ width: '100%' }}>
+            <thead><tr><th>{t(L('Card', 'Kart'))}</th><th style={{ textAlign: 'right' }}>{t(L('Reviews', 'Tekrar'))}</th><th style={{ textAlign: 'right' }}>{t(L('Step', 'Basamak'))}</th><th>{t(L('First seen', 'İlk görülme'))}</th><th>{t(L('Next due', 'Sıradaki vade'))}</th></tr></thead>
+            <tbody>
+              {all.filter((c) => mem?.[c.id]).sort((a, b) => (mem![a.id].due) - (mem![b.id].due)).map((c) => (
+                <tr key={c.id}><td><MathText text={t(c.front)} /></td><td style={{ textAlign: 'right' }}>{mem![c.id].reps}</td><td style={{ textAlign: 'right' }}>{mem![c.id].box}</td><td>{when(mem![c.id].first)}</td><td>{when(mem![c.id].due)}</td></tr>
+              ))}
+            </tbody>
+          </table>
+          {!all.some((c) => mem?.[c.id]) && <div className="empty small muted">{t(L('No reviews yet.', 'Henüz tekrar yok.'))}</div>}
         </div>
       )}
     </>
