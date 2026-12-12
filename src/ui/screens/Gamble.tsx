@@ -14,6 +14,7 @@ import type { ScreenProps } from '../routes';
 import { BOLLMAN, type GLesson } from '../../data/books/gambling/bollman';
 import { DITTMAR, DITTMAR_TABLES } from '../../data/books/gambling/dittmar';
 import { BOLLMAN_VAR } from '../../data/books/gambling/bollmanVar';
+import { localLesson } from '../../data/books/gambling/tr';
 import { TOPICS, TOPIC_BY_ID, GROUP_NAME, genGQ, checkGQ, gAnswerText, type GTopic, type GGroup, type GQ } from '../../engines/gamble/questions';
 import { baccarat, bacEV, dealerDist, pHit, oddsAgainst, ways2d6, passWin, passWithOddsHA, pNatural } from '../../engines/gamble/math';
 import { Runner } from './optlab/Runner';
@@ -84,11 +85,12 @@ export default function Gamble({ go, sub }: ScreenProps) {
   if (lesson) {
     const j = LESSONS.findIndex((x) => x.id === lesson.id);
     const pv = LESSONS[j - 1], nx = LESSONS[j + 1];
+    const lo = localLesson(lesson, lang);
     return (
       <div style={{ ['--lab-accent' as string]: GAME[LESSON_GAME(lesson)].color }}>
-        <LessonReader group={lesson.group} title={lesson.title} md={lesson.md} onBack={() => setLesson(null)} onRead={() => markRead(lesson.id)}
-          prev={pv ? { title: pv.title, go: () => setLesson(pv) } : undefined} next={nx ? { title: nx.title, go: () => setLesson(nx) } : undefined}
-          practice={lesson.practice?.length ? () => setRun({ kind: 'practice', topics: lesson.practice as GTopic[], title: lesson.title }) : undefined} />
+        <LessonReader group={lo.group} title={lo.title} md={lo.md} onBack={() => setLesson(null)} onRead={() => markRead(lesson.id)}
+          prev={pv ? { title: localLesson(pv, lang).title, go: () => setLesson(pv) } : undefined} next={nx ? { title: localLesson(nx, lang).title, go: () => setLesson(nx) } : undefined}
+          practice={lesson.practice?.length ? () => setRun({ kind: 'practice', topics: lesson.practice as GTopic[], title: lo.title }) : undefined} />
       </div>
     );
   }
@@ -104,7 +106,7 @@ export default function Gamble({ go, sub }: ScreenProps) {
         { k: t(L('Read', 'Okunan')), v: `${LESSONS.filter((l) => read.has(l.id)).length}/${LESSONS.length}` },
         { k: t(L('Answered', 'Cevap')), v: answered },
         { k: t(L('Question types', 'Soru türü')), v: TOPICS.length },
-      ]} about={t(L('Built from Bollman, Mathematics of the Big Four Casino Table Games (2021) and Dittmar, Practical Poker Math (2008). Lessons are paraphrased in English (the books’ language). Every answer, solution step and calculator value is computed by exact engines (dice and card enumeration, an 8-deck baccarat enumeration, a recursive dealer model); Dittmar’s table drill uses the book’s printed odds.', 'Bollman, Mathematics of the Big Four Casino Table Games (2021) ve Dittmar, Practical Poker Math (2008) kitaplarından. Dersler İngilizce (kitapların dili) özetlenmiştir. Her cevap, çözüm adımı ve hesaplayıcı değeri kesin motorlarla hesaplanır; Dittmar tablo alıştırması kitabın basılı oranlarını kullanır.'))} />
+      ]} about={t(L('Built from Bollman, Mathematics of the Big Four Casino Table Games (2021) and Dittmar, Practical Poker Math (2008). Lessons are paraphrased in English (the books’ language), with an app-made Turkish version. Every answer, solution step and calculator value is computed by exact engines (dice and card enumeration, an 8-deck baccarat enumeration, a recursive dealer model); Dittmar’s table drill uses the book’s printed odds.', 'Bollman, Mathematics of the Big Four Casino Table Games (2021) ve Dittmar, Practical Poker Math (2008) kitaplarından. Dersler kitapların İngilizce metninden özetlenmiş, uygulama tarafından Türkçeye aktarılmıştır (yayımlanmış bir çeviri değildir); sayılar ve formüller İngilizce derslerle aynıdır. Her cevap, çözüm adımı ve hesaplayıcı değeri kesin motorlarla hesaplanır; Dittmar tablo alıştırması kitabın basılı oranlarını kullanır.'))} />
       <div className="tabbar sticky">{tabs.map((x) => <button key={x.v} className={tab === x.v ? 'on' : ''} onClick={() => setTab(x.v)}>{x.label}</button>)}</div>
 
       {(tab === 'learn' || tab === 'practice') && (
@@ -134,10 +136,11 @@ export default function Gamble({ go, sub }: ScreenProps) {
           <div key={g} className="col" style={{ gap: 7, ['--lab-accent' as string]: GAME[g].color }}>
             <SectionHead icon={GAME[g].icon} color={GAME[g].color} title={GROUP_NAME[g][lang === 'tr' ? 1 : 0]} right={<span className="small muted">{ls.filter((l) => read.has(l.id)).length}/{ls.length}</span>} />
             <div className="chaps">
-              {ls.map((l) => {
+              {ls.map((l0) => {
+                const l = localLesson(l0, lang);
                 const m = /^([\d.–]+|\d+ ·)/.exec(l.title);
                 const num = m ? m[1].replace(' ·', '') : '•';
-                return <ChapterCard key={l.id} n={num.length > 4 ? num.split('–')[0] : num} title={l.title.replace(/^([\d.–]+\s|\d+ · )/, '')} meta={`${l.group.split(' — ')[0]} · ${readMinutes(l.md)} min${l.practice?.length ? ` · ${l.practice.length} ${t(L('drills', 'alıştırma'))}` : ''}`} done={read.has(l.id)} onClick={() => setLesson(l)} />;
+                return <ChapterCard key={l.id} n={num.length > 4 ? num.split('–')[0] : num} title={l.title.replace(/^([\d.–]+\s|\d+ · )/, '')} meta={`${l.group.split(' — ')[0]} · ${readMinutes(l.md)} ${t(L('min', 'dk'))}${l.practice?.length ? ` · ${l.practice.length} ${t(L('drills', 'alıştırma'))}` : ''}`} done={read.has(l.id)} onClick={() => setLesson(l0)} />;
               })}
             </div>
           </div>
