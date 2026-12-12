@@ -20,6 +20,8 @@ import { CommandPalette } from './components/CommandPalette';
 export type { Route, ScreenProps } from './routes';
 
 export const THEMES: { id: ThemeId; label: L }[] = [
+  { id: 'desk', label: L('Spread Desk', 'Spread Desk') },
+  { id: 'desk-light', label: L('Spread Desk — light', 'Spread Desk — açık') },
   { id: 'tt', label: L('Trading Workstation', 'Trading İstasyonu') },
   { id: 'tt-light', label: L('Trading Workstation — white', 'Trading İstasyonu — beyaz') },
   { id: 'obsidian', label: L('TradingView', 'TradingView') },
@@ -74,9 +76,10 @@ export default function App() {
   }, []);
   useEffect(() => {
     const root = document.documentElement;
-    const theme = settings.theme === 'system' ? (prefersDark ? 'tt' : 'tt-light') : settings.theme;
+    const theme = settings.theme === 'system' ? (prefersDark ? 'desk' : 'desk-light') : settings.theme;
     root.dataset.theme = theme;
-    root.dataset.look = theme === 'tt' || theme === 'tt-light' ? 'tt' : 'classic';
+    if (theme === 'desk' || theme === 'desk-light') root.dataset.desk = '1'; else delete root.dataset.desk;
+    root.dataset.look = theme === 'desk' || theme === 'desk-light' || theme === 'tt' || theme === 'tt-light' ? 'tt' : 'classic';
     root.dataset.bidask = settings.bidAskPalette ?? 'green-red';
     root.dataset.motion = settings.reduceMotion ? 'reduce' : 'full';
     root.dataset.uiFont = settings.uiFont;

@@ -64,6 +64,7 @@ export const SCREENS: Record<Route, Lazy> = {
   basics: lazy(() => import('./screens/Basics')),
   today: lazy(() => import('./screens/Today')),
   mastery: lazy(() => import('./screens/Mastery')),
+  books: lazy(() => import('./screens/Books')),
 };
 
 /** A navigation entry: a route, optionally with a sub-route (e.g. academy/major). */
@@ -95,6 +96,8 @@ const FULL_NAV: NavEntry[] = [
   e('basics', 'today', 'cards', L('Memory cards', 'Hafıza kartları'), 'memory cards flashcards spaced repetition mnemonics hafıza kartları tekrar'),
   e('srs', 'today', 'review', L('Due Reviews', 'Vadesi Gelen Tekrarlar'), 'flashcards fsrs due'),
   e('academy', 'memory', undefined, undefined, 'lessons loci major pao'),
+  e('books', 'memory', undefined, undefined, 'books academy reading unlimited memory horsley memory palace smile mind for numbers oakley make it stick brown roediger mcdaniel kitap akademi'),
+  e('books', 'memory', 'compare', L('Books compared', 'Kitaplar karşılaştırma'), 'compare books agree differ conflict karşılaştır kitap'),
   e('memory', 'memory', undefined, undefined, 'games digit span names faces cards order book'),
   e('academy', 'memory', 'loci', L('Memory Palace', 'Hafıza Sarayı'), 'loci palace route'),
   e('academy', 'memory', 'major', L('Major System', 'Major Sistemi'), 'phonetic dictionary decoder'),

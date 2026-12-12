@@ -87,7 +87,7 @@ export default function Basics({ go, sub }: ScreenProps) {
   );
 }
 
-function Player({ lessons: COURSE, index, onExit, onNext }: { lessons: CLesson[]; index: number; onExit: () => void; onNext: () => void }) {
+export function Player({ lessons: COURSE, index, onExit, onNext }: { lessons: CLesson[]; index: number; onExit: () => void; onNext: () => void }) {
   const t = useT();
   const lesson = COURSE[index];
   const saved = useAppState((s) => s.course?.[lesson.id]);
@@ -129,7 +129,7 @@ function Player({ lessons: COURSE, index, onExit, onNext }: { lessons: CLesson[]
       ) : (
         <StepView key={`${lesson.id}-${i}`} step={step}
           onDone={(firstTry) => {
-            if (step.k === 'ask' || step.k === 'num') { const s = { right: score.right + (firstTry ? 1 : 0), asked: score.asked + 1 }; setScore(s); advance(s); } else advance();
+            if (step.k === 'ask' || step.k === 'num' || step.k === 'recall') { const s = { right: score.right + (firstTry ? 1 : 0), asked: score.asked + 1 }; setScore(s); advance(s); } else advance();
           }}
           onBack={i > 0 ? () => setI(i - 1) : undefined} />
       )}
@@ -137,7 +137,58 @@ function Player({ lessons: COURSE, index, onExit, onNext }: { lessons: CLesson[]
   );
 }
 
+const CLAIM_LABEL = { a: L('Author', 'Yazar'), r: L('Research', 'Araştırma'), n: L('Note', 'Not') } as const;
+const CLAIM_HELP = {
+  a: L('The author’s claim, method or experience', 'Yazarın iddiası, yöntemi ya da deneyimi'),
+  r: L('Presented by the book as research, with a citation', 'Kitabın kaynak göstererek araştırma olarak sunduğu'),
+  n: L('Our note: a caveat, correction or another book’s view', 'Bizim notumuz: uyarı, düzeltme ya da başka bir kitabın görüşü'),
+} as const;
+export function ClaimChip({ k }: { k: 'a' | 'r' | 'n' }) {
+  const t = useT();
+  return <span className={`bx-claim-k k-${k}`} title={t(CLAIM_HELP[k])}>{t(CLAIM_LABEL[k])}</span>;
+}
+
+/** Free recall: write first, then compare against the key points and mark what you had. */
+function RecallStep({ step, onDone, onBack }: { step: Extract<Step, { k: 'recall' }>; onDone: (firstTry: boolean) => void; onBack?: () => void }) {
+  const t = useT();
+  const [text, setText] = useState('');
+  const [shown, setShown] = useState(false);
+  const [had, setHad] = useState<boolean[]>(() => step.keys.map(() => false));
+  const n = had.filter(Boolean).length;
+  return (
+    <>
+      <div className="panel bx-card">
+        <Markdown text={t(step.md)} />
+        <textarea className="input bx-recall" rows={5} value={text} disabled={shown} onChange={(e) => setText(e.target.value)} placeholder={t(L('Key ideas, examples, numbers…', 'Ana fikirler, örnekler, sayılar…'))} aria-label={t(L('Your free recall', 'Serbest hatırlaman'))} />
+        {shown && (
+          <div className="bx-recall-keys">
+            <div className="small muted">{t(L('Tick each point you had (in any words):', 'Hatırladığın her noktayı işaretle (kendi kelimelerinle de olur):'))}</div>
+            {step.keys.map((k, j) => (
+              <label key={j} className="bx-recall-key">
+                <input type="checkbox" checked={had[j]} onChange={() => setHad((h) => h.map((x, i) => (i === j ? !x : x)))} />
+                <span>{t(k)}</span>
+              </label>
+            ))}
+            <div className="small mono">{n} / {step.keys.length}</div>
+          </div>
+        )}
+      </div>
+      <div className="bx-nav">
+        {onBack ? <button className="btn ghost" onClick={onBack}><ArrowLeft size={16} />{t(L('Back', 'Geri'))}</button> : <span />}
+        {!shown
+          ? <button className="btn primary bx-next" onClick={() => setShown(true)}>{t(L('Compare', 'Karşılaştır'))}<ChevronRight size={16} /></button>
+          : <button className="btn primary bx-next" onClick={() => onDone(n * 2 >= step.keys.length)}>{t(L('Continue', 'Devam'))}<ChevronRight size={16} /></button>}
+      </div>
+    </>
+  );
+}
+
 function StepView({ step, onDone, onBack }: { step: Step; onDone: (firstTry: boolean) => void; onBack?: () => void }) {
+  if (step.k === 'recall') return <RecallStep step={step} onDone={onDone} onBack={onBack} />;
+  return <StepViewInner step={step} onDone={onDone} onBack={onBack} />;
+}
+
+function StepViewInner({ step, onDone, onBack }: { step: Step; onDone: (firstTry: boolean) => void; onBack?: () => void }) {
   const t = useT();
   const [tries, setTries] = useState(0);
   const [solved, setSolved] = useState<null | boolean>(null); // true = right, false = revealed
@@ -156,6 +207,11 @@ function StepView({ step, onDone, onBack }: { step: Step; onDone: (firstTry: boo
       <div className="panel bx-card">
         <Markdown text={t(step.md)} />
         {step.k === 'try' && <WidgetView w={step.w} />}
+        {step.k === 'claims' && (
+          <ul className="bx-claims">
+            {step.claims.map((c, j) => <li key={j}><ClaimChip k={c.k} /><div><Markdown text={t(c.md)} /></div></li>)}
+          </ul>
+        )}
         {step.k === 'mem' && (
           <div className="bx-mem">
             {step.hooks.map((h, j) => (
@@ -332,7 +388,7 @@ function Lln() {
 // ------------------------------------------------------------------ course tabs + memory cards (spaced repetition)
 type MemState = Record<string, { box: number; due: number; reps: number; first?: number }>;
 const DAY = 86400000;
-export const dueCount = (m: MemState | undefined) => { const now = Date.now(); return CARDS.filter((c) => m?.[c.id] && m[c.id].due <= now).length; };
+export const dueCount = (m: MemState | undefined, deck: MemCard[] = CARDS) => { const now = Date.now(); return deck.filter((c) => m?.[c.id] && m[c.id].due <= now).length; };
 
 function CourseTabs({ go, active, dueCount: n }: { go: ScreenProps['go']; active: string; dueCount: number }) {
   const t = useT();
@@ -350,24 +406,26 @@ function CourseTabs({ go, active, dueCount: n }: { go: ScreenProps['go']; active
 
 const lessonTitle = (id: string) => { for (const c of COURSES) { const l = c.lessons.find((x) => x.id === id); if (l) return l.title; } return L('', ''); };
 
-export function buildQueue(m: MemState | undefined, course: Record<string, Prog> | undefined, cram: boolean): MemCard[] {
+export function buildQueue(m: MemState | undefined, course: Record<string, Prog> | undefined, cram: boolean, deck: MemCard[] = CARDS): MemCard[] {
+  const CARDS = deck;
   if (cram) return [...CARDS];
   const now = Date.now();
   const startOfDay = new Date(); startOfDay.setHours(0, 0, 0, 0);
   const due = CARDS.filter((c) => m?.[c.id] && m[c.id].due <= now).sort((a, b) => m![a.id].due - m![b.id].due);
-  const newToday = Object.values(m ?? {}).filter((x) => (x.first ?? 0) >= startOfDay.getTime()).length;
+  const newToday = CARDS.filter((c) => (m?.[c.id]?.first ?? 0) >= startOfDay.getTime()).length;
   // new cards: lessons you have finished first, then the rest in course order; 10 new a day
   const fresh = CARDS.filter((c) => !m?.[c.id]).sort((a, b) => Number(!course?.[a.lesson]?.done) - Number(!course?.[b.lesson]?.done));
   return [...due, ...fresh.slice(0, Math.max(0, 10 - newToday))];
 }
 
-export function MemoryCards({ onDone, limit }: { onDone?: () => void; limit?: number } = {}) {
+export function MemoryCards({ onDone, limit, deck = CARDS, titleOf = lessonTitle, title }: { onDone?: () => void; limit?: number; deck?: MemCard[]; titleOf?: (lessonId: string) => L; title?: L } = {}) {
+  const CARDS = deck;
   const t = useT();
   const lang = useLang();
   const mem = useAppState((s) => s.memCards);
   const course = useAppState((s) => s.course);
   const [cram, setCram] = useState(false);
-  const [queue, setQueue] = useState<MemCard[]>(() => { const q = buildQueue(mem, course, false); return limit ? q.slice(0, limit) : q; });
+  const [queue, setQueue] = useState<MemCard[]>(() => { const q = buildQueue(mem, course, false, deck); return limit ? q.slice(0, limit) : q; });
   const [flipped, setFlipped] = useState(false);
   const [doneN, setDoneN] = useState(0);
   const card = queue[0];
@@ -386,13 +444,13 @@ export function MemoryCards({ onDone, limit }: { onDone?: () => void; limit?: nu
     setQueue((q) => (grade === 0 ? [...q.slice(1), q[0]] : q.slice(1)));
   };
 
-  const nextDue = Object.values(mem ?? {}).map((x) => x.due).filter((d) => d > Date.now()).sort((a, b) => a - b)[0];
+  const nextDue = CARDS.map((c) => mem?.[c.id]?.due ?? 0).filter((d) => d > Date.now()).sort((a, b) => a - b)[0];
   const hook = card ? HOOKS[card.lesson]?.[0] : undefined;
 
   return (
     <>
       <header className="bx-head">
-        <h1>{t(L('Memory cards', 'Hafıza kartları'))}</h1>
+        <h1>{t(title ?? L('Memory cards', 'Hafıza kartları'))}</h1>
         <p className="muted">{t(L('Active recall with spaced repetition: try to answer from memory, then grade yourself. Cards you know come back after longer and longer gaps (1, 3, 7, 16, 35 days); the ones you miss come back today.', 'Aralıklı tekrarla aktif hatırlama: önce cevabı hafızandan bulmaya çalış, sonra kendine not ver. Bildiğin kartlar giderek uzayan aralıklarla geri gelir (1, 3, 7, 16, 35 gün); bilemediklerin bugün tekrar gelir.'))}</p>
         <div className="small muted mono">{t(Lf('{0} cards · seen {1} · well learned {2}', '{0} kart · görülen {1} · iyi öğrenilen {2}', CARDS.length, seen, learned))}</div>
       </header>
@@ -400,7 +458,7 @@ export function MemoryCards({ onDone, limit }: { onDone?: () => void; limit?: nu
         <>
           <div className="small muted">{queue.length} {t(L('left in this session', 'kart kaldı'))}{cram ? ` · ${t(L('review all', 'hepsini çalış'))}` : ''}</div>
           <div className="panel bx-card bx-flash">
-            <div className="bx-flash-tag small muted">{t(lessonTitle(card.lesson))}</div>
+            <div className="bx-flash-tag small muted">{t(titleOf(card.lesson))}</div>
             <div className="bx-flash-q"><Markdown text={t(card.front)} /></div>
             {flipped ? (
               <>
@@ -432,7 +490,7 @@ export function MemoryCards({ onDone, limit }: { onDone?: () => void; limit?: nu
           <p className="small muted">{nextDue ? t(Lf('Next card due: {0}', 'Sıradaki kart: {0}', new Date(nextDue).toLocaleString(lang === 'tr' ? 'tr-TR' : 'en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))) : ''}</p>
           <div className="bx-actions">
             {onDone && <button className="btn primary" onClick={onDone}>{t(L('Next step', 'Sonraki adım'))} →</button>}
-            <button className="btn" onClick={() => { setCram(true); setQueue(buildQueue(mem, course, true)); setDoneN(0); }}><RotateCcw size={15} />{t(L('Review all cards anyway', 'Yine de tüm kartları çalış'))}</button>
+            <button className="btn" onClick={() => { setCram(true); setQueue(buildQueue(mem, course, true, deck)); setDoneN(0); }}><RotateCcw size={15} />{t(L('Review all cards anyway', 'Yine de tüm kartları çalış'))}</button>
           </div>
         </div>
       )}

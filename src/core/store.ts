@@ -92,6 +92,8 @@ export interface Settings {
   langChosen?: boolean;
   /** v0.2 values 'dark'/'light' are migrated: 'dark' → 'obsidian'. */
   theme: ThemeId;
+  /** set once the Spread Desk theme has been applied (so a later choice of another theme is kept) */
+  deskTheme?: boolean;
   fontScale: number;
   /** Independent scales (1 = default) for question text, financial tables, reading and formulas. */
   fontScaleQuestion: number;
@@ -135,7 +137,7 @@ export interface Settings {
   voice?: boolean;
 }
 
-export type ThemeId = 'tt' | 'tt-light' | 'obsidian' | 'amber' | 'navy' | 'graphite' | 'amoled' | 'light' | 'hc-dark' | 'hc-light' | 'system';
+export type ThemeId = 'desk' | 'desk-light' | 'tt' | 'tt-light' | 'obsidian' | 'amber' | 'navy' | 'graphite' | 'amoled' | 'light' | 'hc-dark' | 'hc-light' | 'system';
 
 export interface FinDefaults {
   currency: string;
@@ -248,7 +250,8 @@ export function defaultState(): AppState {
       lang: EDITION_LANG ?? deviceLang(),
       editionApplied: EDITION_LANG ?? undefined,
       langChosen: EDITION_LANG != null,
-      theme: 'tt',
+      theme: 'desk',
+      deskTheme: true,
       fontScale: 1,
       reduceMotion: false,
       sound: false,
@@ -326,7 +329,9 @@ export function migrate(raw: unknown): AppState {
   // v2 → v3 (MQL 2.0): theme ids, new collections, nested financial defaults
   const th = merged.settings.theme as string;
   if (th === 'dark') merged.settings.theme = 'obsidian';
-  if (!['tt', 'tt-light', 'obsidian', 'amber', 'navy', 'graphite', 'amoled', 'light', 'hc-dark', 'hc-light', 'system'].includes(merged.settings.theme)) merged.settings.theme = 'obsidian';
+  // Dec 2026: the Spread Desk look becomes the theme (asked by the user); applied once, other themes stay selectable
+  if (!(s.settings as Partial<Settings> | undefined)?.deskTheme) { merged.settings.theme = 'desk'; merged.settings.deskTheme = true; }
+  if (!['desk', 'desk-light', 'tt', 'tt-light', 'obsidian', 'amber', 'navy', 'graphite', 'amoled', 'light', 'hc-dark', 'hc-light', 'system'].includes(merged.settings.theme)) merged.settings.theme = 'obsidian';
   merged.settings.fin = { ...base.settings.fin, ...(merged.settings.fin ?? {}) };
   merged.mistakes ??= [];
   merged.forecasts ??= [];

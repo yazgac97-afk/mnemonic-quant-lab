@@ -108,3 +108,17 @@
 .bx-tabs::-webkit-scrollbar { display: none; }
 .bx-tabs button { white-space: nowrap; flex: 0 0 auto; }
 @media (max-width: 860px) { .bx-nav { padding-right: 58px; } }
+
+/* ---------- labelled points and free recall (book academies) ---------- */
+.bx-claims { list-style: none; padding: 0 !important; margin: 8px 0 0 !important; display: flex; flex-direction: column; gap: 8px; }
+.bx-claims li { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: start; margin: 0 !important; padding: 8px 10px; background: var(--background-canvas); border: 1px solid var(--border-subtle); border-radius: var(--r-sm, 4px); font-size: 14.5px; line-height: 1.5; }
+.bx-claims li p { margin: 0; }
+.bx-claim-k { display: inline-block; min-width: 74px; text-align: center; font-size: 11px; font-weight: 600; line-height: 16px; padding: 1px 6px; border-radius: 3px; border: 1px solid; margin-top: 2px; white-space: nowrap; }
+.bx-claim-k.k-a { color: var(--foreground-secondary); border-color: var(--border-default); background: var(--background-elevated); }
+.bx-claim-k.k-r { color: var(--status-positive); border-color: color-mix(in srgb, var(--status-positive) 45%, transparent); background: color-mix(in srgb, var(--status-positive) 12%, transparent); }
+.bx-claim-k.k-n { color: var(--status-warning); border-color: color-mix(in srgb, var(--status-warning) 45%, transparent); background: color-mix(in srgb, var(--status-warning) 12%, transparent); }
+.bx-recall { width: 100%; margin-top: 8px; font-size: 15px; resize: vertical; }
+.bx-recall-keys { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.bx-recall-key { display: flex; gap: 8px; align-items: flex-start; font-size: 14.5px; cursor: pointer; }
+.bx-recall-key input { margin-top: 4px; flex: 0 0 auto; }
+@media (max-width: 420px) { .bx-claims li { grid-template-columns: 1fr; gap: 4px; } .bx-claim-k { justify-self: start; } }

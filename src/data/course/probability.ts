@@ -6,6 +6,7 @@
  */
 import { L } from '../../i18n/core';
 import type { Hook } from './memory';
+import type { Claim } from './claims';
 
 export type Widget = 'coin' | 'die' | 'twodice' | 'deck' | 'lln' | 'urn';
 
@@ -15,7 +16,11 @@ export type Step =
   | { k: 'ask'; md: L; choices: (L | string)[]; correct: number; hint: L; why: L }
   | { k: 'num'; md: L; value: number; tol?: number; hint: L; why: L }
   /** "Remember it" card — added by the lesson player from memory.ts, not stored in lessons */
-  | { k: 'mem'; md: L; hooks: Hook[] };
+  | { k: 'mem'; md: L; hooks: Hook[] }
+  /** labelled points (book academies): author / research / our note */
+  | { k: 'claims'; md: L; claims: Claim[] }
+  /** free recall: write what you remember, then compare with the key points */
+  | { k: 'recall'; md: L; keys: L[] };
 
 export interface CLesson {
   id: string;

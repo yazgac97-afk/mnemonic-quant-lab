@@ -1,0 +1,249 @@
+/* ==========================================================================
+   "Spread Desk" theme (id 'desk', the default). Loaded after tt.css and reuses its workstation geometry
+   (data-look='tt'), then applies the Spread Desk spec: exact colour tokens, 4 px panel corners,
+   28 px controls / 36 px primary actions, 11 px semibold column headers, flat tabs with a 2 px underline,
+   cyan focus ring and selected-row edge, blue = bid/buy, orange = ask/sell, green/red = result,
+   periwinkle = AI. Original identity; no vendor names or marks.
+   ========================================================================== */
+
+:root[data-theme='desk'] {
+  /* surfaces */
+  --sd-workspace: #101215;
+  --sd-panel: #16191d;
+  --sd-inset: #121418;
+  --sd-title: #1c2025;
+  --sd-toolbar: #1b1e23;
+  --sd-colhead: #20242a;
+  --sd-alt: #191c21;
+  --sd-hover: #242a31;
+  --sd-pressed: #2b333d;
+  --sd-selected: #182c37;
+  --sd-selected-hover: #1e3745;
+  --sd-menu: #252a31;
+  --sd-dialog: #1e2228;
+  --sd-scrim: rgba(0, 0, 0, 0.6);
+  /* lines */
+  --sd-divider: #23272d;
+  --sd-outline: #353c46;
+  --sd-strong: #4a5563;
+  --sd-grid-minor: #242930;
+  --sd-grid-major: #303842;
+  --sd-scroll-track: #14171b;
+  --sd-scroll-thumb: #3d4652;
+  --sd-scroll-thumb-hover: #556171;
+  /* text */
+  --sd-text: #e8edf2;
+  --sd-text-2: #bec7d2;
+  --sd-muted: #99a4b2;
+  --sd-placeholder: #858f9d;
+  --sd-disabled: #697380;
+  --sd-on-bright: #101215;
+  /* semantic: foreground / tint / border */
+  --sd-focus: #73cdeb; --sd-focus-bg: #182c37; --sd-focus-bd: #3a7c97;
+  --sd-bid: #73b8f0; --sd-bid-bg: #172a3d; --sd-bid-bd: #345f82;
+  --sd-ask: #f2ac77; --sd-ask-bg: #33251d; --sd-ask-bd: #82583b;
+  --sd-pos: #76d7a0; --sd-pos-bg: #173126; --sd-pos-bd: #38684c;
+  --sd-warn: #f1c56a; --sd-warn-bg: #342b1a; --sd-warn-bd: #795c2e;
+  --sd-err: #ff939b; --sd-err-bg: #391f26; --sd-err-bd: #82434d;
+  --sd-work: #b9aafa; --sd-work-bg: #2b2440; --sd-work-bd: #64558c;
+  --sd-ai: #b9c6ff; --sd-ai-bg: #232a40; --sd-ai-bd: #4c5d94;
+  --sd-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+  --sd-low: #99a4b2; --sd-low-bg: #1c2025; --sd-low-bd: #353c46; /* "not enough data" */
+  --sd-primary: var(--sd-focus); --sd-primary-hover: #8fd8f0; --sd-primary-press: #5ebfe0; --sd-on-primary: var(--sd-on-bright);
+  color-scheme: dark;
+
+}
+
+/* light variant of the same system (values from the Gambling Math Lab brief; bid/ask darkened for contrast on white) */
+:root[data-theme='desk-light'] {
+  --sd-workspace: #f3f5f7; --sd-panel: #ffffff; --sd-inset: #eef2f5; --sd-title: #e8edf2; --sd-toolbar: #eef2f5; --sd-colhead: #e8edf2;
+  --sd-alt: #f7f9fb; --sd-hover: #e9eef3; --sd-pressed: #dde4eb; --sd-selected: #e3f3f8; --sd-selected-hover: #d3ecf4;
+  --sd-menu: #ffffff; --sd-dialog: #ffffff; --sd-scrim: rgba(16, 24, 32, 0.45);
+  --sd-divider: #dce3ea; --sd-outline: #b4c0cd; --sd-strong: #8796a6; --sd-grid-minor: #eef2f5; --sd-grid-major: #dce3ea;
+  --sd-scroll-track: #eef2f5; --sd-scroll-thumb: #b4c0cd; --sd-scroll-thumb-hover: #8796a6;
+  --sd-text: #15212d; --sd-text-2: #435364; --sd-muted: #536477; --sd-placeholder: #6b7b8c; --sd-disabled: #8a97a5; --sd-on-bright: #ffffff;
+  --sd-focus: #006b86; --sd-focus-bg: #e3f3f8; --sd-focus-bd: #006b86;
+  --sd-bid: #1d5fa6; --sd-bid-bg: #e6f0fa; --sd-bid-bd: #7fa8d3;
+  --sd-ask: #a24e12; --sd-ask-bg: #fbeee4; --sd-ask-bd: #d9a37c;
+  --sd-pos: #17603c; --sd-pos-bg: #e2f4e9; --sd-pos-bd: #7fbf98;
+  --sd-warn: #775000; --sd-warn-bg: #fff1cf; --sd-warn-bd: #d8b45a;
+  --sd-err: #a22b3c; --sd-err-bg: #fce8eb; --sd-err-bd: #dc8f9a;
+  --sd-work: #5a46a8; --sd-work-bg: #efebfc; --sd-work-bd: #a99ad8;
+  --sd-ai: #374f9e; --sd-ai-bg: #e8edff; --sd-ai-bd: #9aa9da;
+  --sd-low: #536477; --sd-low-bg: #eef2f5; --sd-low-bd: #b4c0cd;
+  --sd-shadow: 0 8px 24px rgba(16, 24, 40, 0.16);
+  --sd-primary: #006b86; --sd-primary-hover: #005a71; --sd-primary-press: #004b5e; --sd-on-primary: #ffffff;
+  --suit-red: #c8202a; --suit-black: #14171c;
+  color-scheme: light;
+}
+:root[data-desk] {
+  /* the app's semantic tokens, mapped onto the spec */
+  --background-canvas: var(--sd-workspace);
+  --background-navigation: var(--sd-panel);
+  --background-surface: var(--sd-panel);
+  --background-elevated: var(--sd-title);
+  --border-subtle: var(--sd-divider);
+  --border-default: var(--sd-outline);
+  --foreground-primary: var(--sd-text);
+  --foreground-secondary: var(--sd-text-2);
+  --foreground-muted: var(--sd-muted);
+  --accent-primary: var(--sd-focus);
+  --status-positive: var(--sd-pos);
+  --status-negative: var(--sd-err);
+  --status-warning: var(--sd-warn);
+  --memory-accent: var(--sd-work);
+  --info: var(--sd-focus);
+  --shadow-color: 0 0 0;
+  /* workstation (tt.css) tokens */
+  --tt-edge: var(--sd-outline);
+  --tt-btn: var(--sd-title);
+  --tt-btn-border: var(--sd-outline);
+  --tt-btn-hover: var(--sd-hover);
+  --tt-btn-hover-border: var(--sd-strong);
+  --tt-input: var(--sd-inset);
+  --tt-input-border: var(--sd-outline);
+  --tt-choice: var(--sd-inset);
+  --tt-choice-border: var(--sd-outline);
+  --tt-nav-on: var(--sd-focus);
+  --tt-title: var(--sd-title);
+  --tt-title-text: var(--sd-text-2);
+  --tt-zebra: var(--sd-alt);
+  --tt-buy: var(--sd-bid);
+  --tt-sell: var(--sd-ask);
+  --tv-hover: var(--sd-hover);
+  --tv-hover-2: var(--sd-pressed);
+  --tv-blue-hover: #8cc6f3;
+  --tv-on-blue: var(--sd-on-bright);
+  /* game tokens: side ≠ result */
+  --bid: var(--sd-bid); --ask: var(--sd-ask);
+  --bid-bg: var(--sd-bid-bg); --ask-bg: var(--sd-ask-bg);
+  --mid-price: var(--sd-warn); --spread: var(--sd-warn);
+  --pnl-pos: var(--sd-pos); --pnl-neg: var(--sd-err);
+  --correct: var(--sd-pos); --error: var(--sd-err); --missing: var(--sd-warn);
+  --memory: var(--sd-work); --mem-study: var(--sd-work); --mem-recall: var(--sd-focus);
+  --call: var(--sd-bid); --put: var(--sd-ask);
+  /* shape and type */
+  --radius: 4px;
+  --r-sm: 4px;
+  --r-lg: 4px;
+  --shadow: none;
+  --shadow-lg: var(--sd-shadow);
+  --sans: 'Inter Variable', 'Inter', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  --tv-font: var(--sans);
+}
+
+/* ---------- type: 12/16 default on the desktop, a little larger on phones ---------- */
+:root[data-desk] body { font-size: calc(12px * var(--fs)); line-height: 1.34; font-variant-numeric: tabular-nums lining-nums; color: var(--sd-text); }
+@media (max-width: 860px) { :root[data-desk] body { font-size: calc(13px * var(--fs)); } }
+:root[data-desk] h1 { font-size: 1.5em; font-weight: 600; letter-spacing: -0.01em; }
+:root[data-desk] h2 { font-size: 1.08em; font-weight: 600; letter-spacing: 0; }
+:root[data-desk] ::placeholder { color: var(--sd-placeholder); opacity: 1; }
+:root[data-desk] :disabled { color: var(--sd-disabled); }
+
+/* ---------- focus: 2 px cyan ring, 2 px offset; distinct from selection ---------- */
+:root[data-desk] :focus-visible { outline: 2px solid var(--sd-focus); outline-offset: 2px; }
+:root[data-desk] .input:focus-visible, :root[data-desk] select:focus-visible, :root[data-desk] textarea:focus-visible { outline-offset: 0; }
+:root[data-desk] .input:focus, :root[data-desk] select:focus, :root[data-desk] textarea:focus { border-color: var(--sd-focus-bd); box-shadow: none; }
+
+/* ---------- frame: title bar, menu bar, nav ---------- */
+:root[data-desk] .topbar { background: var(--sd-title); border-bottom: 1px solid var(--sd-outline); min-height: 40px; }
+:root[data-desk] .sidebar { background: var(--sd-panel); border-right: 1px solid var(--sd-outline); }
+:root[data-desk] .brand { background: var(--sd-title); border-bottom: 1px solid var(--sd-outline); }
+:root[data-desk] .nav-group-title { background: var(--sd-toolbar); color: var(--sd-muted); border-color: var(--sd-divider); font-size: 11px; letter-spacing: 0.04em; }
+:root[data-desk] .nav-row:hover { background: var(--sd-hover); }
+:root[data-desk] .nav-row.active { background: var(--sd-selected); box-shadow: inset 2px 0 0 var(--sd-focus); }
+:root[data-desk] .nav-row.active:hover { background: var(--sd-selected-hover); }
+:root[data-desk] .crumb > *:last-child { border-top: 0; border-bottom: 2px solid var(--sd-focus); background: transparent; border-left: 0; border-right: 0; margin-bottom: 0; }
+:root[data-desk] .search-trigger, :root[data-desk] .nav-search { background: var(--sd-inset); border: 1px solid var(--sd-outline); border-radius: 4px; height: 28px; }
+
+/* ---------- panels: 4 px corners, 36 px title strip, 13/18 semibold titles ---------- */
+:root[data-desk] .panel, :root[data-desk] .panel.tight { background: var(--sd-panel); border: 1px solid var(--sd-outline); border-radius: 4px; box-shadow: none; }
+:root[data-desk] .panel > .panel-head:first-child,
+:root[data-desk] .panel > h2:first-child,
+:root[data-desk] .panel > h3:first-child { background: var(--sd-title); color: var(--sd-text); border-bottom: 1px solid var(--sd-outline); font-size: 13px; line-height: 18px; font-weight: 600; text-transform: none; letter-spacing: 0; min-height: 36px; display: flex; align-items: center; padding: 9px 12px; border-radius: 4px 4px 0 0; }
+:root[data-desk] .sec-head { background: var(--sd-title); border-color: var(--sd-outline); border-radius: 4px 4px 0 0; min-height: 36px; }
+:root[data-desk] .sec-head h2, :root[data-desk] .sec-head h3 { color: var(--sd-text); font-size: 13px; text-transform: none; letter-spacing: 0; }
+:root[data-desk] .mod-head, :root[data-desk] .lab-banner { background: var(--sd-panel); border-color: var(--sd-outline); border-radius: 4px; }
+:root[data-desk] .mod-icon, :root[data-desk] .lab-banner-ic { background: var(--sd-focus-bg); color: var(--sd-focus); border: 1px solid var(--sd-focus-bd); border-radius: 4px; }
+:root[data-desk] .lab-banner-stats, :root[data-desk] .mod-head .chips { background: var(--sd-inset); border-color: var(--sd-outline); border-radius: 4px; }
+
+/* ---------- rows: alternate fill, hover, selected = cyan left edge + tint ---------- */
+:root[data-desk] .chap, :root[data-desk] .srow, :root[data-desk] .lrow, :root[data-desk] .list-item, :root[data-desk] .bx-row { background: var(--sd-panel); border-color: var(--sd-divider); min-height: 30px; }
+:root[data-desk] .chap:nth-child(even), :root[data-desk] .srow:nth-child(even), :root[data-desk] .lrow:nth-child(even), :root[data-desk] .bx-row:nth-child(even) { background: var(--sd-alt); }
+:root[data-desk] .chap:hover, :root[data-desk] .srow:hover, :root[data-desk] .lrow:hover, :root[data-desk] .gtile:hover, :root[data-desk] .list-item:hover, :root[data-desk] .bx-row:hover { background: var(--sd-hover); border-color: var(--sd-divider); }
+:root[data-desk] .bx-row.next, :root[data-desk] .on-row, :root[data-desk] .selected { background: var(--sd-selected); box-shadow: inset 2px 0 0 var(--sd-focus); }
+:root[data-desk] .chap-n, :root[data-desk] .bx-n, :root[data-desk] .tile-ic, :root[data-desk] .tile-ico { background: var(--sd-inset); border: 1px solid var(--sd-outline); border-radius: 4px; }
+:root[data-desk] .bx-row.done .bx-n { background: var(--sd-pos-bg); color: var(--sd-pos); border-color: var(--sd-pos-bd); }
+
+/* ---------- controls: 28 px standard, 36 px primary, flat ---------- */
+:root[data-desk] .btn { min-height: 28px; padding: 4px 12px; border-radius: 4px; background: var(--sd-title); border: 1px solid var(--sd-outline); color: var(--sd-text); box-shadow: none; font-weight: 500; }
+:root[data-desk] .btn:hover:not(:disabled) { background: var(--sd-hover); border-color: var(--sd-strong); }
+:root[data-desk] .btn:active:not(:disabled) { background: var(--sd-pressed); }
+:root[data-desk] .btn:disabled { color: var(--sd-disabled); background: var(--sd-inset); border-color: var(--sd-divider); }
+:root[data-desk] .btn.primary { min-height: 36px; background: var(--sd-primary); border-color: var(--sd-primary); color: var(--sd-on-primary); font-weight: 600; }
+:root[data-desk] .btn.primary:hover:not(:disabled) { background: var(--sd-primary-hover); border-color: var(--sd-primary-hover); }
+:root[data-desk] .btn.primary:active:not(:disabled) { background: var(--sd-primary-press); }
+:root[data-desk] .btn.sm, :root[data-desk] .btn.small { min-height: 28px; padding: 3px 10px; }
+:root[data-desk] .btn.sm.primary { min-height: 28px; }
+:root[data-desk] .btn.ghost { background: transparent; border-color: transparent; }
+:root[data-desk] .btn.ghost:hover:not(:disabled) { background: var(--sd-hover); border-color: var(--sd-outline); }
+:root[data-desk] .btn.danger { background: var(--sd-err-bg); border-color: var(--sd-err-bd); color: var(--sd-err); }
+:root[data-desk] .input, :root[data-desk] select, :root[data-desk] textarea { background: var(--sd-inset); border: 1px solid var(--sd-outline); border-radius: 4px; min-height: 28px; color: var(--sd-text); }
+:root[data-desk] input[type='number'], :root[data-desk] input[inputmode='decimal'], :root[data-desk] input[inputmode='numeric'] { text-align: right; font-variant-numeric: tabular-nums; }
+:root[data-desk] input[type='checkbox'], :root[data-desk] input[type='radio'] { width: 14px; height: 14px; accent-color: var(--sd-focus); }
+
+/* segmented control and tabs: flat, 2 px active underline */
+:root[data-desk] .seg, :root[data-desk] .tabbar { border-bottom: 1px solid var(--sd-outline); background: transparent; border-radius: 0; }
+:root[data-desk] .seg button, :root[data-desk] .tabbar button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--sd-muted); padding: 6px 12px; min-height: 32px; margin-bottom: -1px; background: transparent; }
+:root[data-desk] .seg button:hover, :root[data-desk] .tabbar button:hover { background: var(--sd-hover); color: var(--sd-text); }
+:root[data-desk] .seg button.on, :root[data-desk] .tabbar button.on { background: transparent; color: var(--sd-text); border: 0; border-bottom: 2px solid var(--sd-focus); }
+:root[data-desk] .tag, :root[data-desk] .pill { border-radius: 3px; padding: 1px 6px; }
+:root[data-desk] .progress, :root[data-desk] .bx-bar { background: var(--sd-inset); border-radius: 0; }
+:root[data-desk] .progress > div, :root[data-desk] .bx-bar > div { background: var(--sd-focus); }
+
+/* answer choices: inset rows; result colours only after answering */
+:root[data-desk] .choice, :root[data-desk] .bx-choice, :root[data-desk] .cp-sug { background: var(--sd-inset); border: 1px solid var(--sd-outline); border-radius: 4px; }
+:root[data-desk] .choice:hover:not(:disabled), :root[data-desk] .bx-choice:hover:not(:disabled), :root[data-desk] .cp-sug:hover { background: var(--sd-hover); border-color: var(--sd-focus-bd); }
+:root[data-desk] .choice.ok, :root[data-desk] .bx-choice.right { background: var(--sd-pos-bg); border-color: var(--sd-pos-bd); }
+:root[data-desk] .choice.no, :root[data-desk] .bx-choice.wrong { background: var(--sd-err-bg); border-color: var(--sd-err-bd); }
+
+/* ---------- tables: 28 px header, 11/14 semibold, 24 px compact rows, 8 px cell padding ---------- */
+:root[data-desk] table.t, :root[data-desk] .md-reader table { border: 1px solid var(--sd-outline); }
+:root[data-desk] table.t th, :root[data-desk] .md-reader th { background: var(--sd-colhead); color: var(--sd-text-2); font-size: 11px; line-height: 14px; font-weight: 600; text-transform: none; letter-spacing: 0; height: 28px; padding: 0 8px; border: 0; border-bottom: 1px solid var(--sd-outline); }
+:root[data-desk] table.t td, :root[data-desk] .md-reader td { height: 24px; padding: 2px 8px; border: 0; border-bottom: 1px solid var(--sd-divider); }
+:root[data-desk] table.t tr:nth-child(even) td, :root[data-desk] .md-reader tr:nth-child(even) td { background: var(--sd-alt); }
+:root[data-desk] table.t tr.click:hover td { background: var(--sd-hover); }
+
+/* ---------- menus, popovers, dialogs ---------- */
+:root[data-desk] .pop-menu, :root[data-desk] .palette { background: var(--sd-menu); border: 1px solid var(--sd-outline); border-radius: 4px; box-shadow: var(--sd-shadow); }
+:root[data-desk] .drawer-scrim { background: var(--sd-scrim); }
+
+/* ---------- AI: periwinkle accent, solid surfaces ---------- */
+:root[data-desk] .cp-fab { background: var(--sd-ai-bg); color: var(--sd-ai); border: 1px solid var(--sd-ai-bd); border-radius: 4px; box-shadow: var(--sd-shadow); }
+:root[data-desk] .cp-fab:hover { background: #2a3350; }
+:root[data-desk] .cp-head { background: var(--sd-title); border-bottom: 1px solid var(--sd-outline); }
+:root[data-desk] .cp-spark { color: var(--sd-ai); }
+:root[data-desk] .cp-panel { background: var(--sd-panel); border-color: var(--sd-outline); }
+:root[data-desk] .cp-bubble { background: var(--sd-ai-bg); border: 1px solid var(--sd-ai-bd); border-radius: 4px; }
+:root[data-desk] .ai-btn, :root[data-desk] .bk-ai { background: var(--sd-ai-bg); color: var(--sd-ai); border-color: var(--sd-ai-bd); }
+
+/* ---------- feedback panels ---------- */
+:root[data-desk] .bx-fb.ok { background: var(--sd-pos-bg); border-color: var(--sd-pos-bd); }
+:root[data-desk] .bx-fb.bad { background: var(--sd-err-bg); border-color: var(--sd-err-bd); }
+:root[data-desk] .bx-fb.hint { background: var(--sd-warn-bg); border-color: var(--sd-warn-bd); }
+:root[data-desk] .bx-home { background: var(--sd-panel); border: 1px solid var(--sd-focus-bd); border-left: 2px solid var(--sd-focus); border-radius: 4px; }
+:root[data-desk] .daily-bar { background: var(--sd-work-bg); border-color: var(--sd-work-bd); }
+
+/* ---------- scrollbars ---------- */
+:root[data-desk] * { scrollbar-color: var(--sd-scroll-thumb) var(--sd-scroll-track); }
+:root[data-desk] ::-webkit-scrollbar { width: 10px; height: 10px; }
+:root[data-desk] ::-webkit-scrollbar-track { background: var(--sd-scroll-track); }
+:root[data-desk] ::-webkit-scrollbar-thumb { background: var(--sd-scroll-thumb); border: 2px solid var(--sd-scroll-track); border-radius: 5px; }
+:root[data-desk] ::-webkit-scrollbar-thumb:hover { background: var(--sd-scroll-thumb-hover); }
+
+@media (max-width: 860px) {
+  :root[data-desk] .bottom-nav { background: var(--sd-title); border-top: 1px solid var(--sd-outline); }
+  :root[data-desk] .bottom-nav button.on { color: var(--sd-focus); }
+  :root[data-desk] .bottom-nav button.on .bi { background: var(--sd-focus-bg); color: var(--sd-focus); border-radius: 4px; }
+}
+@media (prefers-reduced-motion: reduce) { :root[data-desk] * { transition-duration: 0.01ms !important; } }
