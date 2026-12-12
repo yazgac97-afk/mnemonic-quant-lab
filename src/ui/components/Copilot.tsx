@@ -9,7 +9,7 @@ import { ArrowUp, ImagePlus, Loader2, Sparkles, SquarePen, X, Eye, EyeOff, KeyRo
 import { courseKnowledge } from '../../ai/knowledge';
 import { L, useT } from '../../i18n';
 import { useAppState } from '../../core/store';
-import { askAI, aiConfigured, onAiConfigChange, processCalcTags, setDeviceKey, type AiImage, type ChatMsg } from '../../ai/client';
+import { askAI, aiConfigured, onAiConfigChange, processCalcTags, setDeviceKey, testDeviceKey, type AiImage, type ChatMsg } from '../../ai/client';
 import { APP_NAME } from '../../appKind';
 import { Markdown } from './Markdown';
 import './copilot.css';
@@ -68,7 +68,6 @@ function withCalc(text: string): string {
 export function Copilot() {
   const t = useT();
   const lang = useAppState((s) => s.settings.lang);
-  useAppState((s) => s.settings.aiEndpoint); // re-render when the backend URL changes
   const [, force] = useState(0);
   useEffect(() => onAiConfigChange(() => force((n) => n + 1)), []);
   const [open, setOpen] = useState(() => { try { return sessionStorage.getItem('mql.copilot.open') === '1'; } catch { return false; } });
@@ -169,11 +168,11 @@ export function Copilot() {
             <div className="cp-setup">
               <KeyRound size={22} />
               <p>{t(L('To use the assistant, paste your Anthropic API key once. It is kept only on this device: never exported, backed up or synced, and sent only to Anthropic.', 'Asistanı kullanmak için Anthropic API anahtarını bir kez yapıştır. Anahtar sadece bu cihazda kalır: dışa aktarılmaz, yedeğe girmez, senkronlanmaz ve yalnızca Anthropic’e gönderilir.'))}</p>
-              <form onSubmit={(e) => { e.preventDefault(); if (keyDraft.trim().startsWith('sk-')) { setDeviceKey(keyDraft); setKeyDraft(''); } else setErr(t(L('That does not look like an Anthropic key (it starts with sk-ant-).', 'Bu bir Anthropic anahtarına benzemiyor (sk-ant- ile başlar).'))); }}>
+              <form onSubmit={(e) => { e.preventDefault(); if (keyDraft.trim().startsWith('sk-')) { setDeviceKey(keyDraft); setKeyDraft(''); void testDeviceKey().then((r) => { if (!r.ok) setErr(r.error); }); } else setErr(t(L('That does not look like an Anthropic key (it starts with sk-ant-).', 'Bu bir Anthropic anahtarına benzemiyor (sk-ant- ile başlar).'))); }}>
                 <input className="input mono" type="password" autoComplete="off" placeholder="sk-ant-…" value={keyDraft} onChange={(e) => setKeyDraft(e.target.value)} aria-label={t(L('Anthropic API key', 'Anthropic API anahtarı'))} />
                 <button className="btn primary" disabled={!keyDraft.trim()}>{t(L('Save', 'Kaydet'))}</button>
               </form>
-              <p className="small muted">{t(L('You can change or remove it any time in Settings → AI. A backend URL works too.', 'İstediğin zaman Ayarlar → YZ bölümünden değiştirip silebilirsin. Sunucu adresi de kullanılabilir.'))}</p>
+              <p className="small muted">{t(L('It is checked once with a tiny test request. Change or remove it any time in Settings → AI.', 'Küçük bir test isteğiyle bir kez doğrulanır. İstediğin zaman Ayarlar → YZ bölümünden değiştirip silebilirsin.'))}</p>
               {err && <div className="cp-err">{err}</div>}
             </div>
           ) : (

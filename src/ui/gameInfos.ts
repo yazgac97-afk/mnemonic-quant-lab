@@ -53,7 +53,7 @@ export const INFO_CI: GameInfo = {
 export const INFO_MOCK: GameInfo = {
   what: L('A timed mock trading interview: 10 questions mixed from the chosen track (mental maths, probability, finance), 10 minutes on the clock.', 'Süreli deneme trading mülakatı: seçilen yoldan karışık 10 soru (zihinden matematik, olasılık, finans), saatte 10 dakika.'),
   goal: L('Answer correctly and quickly under time pressure, the way a first-round interview feels.', 'Zaman baskısı altında doğru ve hızlı cevaplayın — bir ilk tur mülakatın hissettirdiği gibi.'),
-  steps: [L('Work on paper and think aloud; type only the final answer.', 'Kâğıt üzerinde sesli düşünün; yalnızca son cevabı yazın.'), L('Skip what you cannot do quickly and come back if time is left.', 'Hızlıca yapamadığınızı geçin, zaman kalırsa dönün.'), L('At the end you get a deterministic evaluation (and an AI debrief if the AI backend is configured).', 'Sonunda deterministik bir değerlendirme (ve YZ arka ucu yapılandırılmışsa YZ değerlendirmesi) alırsınız.')],
+  steps: [L('Work on paper and think aloud; type only the final answer.', 'Kâğıt üzerinde sesli düşünün; yalnızca son cevabı yazın.'), L('Skip what you cannot do quickly and come back if time is left.', 'Hızlıca yapamadığınızı geçin, zaman kalırsa dönün.'), L('At the end you get a deterministic evaluation (and an AI debrief if the AI key is added).', 'Sonunda deterministik bir değerlendirme (ve YZ anahtarı eklenmişse YZ değerlendirmesi) alırsınız.')],
   scoring: [L('Score = correct answers; time per question and error types are shown per question.', 'Puan = doğru cevaplar; soru başına süre ve hata türleri her soru için gösterilir.')],
 };
 

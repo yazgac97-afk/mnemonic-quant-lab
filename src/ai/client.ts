@@ -1,10 +1,9 @@
 /**
- * AI client. Two ways to reach Claude:
- *  1. the user's own backend (server/ai-proxy.mjs or the Electron main process), which holds the
- *     Anthropic key server-side — preferred when a backend URL is set;
- *  2. the user's own Anthropic API key, typed into this device only (no server needed, so the AI works
- *     on the phone too). That key lives in a separate localStorage entry: it is never part of the app
- *     state, so it is never exported, backed up or synced, and it is sent only to api.anthropic.com.
+ * AI client. One way to reach Claude (Dec 2026): the user's own Anthropic API key, typed into this device
+ * only — no server, no localhost, so it works the same in the APK, the Windows app and the browser.
+ * The key lives in a separate localStorage entry: it is never part of the app state, so it is never
+ * exported, backed up or synced, and it is sent only to https://api.anthropic.com. "Test key" makes one
+ * tiny request; a key that answered is marked as verified (trusted) for this device until it is changed.
  *
  * Numerical safety: the model is instructed to express every computed number as a
  * [[calc: <expression>]] tag. The client evaluates each tag with the deterministic
@@ -25,17 +24,33 @@ export interface ChatMsg {
   content: string;
 }
 
-export function aiEndpoint(): string {
-  const e = getState().settings.aiEndpoint.trim();
-  if (!e) return '';
-  return e === 'same-origin' ? '' : e.replace(/\/$/, '');
-}
 // ---- the user's own API key, on this device only --------------------------------------------
 const KEY_ITEM = 'mql.ai.deviceKey';
 const MODEL_ITEM = 'mql.ai.model';
 export const DEFAULT_MODEL = 'claude-sonnet-5-5';
 export function deviceKey(): string { try { return localStorage.getItem(KEY_ITEM) ?? ''; } catch { return ''; } }
-export function setDeviceKey(k: string): void { try { if (k.trim()) localStorage.setItem(KEY_ITEM, k.trim()); else localStorage.removeItem(KEY_ITEM); } catch { /* storage unavailable */ } notifyAi(); }
+export function setDeviceKey(k: string): void { try { if (k.trim()) localStorage.setItem(KEY_ITEM, k.trim()); else localStorage.removeItem(KEY_ITEM); localStorage.removeItem(VERIFIED_ITEM); } catch { /* storage unavailable */ } notifyAi(); }
+// ---- verification: a key that answered a test request is trusted on this device ----------------
+const VERIFIED_ITEM = 'mql.ai.verified';
+/** The key fingerprint (last 6 chars) and time of the last successful test, if it matches the current key. */
+export function keyVerified(): { at: number; model: string } | null {
+  try { const v = JSON.parse(localStorage.getItem(VERIFIED_ITEM) ?? 'null') as { tail: string; at: number; model: string } | null; return v && v.tail === deviceKey().slice(-6) ? { at: v.at, model: v.model } : null; } catch { return null; }
+}
+/** One minimal request with the stored key; on success the key is marked as verified. */
+export async function testDeviceKey(): Promise<{ ok: true; model: string } | { ok: false; error: string }> {
+  if (!deviceKey()) return { ok: false, error: 'no key' };
+  try {
+    const { status, data } = await postMessages({ model: deviceModel(), max_tokens: 5, messages: [{ role: 'user', content: 'ping' }] });
+    if (status >= 200 && status < 300) {
+      try { localStorage.setItem(VERIFIED_ITEM, JSON.stringify({ tail: deviceKey().slice(-6), at: Date.now(), model: deviceModel() })); } catch { /* */ }
+      notifyAi();
+      return { ok: true, model: deviceModel() };
+    }
+    try { localStorage.removeItem(VERIFIED_ITEM); } catch { /* */ }
+    notifyAi();
+    return { ok: false, error: apiError(status, data) };
+  } catch (e) { return { ok: false, error: networkError(e) }; }
+}
 export function deviceModel(): string { try { return localStorage.getItem(MODEL_ITEM) || DEFAULT_MODEL; } catch { return DEFAULT_MODEL; } }
 export function setDeviceModel(m: string): void { try { if (m.trim() && m.trim() !== DEFAULT_MODEL) localStorage.setItem(MODEL_ITEM, m.trim()); else localStorage.removeItem(MODEL_ITEM); } catch { /* */ } notifyAi(); }
 /** Masked for display: sk-ant-…abcd */
@@ -45,7 +60,7 @@ export function onAiConfigChange(f: () => void): () => void { aiListeners.add(f)
 function notifyAi() { aiListeners.forEach((f) => f()); }
 
 export function aiConfigured(): boolean {
-  return getState().settings.aiEndpoint.trim() !== '' || deviceKey() !== '';
+  return deviceKey() !== '';
 }
 
 export interface AiImage { mediaType: string; base64: string }
@@ -85,21 +100,10 @@ export function performanceContext(): string {
 }
 
 export async function askAI(mode: AiMode, messages: ChatMsg[], opts: { includeRecentSessions?: boolean; attachment?: { name: string; mediaType: string; base64: string }; images?: AiImage[]; page?: string; app?: string; knowledge?: string } = {}): Promise<string> {
-  if (!aiConfigured()) throw new Error('AI not set up (Settings → AI: add your Anthropic API key or a backend URL).');
+  if (!aiConfigured()) throw new Error(getState().settings.lang === 'tr' ? 'YZ kurulmadı: Ayarlar → YZ bölümüne Anthropic API anahtarını gir.' : 'AI not set up: add your Anthropic API key in Settings → AI.');
   const lang = getState().settings.lang;
   const context = opts.includeRecentSessions !== false ? performanceContext() : '';
-  if (!getState().settings.aiEndpoint.trim()) return askDirect(mode, lang, messages, context, opts);
-  const res = await fetch(`${aiEndpoint()}/api/ai`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ mode, lang, messages, context, attachment: opts.attachment, images: opts.images, page: opts.page, app: opts.app, knowledge: opts.knowledge }),
-  });
-  if (!res.ok) {
-    const txt = await res.text().catch(() => '');
-    throw new Error(`AI backend error ${res.status}: ${txt.slice(0, 300)}`);
-  }
-  const data = (await res.json()) as { text: string };
-  return data.text;
+  return askDirect(mode, lang, messages, context, opts);
 }
 
 /** Build Anthropic message content: images (and a PDF/text attachment) go into the last user turn. */
@@ -115,25 +119,38 @@ export function buildMessages(messages: ChatMsg[], opts: { attachment?: { mediaT
 }
 const decodeB64 = (b: string) => { try { return new TextDecoder().decode(Uint8Array.from(atob(b), (c) => c.charCodeAt(0))); } catch { return ''; } };
 
-async function askDirect(mode: AiMode, lang: string, messages: ChatMsg[], context: string, opts: { attachment?: { mediaType: string; base64: string }; images?: AiImage[]; page?: string; app?: string; knowledge?: string }): Promise<string> {
-  const body = { model: deviceModel(), max_tokens: mode === 'extract' ? 8000 : 2500, system: systemPrompt(mode, lang, context, opts.page, opts.app, opts.knowledge), messages: buildMessages(messages, opts) };
+type ApiData = { content?: { type: string; text?: string }[]; error?: { message?: string } };
+/** POST /v1/messages straight to Anthropic: native HTTP in the APK (no WebView CORS), fetch elsewhere. */
+async function postMessages(body: unknown): Promise<{ status: number; data: ApiData }> {
   const headers = { 'x-api-key': deviceKey(), 'anthropic-version': '2023-06-01', 'content-type': 'application/json' };
-  let status: number;
-  let data: { content?: { type: string; text?: string }[]; error?: { message?: string } };
   if (isNativeApp()) {
-    // native HTTP: no browser CORS involved
     const { CapacitorHttp } = await import('@capacitor/core');
     const r = await CapacitorHttp.post({ url: 'https://api.anthropic.com/v1/messages', headers, data: body, connectTimeout: 20000, readTimeout: 120000 });
-    status = r.status; data = typeof r.data === 'string' ? JSON.parse(r.data || '{}') : r.data;
-  } else {
-    const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { ...headers, 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify(body) });
-    status = r.status; data = await r.json().catch(() => ({}));
+    return { status: r.status, data: typeof r.data === 'string' ? JSON.parse(r.data || '{}') : r.data };
   }
-  if (status < 200 || status >= 300) {
-    const m = data?.error?.message || `HTTP ${status}`;
-    throw new Error(status === 401 ? `The API key was rejected (401). Check it in Settings → AI. ${m}` : `Anthropic API error ${status}: ${m}`);
-  }
-  return (data.content ?? []).filter((b) => b.type === 'text').map((b) => b.text ?? '').join('\n');
+  const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { ...headers, 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify(body) });
+  return { status: r.status, data: await r.json().catch(() => ({})) };
+}
+function apiError(status: number, data: ApiData): string {
+  const tr = getState().settings.lang === 'tr';
+  const m = data?.error?.message || `HTTP ${status}`;
+  if (status === 401) return tr ? `Anahtar reddedildi (401). Ayarlar → YZ'den kontrol et. ${m}` : `The API key was rejected (401). Check it in Settings → AI. ${m}`;
+  if (status === 404) return tr ? `Model bulunamadı (404): "${deviceModel()}". Ayarlar → YZ'de model adını kontrol et. ${m}` : `Model not found (404): "${deviceModel()}". Check the model name in Settings → AI. ${m}`;
+  if (status === 429) return tr ? `Hız ya da kota sınırı (429). Biraz sonra tekrar dene. ${m}` : `Rate or quota limit (429). Try again shortly. ${m}`;
+  return tr ? `Anthropic API hatası ${status}: ${m}` : `Anthropic API error ${status}: ${m}`;
+}
+function networkError(e: unknown): string {
+  const tr = getState().settings.lang === 'tr';
+  const m = String((e as Error)?.message ?? e);
+  return tr ? `api.anthropic.com'a ulaşılamadı (${m}). İnternet bağlantını kontrol et.` : `Could not reach api.anthropic.com (${m}). Check the internet connection.`;
+}
+
+async function askDirect(mode: AiMode, lang: string, messages: ChatMsg[], context: string, opts: { attachment?: { mediaType: string; base64: string }; images?: AiImage[]; page?: string; app?: string; knowledge?: string }): Promise<string> {
+  const body = { model: deviceModel(), max_tokens: mode === 'extract' ? 8000 : 2500, system: systemPrompt(mode, lang, context, opts.page, opts.app, opts.knowledge), messages: buildMessages(messages, opts) };
+  let res: { status: number; data: ApiData };
+  try { res = await postMessages(body); } catch (e) { throw new Error(networkError(e)); }
+  if (res.status < 200 || res.status >= 300) throw new Error(apiError(res.status, res.data));
+  return (res.data.content ?? []).filter((b) => b.type === 'text').map((b) => b.text ?? '').join('\n');
 }
 
 export interface CalcSegment {

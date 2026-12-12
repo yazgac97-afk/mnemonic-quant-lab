@@ -409,7 +409,7 @@ function MockInterview({ mode, onExit }: { mode: (typeof INTERVIEW_MODES)[number
         <div className="row"><button className="btn sm ghost" onClick={onExit}>← {t(UI.back)}</button><h2>{t(L('Mock interview', 'Deneme mülakatı'))} · {t(mode.name)}</h2></div>
         <GameExplainer info={INFO_MOCK} />
 <StrategyPanel gameKey="mock" gameName={STRATEGY_GAME_NAME.mock} />
-        <p className="muted mt">{t(L('Ten questions at interview level, 10-minute clock. Think aloud on paper; type only the final answer. At the end you get a deterministic evaluation, and — if the AI backend is configured — a written debrief from the AI interviewer.', 'Mülakat seviyesinde on soru, 10 dakikalık saat. Kâğıt üzerinde sesli düşünün; yalnızca son cevabı yazın. Sonunda deterministik bir değerlendirme ve — YZ arka ucu yapılandırılmışsa — YZ mülakatçıdan yazılı bir değerlendirme alırsınız.'))}</p>
+        <p className="muted mt">{t(L('Ten questions at interview level, 10-minute clock. Think aloud on paper; type only the final answer. At the end you get a deterministic evaluation, and — if the AI key is added — a written debrief from the AI interviewer.', 'Mülakat seviyesinde on soru, 10 dakikalık saat. Kâğıt üzerinde sesli düşünün; yalnızca son cevabı yazın. Sonunda deterministik bir değerlendirme ve — YZ anahtarı eklenmişse — YZ mülakatçıdan yazılı bir değerlendirme alırsınız.'))}</p>
         <button className="btn primary mt" onClick={() => setStarted(true)}>{t(UI.start)}</button>
       </div>
     );

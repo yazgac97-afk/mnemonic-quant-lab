@@ -1,9 +1,9 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { setState, useAppState } from '../../core/store';
 import { addCard } from '../../core/cards';
 import { skillFrac, tier, tier20 } from '../../core/adaptive';
 import { ANY_GEN } from '../../engines/registry';
-import { askAI, aiConfigured, parseExtraction, processCalcTags, verifyExerciseJson, type AiMode, type ChatMsg, type VerifiedExercise } from '../../ai/client';
+import { askAI, aiConfigured, keyVerified, onAiConfigChange, parseExtraction, processCalcTags, verifyExerciseJson, type AiMode, type ChatMsg, type VerifiedExercise } from '../../ai/client';
 import { L, Lf, UI, useLang, useT } from '../../i18n';
 import { RichText } from '../components/kit';
 import type { ScreenProps } from '../App';
@@ -23,15 +23,17 @@ const MODES: { id: AiMode; name: L; desc: L }[] = [
 
 export default function Coach({ go }: ScreenProps) {
   const t = useT();
-  const configured = useAppState((s) => s.settings.aiEndpoint.trim() !== '');
+  const [, forceAi] = useState(0);
+  useEffect(() => onAiConfigChange(() => forceAi((n) => n + 1)), []);
+  const configured = aiConfigured();
   const [mode, setMode] = useState<AiMode>('tutor');
   return (
     <div className="col fade-in">
-      <ModuleHeader id="coach" chips={[{ k: t(L('Backend', 'Arka uç')), v: configured ? t(L('Connected', 'Bağlı')) : t(L('Offline', 'Kapalı')) }]} />
+      <ModuleHeader id="coach" chips={[{ k: t(L('AI key', 'YZ anahtarı')), v: configured ? (keyVerified() ? t(L('Verified', 'Doğrulandı')) : t(L('Added', 'Eklendi'))) : t(L('Missing', 'Yok')) }]} />
       {!configured && (
         <div className="panel" style={{ borderColor: 'var(--amber)' }}>
-          <h3 className="amber">{t(L('AI backend not connected', 'YZ arka ucu bağlı değil'))}</h3>
-          <p className="small">{t(L('The AI coach runs through your own backend so your Anthropic API key never reaches the browser. Start it with ANTHROPIC_API_KEY=… npm run ai-server, then set the backend URL (e.g. http://localhost:8787) in Settings. Everything else in the app works fully offline; the deterministic planner below needs no AI.', 'YZ koçu kendi arka ucunuz üzerinden çalışır; böylece Anthropic API anahtarınız tarayıcıya hiç ulaşmaz. ANTHROPIC_API_KEY=… npm run ai-server ile başlatın, sonra Ayarlar’da arka uç URL’sini (örn. http://localhost:8787) girin. Uygulamanın geri kalanı tamamen çevrimdışı çalışır; aşağıdaki deterministik planlayıcı YZ gerektirmez.'))}</p>
+          <h3 className="amber">{t(L('AI key not added', 'YZ anahtarı eklenmedi'))}</h3>
+          <p className="small">{t(L('The AI coach uses your own Anthropic API key, stored only on this device and sent only to api.anthropic.com — no server or local host needed. Add it in Settings → AI and tap “Test key”. Everything else in the app works fully offline; the deterministic planner below needs no AI.', 'YZ koçu kendi Anthropic API anahtarınla çalışır; anahtar sadece bu cihazda durur ve sadece api.anthropic.com’a gider — sunucu ya da yerel host gerekmez. Ayarlar → YZ’ye anahtarını gir ve “Anahtarı test et”e bas. Uygulamanın geri kalanı tamamen çevrimdışı çalışır; aşağıdaki deterministik planlayıcı YZ gerektirmez.'))}</p>
           <button className="btn sm mt" onClick={() => go('settings')}>{t(UI.settings)} →</button>
         </div>
       )}
@@ -98,7 +100,7 @@ function Chat({ mode, enabled }: { mode: AiMode; enabled: boolean }) {
       </div>
       {err && <div className="red small mt">{err}</div>}
       <form className="row mt" onSubmit={(e) => { e.preventDefault(); send(); }}>
-        <input className="input" style={{ flex: 1 }} value={input} onChange={(e) => setInput(e.target.value)} disabled={!enabled} placeholder={enabled ? t(L('Ask in English or Turkish…', 'Türkçe veya İngilizce sorun…')) : t(L('Connect the AI backend in Settings', 'YZ arka ucunu Ayarlar’da bağlayın'))} />
+        <input className="input" style={{ flex: 1 }} value={input} onChange={(e) => setInput(e.target.value)} disabled={!enabled} placeholder={enabled ? t(L('Ask in English or Turkish…', 'Türkçe veya İngilizce sorun…')) : t(L('Add your API key in Settings → AI', 'API anahtarını Ayarlar → YZ’ye ekle'))} />
         <button className="btn primary" disabled={!enabled || busy}>{t(UI.submit)}</button>
         <button type="button" className="btn ghost" onClick={() => setState((s) => { s.aiLog = s.aiLog.filter((m) => m.mode !== mode); })}>{t(L('Clear', 'Temizle'))}</button>
       </form>
@@ -212,7 +214,7 @@ function DeterministicPlanner() {
           </li>
         ))}
       </ol>
-      {!aiConfigured() && <p className="small faint">{t(L('Connect the AI backend for a richer weekly plan from the Study Planner mode.', 'Çalışma Planlayıcı modundan daha zengin bir haftalık plan için YZ arka ucunu bağlayın.'))}</p>}
+      {!aiConfigured() && <p className="small faint">{t(L('Add your API key for a richer weekly plan from the Study Planner mode.', 'Çalışma Planlayıcı modundan daha zengin bir haftalık plan için API anahtarını ekle.'))}</p>}
     </div>
   );
 }
