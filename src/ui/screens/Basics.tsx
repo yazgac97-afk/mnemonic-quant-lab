@@ -11,7 +11,7 @@ import { setState, useAppState } from '../../core/store';
 import { Markdown } from '../components/Markdown';
 import { AIButton } from '../components/AIButton';
 import { MathText } from '../mathText';
-import { checkNum, type CLesson, type Step, type Widget } from '../../data/course/probability';
+import { answerAsFraction, checkNum, type CLesson, type Step, type Widget } from '../../data/course/probability';
 import { BOX_DAYS, CARDS, HOOKS, METHODS, type MemCard } from '../../data/course/memory';
 
 /** Insert the lesson's "Remember it" card just before its summary. */
@@ -253,11 +253,11 @@ function StepViewInner({ step, onDone, onBack }: { step: Step; onDone: (firstTry
         </div>
       )}
       {isQ && tries > 0 && solved === null && (
-        <div className="panel bx-fb hint"><Lightbulb size={16} /><div><strong>{t(L('Not quite — a hint:', 'Tam değil, bir ipucu:'))}</strong> <Markdown text={t(step.hint)} /></div></div>
+        <div className="panel bx-fb hint"><Lightbulb size={16} /><div><strong>{t(L('Not quite — a hint:', 'Tam değil, bir ipucu:'))}</strong> <Markdown text={t(step.hint)} />{step.k === 'num' && <YourFraction step={step} typed={typed} />}</div></div>
       )}
       {isQ && solved !== null && (
         <div className={`panel bx-fb ${solved ? 'ok' : 'bad'}`}>
-          <div><strong>{solved ? t(L('Correct!', 'Doğru!')) : t(L('Here is the answer:', 'Cevap şu:'))}</strong> <Markdown text={t(step.why)} /></div>
+          <div><strong>{solved ? t(L('Correct!', 'Doğru!')) : t(L('Here is the answer:', 'Cevap şu:'))}</strong> <Markdown text={t(step.why)} />{!solved && step.k === 'num' && <YourFraction step={step} typed={typed} reveal />}</div>
         </div>
       )}
 
@@ -271,6 +271,17 @@ function StepViewInner({ step, onDone, onBack }: { step: Step; onDone: (firstTry
       </div>
     </>
   );
+}
+
+/** Wrong numeric answer, shown over the question's own denominator: "You typed 0.1667 ≈ 6/36". */
+function YourFraction({ step, typed, reveal }: { step: Extract<Step, { k: 'num' }>; typed: string; reveal?: boolean }) {
+  const t = useT();
+  const f = answerAsFraction(step, typed);
+  if (!f) return null;
+  const want = Math.round(step.value * f.d);
+  return <div className="small mt">{reveal
+    ? t(Lf('You typed {0} ≈ {1}/{2}; the answer is {3}/{2}.', 'Yazdığın {0} ≈ {1}/{2}; doğru cevap {3}/{2}.', typed.trim(), f.k, f.d, want))
+    : t(Lf('You typed {0} ≈ {1}/{2} — out of {2}, count again.', 'Yazdığın {0} ≈ {1}/{2}; {2} içinden tekrar say.', typed.trim(), f.k, f.d))}</div>;
 }
 
 // ------------------------------------------------------------------ hands-on widgets (simulated randomness)

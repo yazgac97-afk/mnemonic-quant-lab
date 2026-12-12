@@ -298,6 +298,19 @@ export function parseAnswer(raw: string): number | null {
   return pct ? v / 100 : v;
 }
 
+/** For a wrong answer: the typed value written over the question's own denominator ("0.1667" on a
+ * 5/36 question → 6/36), so the learner sees what they actually counted. Null when it doesn't apply. */
+export function answerAsFraction(step: Extract<Step, { k: 'num' }>, raw: string): { k: number; d: number } | null {
+  const v = parseAnswer(raw);
+  if (v === null || !(step.value > 0 && step.value < 1) || !(v > 0 && v < 1)) return null;
+  let d = 0;
+  for (let n = 2; n <= 5000; n++) if (Math.abs(step.value * n - Math.round(step.value * n)) < 1e-7) { d = n; break; }
+  if (!d) return null;
+  const k = Math.round(v * d);
+  if (k <= 0 || Math.abs(v * d - k) > 0.02 * Math.max(1, k)) return null;
+  return { k, d };
+}
+
 export function checkNum(step: Extract<Step, { k: 'num' }>, raw: string): boolean {
   const v = parseAnswer(raw);
   if (v === null) return false;
