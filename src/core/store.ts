@@ -329,8 +329,6 @@ export function migrate(raw: unknown): AppState {
   // v2 → v3 (MQL 2.0): theme ids, new collections, nested financial defaults
   const th = merged.settings.theme as string;
   if (th === 'dark') merged.settings.theme = 'obsidian';
-  // Dec 2026: the Spread Desk look becomes the theme (asked by the user); applied once, other themes stay selectable
-  if (!(s.settings as Partial<Settings> | undefined)?.deskTheme) { merged.settings.theme = 'desk'; merged.settings.deskTheme = true; }
   if (!['desk', 'desk-light', 'tt', 'tt-light', 'obsidian', 'amber', 'navy', 'graphite', 'amoled', 'light', 'hc-dark', 'hc-light', 'system'].includes(merged.settings.theme)) merged.settings.theme = 'obsidian';
   merged.settings.fin = { ...base.settings.fin, ...(merged.settings.fin ?? {}) };
   merged.mistakes ??= [];
@@ -349,6 +347,14 @@ export function migrate(raw: unknown): AppState {
   if (!(merged.settings as Settings & { ttLook1?: boolean }).ttLook1) {
     if (merged.settings.theme === 'obsidian') merged.settings.theme = 'tt';
     (merged.settings as Settings & { ttLook1?: boolean }).ttLook1 = true;
+  }
+  // 2026-12-12: the Spread Desk look (user's brief) replaces the workstation look once — dark → desk, white → desk-light;
+  // a deliberately chosen other theme is kept, and a later choice is never overridden (flag read from the stored data)
+  if (!(s.settings as Partial<Settings> | undefined)?.deskTheme) {
+    const cur = merged.settings.theme;
+    if (cur === 'tt' || cur === 'obsidian') merged.settings.theme = 'desk';
+    else if (cur === 'tt-light') merged.settings.theme = 'desk-light';
+    merged.settings.deskTheme = true;
   }
   // A session still marked active was cut off by the app closing: keep its answers, mark it honestly.
   for (const x of merged.sessions ?? []) if (x.status === 'active') x.status = 'incomplete';

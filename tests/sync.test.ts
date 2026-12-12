@@ -18,7 +18,7 @@ describe('schema v3 migration', () => {
     const v2 = { version: 2, settings: { theme: 'dark', lang: 'tr' }, sessions: [session('a', 1)], cards: [card('c', [5])], records: { x: 3 } };
     const s = migrate(v2);
     expect(s.version).toBe(3);
-    expect(s.settings.theme).toBe('tt');
+    expect(s.settings.theme).toBe('desk');
     expect(s.settings.lang).toBe('tr');
     expect(s.sessions).toHaveLength(1);
     expect(s.cards[0].history).toHaveLength(1);
@@ -40,7 +40,7 @@ describe('schema v3 migration', () => {
   });
   it('keeps light theme and rejects unknown theme ids', () => {
     expect(migrate({ settings: { theme: 'light' } }).settings.theme).toBe('light');
-    expect(migrate({ settings: { theme: 'neon' } }).settings.theme).toBe('tt');
+    expect(migrate({ settings: { theme: 'neon' } }).settings.theme).toBe('desk');
   });
 });
 
@@ -119,8 +119,19 @@ describe('sync v2 protocol', () => {
 describe('Trading Workstation default (2026-12-08)', () => {
   it('moves the previous default once, keeps a deliberate choice afterwards', () => {
     const once = migrate({ settings: { theme: 'obsidian' } });
-    expect(once.settings.theme).toBe('tt');
+    expect(once.settings.theme).toBe('desk'); // obsidian → tt (2026-12-08) → desk (2026-12-12)
     expect(migrate({ ...once, settings: { ...once.settings, theme: 'obsidian' } }).settings.theme).toBe('obsidian');
     expect(migrate({ settings: { theme: 'light' } }).settings.theme).toBe('light');
+  });
+});
+
+describe('Spread Desk theme (2026-12-12)', () => {
+  it('moves the workstation themes once (dark → desk, white → desk-light), keeps other choices and later choices', () => {
+    expect(migrate({ settings: { theme: 'tt', ttLook1: true } }).settings.theme).toBe('desk');
+    expect(migrate({ settings: { theme: 'tt-light', ttLook1: true } }).settings.theme).toBe('desk-light');
+    expect(migrate({ settings: { theme: 'navy', ttLook1: true } }).settings.theme).toBe('navy');
+    const once = migrate({ settings: { theme: 'tt', ttLook1: true } });
+    expect(migrate({ ...once, settings: { ...once.settings, theme: 'tt' } }).settings.theme).toBe('tt');
+    expect(migrate(undefined).settings.theme).toBe('desk');
   });
 });
