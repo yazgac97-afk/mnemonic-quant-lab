@@ -1,9 +1,12 @@
+import { setGLang } from '../engines/gamble/lang';
 import { useAppState } from '../core/store';
 import { L, tx } from './core';
 export * from './core';
 
 export function useLang() {
-  return useAppState((s) => s.settings.lang);
+  const lang = useAppState((s) => s.settings.lang);
+  setGLang(lang); // gambling question text follows the reader's language (idempotent)
+  return lang;
 }
 
 export function useT(): (v: L | string) => string {

@@ -56,7 +56,7 @@ export function Runner<Q extends RQ = OQ>({ title, make, count, timed, game, onE
   const t = useT();
   const lang = useLang();
   const [i, setI] = useState(0);
-  const q = useMemo(() => make(i), [make, i]);
+  const q = useMemo(() => make(i), [make, i, lang]); // eslint-disable-line react-hooks/exhaustive-deps
   const [raw, setRaw] = useState('');
   const [choice, setChoice] = useState<number | null>(null);
   const [res, setRes] = useState<Done | null>(null);

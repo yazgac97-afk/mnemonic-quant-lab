@@ -42,7 +42,7 @@ export function ExamRunner({ onExit }: { onExit: () => void }) {
   const ex = useAppState((s) => s.gexam?.active);
   const [confirm, setConfirm] = useState(false);
   const [record, setRecord] = useState<ExamRecord | null>(null);
-  const qs = useMemo(() => (ex ? ex.items.map(qOf) : []), [ex?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const qs = useMemo(() => (ex ? ex.items.map(qOf) : []), [ex?.id, lang]); // eslint-disable-line react-hooks/exhaustive-deps
   // the test was submitted or replaced elsewhere (another tab, a sync) and there is no result to show here
   useEffect(() => { if (!ex && !record) onExit(); }, [ex, record, onExit]);
   if (record) return <ExamReview rec={record} onExit={onExit} />;

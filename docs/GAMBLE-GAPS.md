@@ -15,7 +15,7 @@ Status words: **have** (already works), **partial**, **missing**.
 - Android reminder, widget, voice read-out and mic answers; Windows reminder while open. **have** (not yet verified on a physical device)
 
 ## Gaps (status 12 Dec 2026, after the follow-up build)
-All twelve were built. Item 1 covers the 34 lessons; the question generators' prompts and solutions are still English only.
+All twelve were built. Lessons (34) and all question generators (56 topics, Bollman exercises, Dittmar worked rows and tables) are in Turkish too; numbers and answers are identical in both languages (tests check this).
 
 ## Original gap list
 1. **Turkish for the 34 Bollman/Dittmar lessons** — titles and bodies are English only. **missing**
