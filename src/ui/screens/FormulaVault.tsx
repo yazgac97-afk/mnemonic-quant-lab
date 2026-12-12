@@ -9,6 +9,7 @@ import { L, Lf, UI, fmtNum, useLang, useT } from '../../i18n';
 import { RichText, Tex, fmtPct } from '../components/kit';
 import type { ScreenProps } from '../App';
 import { ModuleHeader } from '../components/visual';
+import { FormulaIntel } from './FormulaIntel';
 
 /** Mastery = mean FSRS retrievability of the formula's card (0 if not in deck) blended with practice accuracy. */
 function useMastery(id: string): number | null {
@@ -144,6 +145,7 @@ function FormulaDetail({ f, onBack, onOpen }: { f: FormulaEntry; onBack: () => v
         <p className="mono small">{Object.entries(exampleVars).map(([k, v]) => `${k} = ${fmtNum(v, lang, 6)}`).join(',  ')}</p>
         <p>⇒ <Tex tex={f.result.tex} /> = <span className="mono cyan">{fmtNum(evaluate(f.expr, exampleVars), lang, 8)}</span></p>
       </div>
+      <FormulaIntel f={f} base={useMemo(() => { const o: Record<string, number> = {}; for (const v of f.vars) { const x = parseFloat((vars[v.sym] ?? '').replace(',', '.')); o[v.sym] = Number.isFinite(x) ? x : exampleVars[v.sym]; } return o; }, [vars, exampleVars, f])} />
       <FormulaPractice f={f} />
       {f.related.length > 0 && (
         <div className="panel">

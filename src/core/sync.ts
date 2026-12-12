@@ -111,6 +111,9 @@ export function mergeStates(local: AppState, remote: AppState): { state: AppStat
     course: mergeRecord(local.course, remote.course, (x, y) => (!!y.done !== !!x.done ? (y.done ? y : x) : y.step !== x.step ? (y.step > x.step ? y : x) : (y.t ?? 0) > (x.t ?? 0) ? y : x)),
     memCards: mergeRecord(local.memCards, remote.memCards, (x, y) => (y.reps !== x.reps ? (y.reps > x.reps ? y : x) : y.due > x.due ? y : x)),
     userCards: local.userCards || remote.userCards ? byId(local.userCards ?? [], remote.userCards ?? [], (x) => x) : undefined,
+    resil: local.resil || remote.resil ? { ladders: byId(local.resil?.ladders ?? [], remote.resil?.ladders ?? [], (x, y) => (y.steps.reduce((a, st) => a + st.tries.length, 0) > x.steps.reduce((a, st) => a + st.tries.length, 0) ? y : x)), records: byId(local.resil?.records ?? [], remote.resil?.records ?? [], (x) => x) } : undefined,
+    myBooks: local.myBooks || remote.myBooks ? byId(local.myBooks ?? [], remote.myBooks ?? [], (x) => x) : undefined,
+    lsl: local.lsl || remote.lsl ? { runs: byId(local.lsl?.runs ?? [], remote.lsl?.runs ?? [], (x) => x).sort((x, y) => x.t - y.t) } : undefined,
     gexam: local.gexam || remote.gexam ? { active: local.gexam?.active ?? remote.gexam?.active, history: byId(local.gexam?.history ?? [], remote.gexam?.history ?? [], (x) => x).sort((x, y) => x.endedAt - y.endedAt).slice(-200) } : undefined,
   };
   return {

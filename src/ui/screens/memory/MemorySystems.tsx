@@ -10,6 +10,69 @@ import { Rng } from '../../../core/rng';
 import { L, Lf, UI, useLang, useT } from '../../../i18n';
 import { downloadText } from '../../../platform';
 import { ArrowUp, ArrowDown, Trash2, Download, Upload, GripVertical, Play, DoorOpen } from 'lucide-react';
+import { interferenceLists, misplaced, missingLocus, notesRecall, parsePair, randomAccess, reverseOrder, scoreInterference, type DrillKind, type DrillQ } from '../../../engines/memory/palaceDrills';
+import { AIButton } from '../../components/AIButton';
+
+// ================================================================== palace drills (phase 3)
+function PalaceDrills({ p }: { p: MemoryPalace }) {
+  const t = useT();
+  const lang = useLang();
+  const [kind, setKind] = useState<DrillKind | null>(null);
+  const [seed, setSeed] = useState(1);
+  const [ans, setAns] = useState<string[]>([]);
+  const [phase, setPhase] = useState<'study' | 'study2' | 'answer' | 'done'>('answer');
+  const [started, setStarted] = useState(Date.now());
+  const nNotes = (p.notes ?? []).filter((x) => x?.trim()).length;
+  const n = Math.min(8, p.loci.length);
+  const data = useMemo((): { qs: DrillQ[]; lists?: { first: string[]; second: string[] } } | null => {
+    if (!kind) return null;
+    if (kind === 'reverse') return { qs: reverseOrder(p.loci).map((l, i) => ({ prompt: { en: `#${p.loci.length - i}`, tr: `#${p.loci.length - i}` }, answer: l })) };
+    if (kind === 'random') return { qs: randomAccess(p.loci, n, seed) };
+    if (kind === 'missing') return { qs: [missingLocus(p.loci, seed)] };
+    if (kind === 'misplaced') return { qs: [misplaced(p.loci, seed)] };
+    if (kind === 'notes') return { qs: notesRecall(p.loci, p.notes, n, seed) };
+    const lists = interferenceLists(WORDS[lang], n, seed);
+    return { qs: lists.second.map((w, i) => ({ prompt: { en: p.loci[i], tr: p.loci[i] }, answer: w })), lists };
+  }, [kind, seed, p, lang, n]);
+  const start = (k: DrillKind) => { setKind(k); setSeed(Date.now() % 1e9); setAns([]); setPhase(k === 'interference' ? 'study' : 'answer'); setStarted(Date.now()); };
+  const NAMES: Record<DrillKind, L> = { reverse: L('Reverse walk', 'Tersten yürü'), random: L('Random access', 'Rastgele erişim'), missing: L('Missing locus', 'Eksik locus'), misplaced: L('Spot the swap', 'Yer değişeni bul'), notes: L('Recall the associations', 'Çağrışımları hatırla'), interference: L('Interference test', 'Girişim testi') };
+  const ok = (q: { answer: string; pair?: [number, number] }, a: string) => (q.pair ? (() => { const pp = parsePair(a); return !!pp && pp[0] === q.pair![0] && pp[1] === q.pair![1]; })() : sameItem(q.answer, a));
+  const check = () => {
+    if (!data) return;
+    const res = data.qs.map((q, i) => ok(q, ans[i] ?? ''));
+    recordSession({ module: 'memory', game: `palace-${kind}`, startedAt: started, durationMs: Date.now() - started, items: data.qs.map((q, i) => ({ prompt: q.prompt.en, answer: q.answer, given: ans[i] ?? '', correct: res[i], ms: 0, category: 'palace', difficulty: data.qs.length })), score: res.filter(Boolean).length });
+    setPhase('done');
+  };
+  if (!kind || !data) return (
+    <div className="col gap-s">
+      <div className="row wrap gap-s">{(Object.keys(NAMES) as DrillKind[]).map((k) => <button key={k} className="btn sm" disabled={p.loci.length < 4 || (k === 'notes' && nNotes === 0)} title={k === 'notes' && nNotes === 0 ? t(L('Add notes (associations) to some loci first.', 'Önce bazı loci’lere not (çağrışım) ekle.')) : undefined} onClick={() => start(k)}>{t(NAMES[k])}</button>)}</div>
+      <AIButton label={L('Suggest associations for a hard item', 'Zor bir öğe için çağrışım öner')} context={`Memory palace "${p.name}" with loci: ${p.loci.slice(0, 40).join(', ')}. The learner wants several alternative vivid, interacting images to attach a hard-to-remember item to a locus. For formulas, combine the spatial image with what each symbol means and how the formula is built — imagery supports understanding, it does not replace the derivation.`} suggestions={[t(L('Give me 4 different images to store an item on one of my loci', 'Bir öğeyi loci’lerimden birine yerleştirmek için 4 farklı imge ver'))]} />
+    </div>
+  );
+  const res = phase === 'done' ? data.qs.map((q, i) => ok(q, ans[i] ?? '')) : [];
+  const intr = phase === 'done' && data.lists ? scoreInterference(ans, data.lists.first, data.lists.second, sameItem) : null;
+  return (
+    <div className="panel col">
+      <div className="row between"><strong>{t(NAMES[kind])}</strong><button className="btn sm ghost" onClick={() => setKind(null)}>{t(UI.back)}</button></div>
+      {phase === 'study' && data.lists && (<><div className="small muted">{t(L('List 1: place each word on its locus.', 'Liste 1: her kelimeyi kendi locus’una yerleştir.'))}</div><ol>{data.lists.first.map((w, i) => <li key={i}><span className="muted">{p.loci[i]}</span> → <b>{w}</b></li>)}</ol><button className="btn primary" onClick={() => setPhase('study2')}>{t(L('Next list', 'Sonraki liste'))}</button></>)}
+      {phase === 'study2' && data.lists && (<><div className="small muted">{t(L('List 2 on the same loci. Replace the old images. You will be asked for list 2.', 'Aynı loci’lerde liste 2. Eski imgelerin yerine koy. Liste 2 sorulacak.'))}</div><ol>{data.lists.second.map((w, i) => <li key={i}><span className="muted">{p.loci[i]}</span> → <b>{w}</b></li>)}</ol><button className="btn primary" onClick={() => setPhase('answer')}>{t(L('Recall list 2', 'Liste 2’yi hatırla'))}</button></>)}
+      {(phase === 'answer' || phase === 'done') && (
+        <>
+          {data.qs[0]?.shown && <ol className="small">{data.qs[0].shown.map((l, i) => <li key={i}>{l}</li>)}</ol>}
+          {data.qs.map((q, i) => (
+            <label key={i} className="row gap-s" style={{ flexWrap: 'nowrap' }}>
+              <span className="small muted" style={{ minWidth: 110 }}>{lang === 'tr' ? q.prompt.tr : q.prompt.en}</span>
+              <input className="input" style={{ flex: 1, borderColor: phase === 'done' ? (res[i] ? 'var(--green)' : 'var(--red)') : undefined }} disabled={phase === 'done'} value={ans[i] ?? ''} placeholder={q.pair ? '3, 7' : ''} onChange={(e) => { const a = [...ans]; a[i] = e.target.value; setAns(a); }} />
+              {phase === 'done' && !res[i] && <span className="small green">{q.answer}</span>}
+            </label>
+          ))}
+          {phase === 'answer' ? <button className="btn primary" onClick={check}>{t(L('Check', 'Kontrol et'))}</button>
+            : <div className="row gap-s wrap"><strong>{res.filter(Boolean).length}/{res.length}</strong>{intr && <span className="small">{t(Lf('{0} answers came from list 1 (interference).', '{0} cevap liste 1’den geldi (girişim).', intr.intrusions))}</span>}<button className="btn" onClick={() => start(kind)}>{t(L('Again', 'Tekrar'))}</button></div>}
+        </>
+      )}
+    </div>
+  );
+}
 
 // ================================================================== palace
 type Test = { kind: 'walk' | 'items'; items: string[]; answers: string[]; phase: 'study' | 'recall' | 'done'; started: number };
@@ -138,6 +201,7 @@ export function PalaceStudio() {
               <button className="btn sm" disabled={p.loci.length < 3} onClick={() => startTest('items')}><Play size={14} /> {t(L('Item test', 'Öğe testi'))}</button>
               <label className="small row gap-s">{t(L('items', 'öğe'))}<input className="input mono" type="number" min={3} max={Math.min(50, p.loci.length)} style={{ width: 64 }} value={Math.min(nItems, p.loci.length)} onChange={(e) => setNItems(Math.max(3, Math.min(50, Math.round(+e.target.value || 10))))} /></label>
             </div>
+            <PalaceDrills p={p} />
             <div className="small faint">{t(L('Drag rows (or use the arrows) to reorder. The door icon starts a new room at that locus.', 'Satırları sürükleyerek (veya oklarla) sıralayın. Kapı simgesi o locus’ta yeni bir oda başlatır.'))}</div>
             <ol className="col gap-s" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
               {p.loci.map((l, i) => {

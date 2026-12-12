@@ -14,7 +14,10 @@ Status words: **have** (already works), **partial**, **missing**.
 - Calculators: Hold’em outs & pot odds, baccarat exact (1/6/8 decks), BJ dealer outcomes. Trainers: basic strategy (EV per action), poker outs, bankroll / Kelly / ruin simulator. **have**
 - Android reminder, widget, voice read-out and mic answers; Windows reminder while open. **have** (not yet verified on a physical device)
 
-## Gaps to build (in this order)
+## Gaps (status 12 Dec 2026, after the follow-up build)
+All twelve were built. Item 1 covers the 34 lessons; the question generators' prompts and solutions are still English only.
+
+## Original gap list
 1. **Turkish for the 34 Bollman/Dittmar lessons** — titles and bodies are English only. **missing**
 2. **Tests**: back/forward, "check later" flag, blank count at submit, solutions and per-question AI only after submit, history, per-topic breakdown, retry wrong ones with the same numbers. Today: linear, feedback after each question. **partial**
 3. **Feedback layout**: result → your answer → correct answer → first diverging step → why → common mistake → AI → add card → next. **partial**

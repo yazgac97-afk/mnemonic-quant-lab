@@ -216,11 +216,21 @@ export interface AppState {
   gexam?: { active?: ExamState; history: ExamRecord[] };
   /** Cards the user made (e.g. from a mistake); reviewed with the same schedule as the built-in deck (state in memCards). */
   userCards?: UserCard[];
+  /** Learning Science Lab runs (phase 2): each a two-arm comparison with confidence ratings. */
+  lsl?: { runs: import('../engines/lsl').LslRun[] };
+  /** Fear & Resilience Academy (phase 8): exposure ladders and thought records. */
+  resil?: { ladders: ExposureLadder[]; records: ThoughtRecord[] };
+  /** Universal book engine (phase 6): user-imported books (text lives in IndexedDB; this is the index and progress). */
+  myBooks?: MyBook[];
 }
 
 export interface ExamItem { topic: string; seed: number; level: number }
 export interface ExamState { id: string; title: string; kind: string; items: ExamItem[]; answers: (string | null)[]; flags: boolean[]; i: number; startedAt: number }
 export interface ExamRecord { id: string; title: string; kind: string; items: ExamItem[]; answers: (string | null)[]; correct: boolean[]; startedAt: number; endedAt: number }
+export interface ExposureLadder { id: string; name: string; createdAt: number; steps: { id: string; text: string; suds: number; tries: { t: number; before: number; peak: number; after: number }[] }[] }
+export interface ThoughtRecord { id: string; t: number; situation: string; thought: string; distortions: string[]; forEv: string; againstEv: string; balanced: string; before: number; after: number }
+export interface MyBookChapter { id: string; title: string; chars: number; recall?: string; recallScore?: number; quiz?: { k: number; n: number }; done?: boolean }
+export interface MyBook { id: string; title: string; author?: string; format: string; addedAt: number; chars: number; chapters: MyBookChapter[] }
 export interface UserCard { id: string; front: string; back: string; lesson: string; createdAt: number; mistakeId?: string; source?: 'user' | 'ai' }
 
 /**
