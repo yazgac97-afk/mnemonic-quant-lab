@@ -7,7 +7,8 @@ import { AIButton } from '../../components/AIButton';
 import { useMemo, useRef, useState } from 'react';
 import { L, Lf, useLang, useT } from '../../../i18n';
 import { Rng } from '../../../core/rng';
-import { recordSession, type ItemResult } from '../../../core/store';
+import { type ItemResult } from '../../../core/store';
+import { useLiveSession } from '../../../core/liveSession';
 import { BS_HARD, BS_SOFT, BS_PAIRS, baccarat, passWin, type BJAction } from '../../../engines/gamble/math';
 import { dealBJ, cardLabel, type BJHand, type BJMode, dealPoker, pcard, pByRiver, pNext, potOddsNeed, type PokerSpot, simulateBankroll, betEV, betSD, kellyBinary, ruinEvenMoney, type BetSpec, type SimResult } from '../../../engines/gamble/trainers';
 import { LineChart } from '../../components/charts';
@@ -50,14 +51,18 @@ export function BlackjackTrainer({ rounds, onDone }: { rounds?: number; onDone?:
   const right = log.filter((x) => x.correct).length;
   let streak = 0; for (let j = log.length - 1; j >= 0 && log[j].correct; j--) streak++;
 
+  // each hand is saved as soon as it is answered (save-as-you-play)
+  const live = useLiveSession(() => ({ module: 'lab', game: 'gamble:bj-trainer', mode: 'practice' }));
   const save = (items: ItemResult[]) => {
-    if (items.length) recordSession({ module: 'lab', game: 'gamble:bj-trainer', mode: 'practice', status: 'completed', startedAt: t0.current, durationMs: Date.now() - t0.current, items, score: Math.round((100 * items.filter((x) => x.correct).length) / items.length) });
+    if (items.length) live.close({ status: 'completed' });
   };
   const choose = (a: BJAction) => {
     if (pick) return;
     setPick(a);
     const good = a === hand.key || (marginal && a === evBest);
-    setLog((x) => [...x, { prompt: `${cardLabel(hand.c1)},${cardLabel(hand.c2)} v ${cardLabel(hand.up)}`, answer: hand.key, given: a, correct: good, ms: Date.now() - tq.current, category: `trainer:bj-${hand.kind}`, difficulty: 1, t: Date.now() }]);
+    const item: ItemResult = { prompt: `${cardLabel(hand.c1)},${cardLabel(hand.c2)} v ${cardLabel(hand.up)}`, answer: hand.key, given: a, correct: good, ms: Date.now() - tq.current, category: `trainer:bj-${hand.kind}`, difficulty: 1, t: Date.now() };
+    setLog((x) => [...x, item]);
+    live.add(item);
   };
   const next = () => {
     if (rounds != null && log.length >= rounds) { save(log); onDone?.(); return; }
@@ -115,7 +120,7 @@ export function BlackjackTrainer({ rounds, onDone }: { rounds?: number; onDone?:
           {chart && <StrategyChart />}
         </div>
       )}
-      {!rounds && log.length > 0 && <button className="btn ghost" onClick={() => { save(log); setLog([]); t0.current = Date.now(); }}>{t(L('Save this session', 'Bu oturumu kaydet'))} ({log.length})</button>}
+      {!rounds && log.length > 0 && <button className="btn ghost" onClick={() => { save(log); setLog([]); t0.current = Date.now(); }}>{t(L('Finish this session', 'Bu oturumu bitir'))} ({log.length})</button>}
     </div>
   );
 }
@@ -158,9 +163,12 @@ export function PokerTrainer({ rounds, onDone }: { rounds?: number; onDone?: () 
   const shouldCall = pTurn >= need;
   const lastSpot = rounds != null && spots >= rounds && stage === 'call' && !!res;
 
+  const live = useLiveSession(() => ({ module: 'lab', game: 'gamble:poker-trainer', mode: 'practice' }));
   const record = (ok: boolean, given: string, answer: string, cat: string) => {
     setRes({ ok, given });
-    setLog((x) => [...x, { prompt: `${spot.hole.map(pcard).join(' ')} | ${spot.board.map(pcard).join(' ')} · ${stage}`, answer, given, correct: ok, ms: Date.now() - tq.current, category: cat, difficulty: 1, t: Date.now() }]);
+    const item: ItemResult = { prompt: `${spot.hole.map(pcard).join(' ')} | ${spot.board.map(pcard).join(' ')} · ${stage}`, answer, given, correct: ok, ms: Date.now() - tq.current, category: cat, difficulty: 1, t: Date.now() };
+    setLog((x) => [...x, item]);
+    live.add(item);
   };
   const submitNum = () => {
     if (res) return;
@@ -170,7 +178,7 @@ export function PokerTrainer({ rounds, onDone }: { rounds?: number; onDone?: () 
     else { const pct = v <= 1 && !raw.includes('%') && v > 0 ? v * 100 : v; record(Math.abs(pct - 100 * pRiver) <= 1.5, `${pct}%`, pc(pRiver), 'trainer:poker-river'); }
   };
   const save = (items: ItemResult[]) => {
-    if (items.length) recordSession({ module: 'lab', game: 'gamble:poker-trainer', mode: 'practice', status: 'completed', startedAt: t0.current, durationMs: Date.now() - t0.current, items, score: Math.round((100 * items.filter((x) => x.correct).length) / items.length) });
+    if (items.length) live.close({ status: 'completed' });
   };
   const next = () => {
     setRes(null); setRaw(''); tq.current = Date.now();
@@ -236,7 +244,7 @@ export function PokerTrainer({ rounds, onDone }: { rounds?: number; onDone?: () 
           </>
         )}
       </div>
-      {!rounds && log.length > 0 && <button className="btn ghost" onClick={() => { save(log); setLog([]); t0.current = Date.now(); }}>{t(L('Save this session', 'Bu oturumu kaydet'))} ({log.length})</button>}
+      {!rounds && log.length > 0 && <button className="btn ghost" onClick={() => { save(log); setLog([]); t0.current = Date.now(); }}>{t(L('Finish this session', 'Bu oturumu bitir'))} ({log.length})</button>}
     </div>
   );
 }

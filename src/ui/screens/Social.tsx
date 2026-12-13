@@ -4,7 +4,8 @@
  */
 import { useState } from 'react';
 import { Rng } from '../../core/rng';
-import { recordSession, setState, uid, useAppState, type ExposureLadder, type ThoughtRecord } from '../../core/store';
+import { useLiveSession } from '../../core/liveSession';
+import { setState, uid, useAppState, type ExposureLadder, type ThoughtRecord } from '../../core/store';
 import { L, Lf, useT } from '../../i18n';
 import { DISTORTIONS, DISTORTION_ITEMS, OBS_ITEMS, RESIL_CONCEPTS, RUBRIC, SCENARIOS, SOCIAL_CONCEPTS } from '../../data/social';
 import { shuffle } from '../../engines/lsl';
@@ -26,10 +27,10 @@ function ObsDrill() {
   const [i, setI] = useState(0);
   const [ans, setAns] = useState<boolean | null>(null);
   const [log, setLog] = useState<boolean[]>([]);
-  const [started] = useState(Date.now());
+  const live = useLiveSession(() => ({ module: 'lab', game: 'social:obs' }));
   if (i >= order.length) return <div className="col"><h3>{log.filter(Boolean).length}/{log.length}</h3><button className="btn" onClick={() => { setI(0); setLog([]); }}>{t(L('Again', 'Tekrar'))}</button></div>;
   const it = OBS_ITEMS[order[i]];
-  const pick = (obs: boolean) => { if (ans !== null) return; setAns(obs); const ok = obs === it.obs; const nl = [...log, ok]; setLog(nl); if (i + 1 === order.length) recordSession({ module: 'lab', game: 'social:obs', startedAt: started, durationMs: Date.now() - started, items: nl.map((x, j) => ({ prompt: OBS_ITEMS[order[j]].s.en, answer: String(OBS_ITEMS[order[j]].obs), given: '', correct: x, ms: 0, category: 'social:obs', difficulty: 1 })), score: nl.filter(Boolean).length }); };
+  const pick = (obs: boolean) => { if (ans !== null) return; setAns(obs); const ok = obs === it.obs; const nl = [...log, ok]; setLog(nl); live.add({ prompt: it.s.en, answer: String(it.obs), given: String(obs), correct: ok, ms: 0, category: 'social:obs', difficulty: 1, t: Date.now() }, { score: nl.filter(Boolean).length }); if (i + 1 === order.length) live.close({ score: nl.filter(Boolean).length, status: 'completed' }); };
   return (
     <div className="col">
       <div className="small muted">{t(L('Observation (anyone present could see or hear it) or interpretation (a guess about feelings or motives)?', 'Gözlem mi (orada olan herkes görebilir ya da duyabilir) yoksa yorum mu (duygu ya da güdüye dair tahmin)?'))} · {i + 1}/{order.length}</div>

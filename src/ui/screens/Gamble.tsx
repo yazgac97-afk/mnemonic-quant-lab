@@ -5,7 +5,9 @@
  */
 import { useMemo, useState, useCallback } from 'react';
 import { L, useLang, useT } from '../../i18n';
-import { LabHero, ChapterCard, SectionHead, GameTile, LessonReader, useRead, readMinutes } from '../components/LabHero';
+import { LabHero, ChapterCard, SectionHead, GameTile, LessonReader, useRead, readMinutes, DoneTag } from '../components/LabHero';
+import { doneWhere } from '../../core/doneMarks';
+import { varietyMaker } from '../../engines/gamble/plan';
 import { Sigma, CircleDot, Dices, Crown, Spade, Club, Diamond, Shuffle, GraduationCap, ChevronRight, Grid3x3, Sun } from 'lucide-react';
 import { COURSES } from '../../data/course';
 import type { ReactNode } from 'react';
@@ -70,12 +72,22 @@ export default function Gamble({ go, sub }: ScreenProps) {
     for (const se of sessions) for (const it of se.items) { const g = TOPIC_BY_ID[it.category as GTopic]?.group; if (!g) continue; const x = m.get(g) ?? { n: 0, k: 0 }; x.n++; if (it.correct) x.k++; m.set(g, x); }
     return m;
   }, [sessions]);
+  // ✓ done marks: practice sessions that answered a topic of the group (any session that saved answers)
+  const doneBy = useMemo(() => {
+    const m = new Map<GGroup, { times: number; last: number }>();
+    for (const se of sessions) {
+      if (!se.items.length) continue;
+      const gs = new Set(se.items.map((it) => TOPIC_BY_ID[it.category as GTopic]?.group).filter(Boolean) as GGroup[]);
+      for (const g of gs) { const x = m.get(g) ?? { times: 0, last: 0 }; x.times++; x.last = Math.max(x.last, se.startedAt + se.durationMs); m.set(g, x); }
+    }
+    return m;
+  }, [sessions]);
+  const doneAll = useMemo(() => { const xs = sessions.filter((s) => s.items.length && s.game === 'gamble:practice'); return xs.length ? { times: xs.length, last: Math.max(...xs.map((s) => s.startedAt + s.durationMs)) } : null; }, [sessions]);
 
   const make = useMemo(() => {
     if (!run) return (_i: number) => genGQ('dice-sum', 1);
-    const base = Date.now() % 1e7, tp = run.topics.length ? run.topics : ALL;
-    const order = run.kind === 'test' ? [...tp].sort(() => Math.sin(base) - 0.5) : tp;
-    return (i: number) => genGQ(order[(i * 7 + base) % order.length], base + i * 7919, 3);
+    // shuffled topic rounds, rotating question types, no recently seen wording (see engines/gamble/plan.ts)
+    return varietyMaker(run.topics.length ? run.topics : ALL, 3);
   }, [run]);
   const name = (x: string): [string, string] => { const d = TOPIC_BY_ID[x as GTopic]; return d ? [d.en, d.tr] : [x, x]; };
 
@@ -152,10 +164,10 @@ export default function Gamble({ go, sub }: ScreenProps) {
           <div className="tiles">
             {GROUPS.map((g) => {
               const xs = TOPICS.filter((x) => x.group === g), a = accBy.get(g);
-              return <GameTile key={g} icon={GAME[g].icon} color={GAME[g].color} name={GROUP_NAME[g][lang === 'tr' ? 1 : 0]} sub={GAME[g].sub[lang === 'tr' ? 1 : 0]} acc={a ? a.k / a.n : null} n={xs.length}
+              return <GameTile key={g} icon={GAME[g].icon} color={GAME[g].color} name={GROUP_NAME[g][lang === 'tr' ? 1 : 0]} sub={GAME[g].sub[lang === 'tr' ? 1 : 0]} acc={a ? a.k / a.n : null} n={xs.length} done={doneBy.get(g) ?? null}
                 onClick={() => setRun({ kind: 'practice', topics: xs.map((x) => x.id), title: GROUP_NAME[g][lang === 'tr' ? 1 : 0] })} />;
             })}
-            <GameTile icon={<Shuffle size={18} />} color={ACCENT} name={t(L('Everything', 'Hepsi'))} sub={t(L('Random mix of all topics', 'Tüm konulardan karışık'))} acc={answered ? correct / answered : null} n={TOPICS.length} onClick={() => setRun({ kind: 'practice', topics: ALL, title: t(L('Practice — everything', 'Alıştırma — hepsi')) })} />
+            <GameTile icon={<Shuffle size={18} />} color={ACCENT} name={t(L('Everything', 'Hepsi'))} sub={t(L('Random mix of all topics', 'Tüm konulardan karışık'))} acc={answered ? correct / answered : null} n={TOPICS.length} done={doneAll} onClick={() => setRun({ kind: 'practice', topics: ALL, title: t(L('Practice — everything', 'Alıştırma — hepsi')) })} />
           </div>
           <details className="panel tight custom-mix">
             <summary><strong>{t(L('Custom mix', 'Özel karışım'))}</strong> <span className="small muted">· {topics.length} {t(L('topics selected', 'konu seçili'))}</span></summary>
@@ -219,8 +231,14 @@ export default function Gamble({ go, sub }: ScreenProps) {
 function Sims() {
   const t = useT();
   const [w, setW] = useState<'bj' | 'poker' | 'bank'>('bj');
+  const ss = useAppState((s) => s.sessions);
+  const dn = (game: string) => doneWhere(ss, (s) => s.game === game);
   return (
     <div className="col" style={{ gap: 10 }}>
+      <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>
+        {dn('gamble:bj-trainer') && <span className="small">{t(L('Blackjack', 'Blackjack'))}: <DoneTag info={dn('gamble:bj-trainer')} /></span>}
+        {dn('gamble:poker-trainer') && <span className="small">{t(L('Poker', 'Poker'))}: <DoneTag info={dn('gamble:poker-trainer')} /></span>}
+      </div>
       <div className="tabbar">
         <button className={w === 'bj' ? 'on' : ''} onClick={() => setW('bj')}>{t(L('Blackjack strategy', 'Blackjack strateji'))}</button>
         <button className={w === 'poker' ? 'on' : ''} onClick={() => setW('poker')}>{t(L('Poker odds', 'Poker oranları'))}</button>

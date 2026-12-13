@@ -4,7 +4,8 @@
  */
 import { useMemo, useState } from 'react';
 import { Rng } from '../../core/rng';
-import { recordSession, useAppState } from '../../core/store';
+import { useAppState } from '../../core/store';
+import { useLiveSession } from '../../core/liveSession';
 import { L, Lf, useT } from '../../i18n';
 import { TRACKS, cq, checkCQ, CGEN_BY_ID, type CTopic } from '../../engines/curriculum';
 import { RichText } from '../components/kit';
@@ -20,16 +21,16 @@ function Practice({ topic, onExit }: { topic: CTopic; onExit: () => void }) {
   const [val, setVal] = useState('');
   const [res, setRes] = useState<boolean | null>(null);
   const [log, setLog] = useState<{ gen: string; seed: number; given: string; ok: boolean }[]>([]);
-  const [started] = useState(Date.now());
   const gens = topic.gens!;
+  const live = useLiveSession(() => ({ module: 'math', game: `cur:${gens.join('+')}` }));
   const cur = useMemo(() => { const gen = gens[i % gens.length]; const seed = base + i * 7919; return { gen, seed, q: cq(gen, seed) }; }, [i, base, gens]);
   if (i >= N) {
     const k = log.filter((x) => x.ok).length;
     return <div className="col"><h3>{t(topic.name)} · {k}/{N}</h3><button className="btn primary" onClick={onExit}>{t(L('Done', 'Bitti'))}</button></div>;
   }
-  const check = () => { const ok = checkCQ(cur.q, val); setRes(ok); setLog([...log, { gen: cur.gen, seed: cur.seed, given: val, ok }]); };
+  const check = () => { const ok = checkCQ(cur.q, val); setRes(ok); const nl = [...log, { gen: cur.gen, seed: cur.seed, given: val, ok }]; setLog(nl); live.add({ prompt: cur.q.prompt.en, answer: String(cur.q.answer), given: val, correct: ok, ms: 0, category: `cur:${cur.gen}`, difficulty: 1, seed: cur.seed, t: Date.now() }, { score: nl.filter((x) => x.ok).length }); };
   const next = () => {
-    if (i + 1 >= N) recordSession({ module: 'math', game: `cur:${gens.join('+')}`, startedAt: started, durationMs: Date.now() - started, items: log.map((x) => { const q = cq(x.gen, x.seed); return { prompt: q.prompt.en, answer: String(q.answer), given: x.given, correct: x.ok, ms: 0, category: `cur:${x.gen}`, difficulty: 1, seed: x.seed }; }), score: log.filter((x) => x.ok).length });
+    if (i + 1 >= N) live.close({ score: log.filter((x) => x.ok).length, status: 'completed' });
     setI(i + 1); setVal(''); setRes(null);
   };
   return (

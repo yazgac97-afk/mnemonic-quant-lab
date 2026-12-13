@@ -1,13 +1,13 @@
 /** Visual identity per module: icon, accent colour and tagline. */
 import {
-  LayoutDashboard, GraduationCap, Brain, Calculator, Sigma, Library, Swords, FlaskConical, Sparkles, Repeat2, Activity, Lightbulb, Settings2, Shapes, Percent, ArrowLeftRight, CandlestickChart, Layers, Spline, Waves, Landmark, ShieldAlert, NotebookPen, Dices, BookOpenCheck, Gauge, Waypoints, ListOrdered, Gamepad2, Timer, Store, Spade, Sun, Map as MapIcon, BookMarked, Crosshair, FlaskRound, BookPlus, Users, ShieldCheck, type LucideIcon,
+  LayoutDashboard, History, GraduationCap, Brain, Calculator, Sigma, Library, Swords, FlaskConical, Sparkles, Repeat2, Activity, Lightbulb, Settings2, Shapes, Percent, ArrowLeftRight, CandlestickChart, Layers, Spline, Waves, Landmark, ShieldAlert, NotebookPen, Dices, BookOpenCheck, Gauge, Waypoints, ListOrdered, Gamepad2, Timer, Store, Spade, Sun, Map as MapIcon, BookMarked, Crosshair, FlaskRound, BookPlus, Users, ShieldCheck, type LucideIcon,
 } from 'lucide-react';
 import { L } from '../i18n/core';
 
 export type ModuleId = 'dashboard' | 'academy' | 'memory' | 'math' | 'advmath' | 'vault' | 'arena' | 'lab' | 'coach' | 'srs' | 'analytics' | 'settings'
   | 'annual' | 'fxcarry' | 'futures' | 'indexlab' | 'options' | 'vol' | 'fixed' | 'risk'
   | 'mistakes' | 'probgym' | 'methods' | 'calibration' | 'stoch' | 'execlab' | 'games' | 'performance' | 'strategies' | 'tmtests' | 'floor' | 'optlab' | 'gamble' | 'basics' | 'today' | 'mastery' | 'books'
-  | 'estimation' | 'lsl' | 'curriculum' | 'mybooks' | 'social' | 'resilience';
+  | 'estimation' | 'lsl' | 'curriculum' | 'mybooks' | 'social' | 'resilience' | 'history';
 
 export interface ModuleIdentity {
   icon: LucideIcon;
@@ -60,5 +60,6 @@ export const MODULES: Record<ModuleId, ModuleIdentity> = {
   mybooks: { icon: BookPlus, accent: '#73cdeb', label: L('My Books', 'Kitaplarım'), short: L('My books', 'Kitaplarım'), tagline: L('Import any book and learn it chapter by chapter by retrieval', 'Herhangi bir kitabı içe aktar, bölüm bölüm geri getirerek öğren') },
   social: { icon: Users, accent: '#f2a7c3', label: L('Social Intelligence', 'Sosyal Zekâ'), short: L('Social', 'Sosyal'), tagline: L('Observation vs interpretation, scenario practice with feedback, concepts', 'Gözlem ve yorum, geri bildirimli senaryo pratiği, kavramlar') },
   resilience: { icon: ShieldCheck, accent: '#b9a3f5', label: L('Fear & Resilience', 'Korku ve Dayanıklılık'), short: L('Resilience', 'Dayanıklılık'), tagline: L('Exposure ladders, thought records and thinking traps — educational self-training', 'Maruz kalma merdivenleri, düşünce kayıtları ve düşünce tuzakları — eğitsel öz-çalışma') },
+  history: { icon: History, accent: '#5fbf8a', label: L('Results', 'Sonuçlar'), short: L('Results', 'Sonuçlar'), tagline: L('Everything you played, saved as you answer — with done marks per exercise', 'Oynadığın her şey, cevap verdikçe kaydedilir — her egzersiz için yapıldı işaretiyle') },
   settings: { icon: Settings2, accent: '#9aa4b0', label: L('Settings', 'Ayarlar'), short: L('Settings', 'Ayarlar'), tagline: L('Language, appearance, data and integrations', 'Dil, görünüm, veri ve entegrasyonlar') },
 };

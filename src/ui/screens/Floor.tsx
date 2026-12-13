@@ -1,4 +1,6 @@
 /** Trading Floor: deeper interview games (original designs) — markets, betting, arbitrage, sequences. */
+import { DoneTag } from '../components/LabHero';
+import { doneWhere } from '../../core/doneMarks';
 import { useState, type ReactNode } from 'react';
 import { L, useT, type L as LT } from '../../i18n';
 import { ModuleHeader } from '../components/visual';
@@ -77,6 +79,7 @@ export default function Floor({ go }: ScreenProps) {
                 <button key={x.id} className="list-item" onClick={() => setGame(x.id)}>
                   <div className="col gap-s" style={{ width: '100%', alignItems: 'stretch' }}>
                     <div className="row between"><strong>{t(x.name)}</strong><span className="tag">{t(L('level', 'seviye'))} {lv}</span></div>
+                    <DoneTag info={doneWhere(xs, () => true)} />
                     <div className="small muted" style={{ textAlign: 'left' }}>{t(x.blurb)}</div>
                     <div className="tiny faint" style={{ textAlign: 'left' }}>{learned ? `✓ ${t(L('lesson done', 'ders tamam'))} · ` : `${t(L('lesson not done yet', 'ders henüz yapılmadı'))} · `}{xs.length ? `${xs.length} × · ${t(x.scoreLabel)} ${fmt(best!)}` : t(L('not played yet', 'henüz oynanmadı'))}</div>
                   </div>

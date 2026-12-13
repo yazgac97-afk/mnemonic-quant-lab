@@ -3,6 +3,7 @@
  * Sub-routes: `books` library · `books/compare` · `books/<id>` chapters · `books/<id>/techniques|cards|coverage|route`.
  * Chapter lessons use the course player (progress in AppState.course); cards share AppState.memCards (ids "bk-…").
  */
+import { useLiveSession } from '../../core/liveSession';
 import { useMemo, useState } from 'react';
 import { ArrowLeft, Check, ChevronRight, Eye, RotateCcw, Shuffle } from 'lucide-react';
 import { L, Lf, useT } from '../../i18n';
@@ -304,7 +305,12 @@ function RouteTest({ list }: { list: RouteStop[] }) {
   const [picked, setPicked] = useState<number | null>(null);
   const [score, setScore] = useState({ right: 0, asked: 0 });
   const q = useMemo(() => routeQuestion(list, seed), [list, seed]);
-  const pick = (j: number) => { if (picked !== null) return; setPicked(j); setScore((s) => ({ right: s.right + (j === q.answer ? 1 : 0), asked: s.asked + 1 })); };
+  const live = useLiveSession(() => ({ module: 'memory', game: 'books:route-test' }));
+  const pick = (j: number) => {
+    if (picked !== null) return;
+    setPicked(j); setScore((s) => ({ right: s.right + (j === q.answer ? 1 : 0), asked: s.asked + 1 }));
+    live.add({ prompt: q.prompt.en, answer: String(q.choices[q.answer]), given: String(q.choices[j]), correct: j === q.answer, ms: 0, category: 'books:route', difficulty: 1, seed, t: Date.now() });
+  };
   return (
     <div className="panel bx-card">
       <div className="small muted mono">{t(Lf('Score {0} / {1}', 'Puan {0} / {1}', score.right, score.asked))}</div>

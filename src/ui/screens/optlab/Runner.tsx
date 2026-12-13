@@ -2,7 +2,8 @@
 import { MathText } from '../../mathText';
 import { useMemo, useRef, useState } from 'react';
 import { L, useLang, useT } from '../../../i18n';
-import { recordSession, setState } from '../../../core/store';
+import { setState } from '../../../core/store';
+import { useLiveSession } from '../../../core/liveSession';
 import { noteAnswer, seedFromId } from '../../../core/daily';
 import { Markdown, MdInline } from '../../components/Markdown';
 import { AskAI } from '../../components/AskAI';
@@ -64,9 +65,10 @@ export function Runner<Q extends RQ = OQ>({ title, make, count, timed, game, onE
   const [log, setLog] = useState<Done[]>([]);
   const [hint, setHint] = useState(false);
   const [finished, setFinished] = useState(false);
-  const t0 = useRef(Date.now());
   const tq = useRef(Date.now());
   const topRef = useRef<HTMLDivElement>(null);
+  // every answer is saved the moment it is checked (leaving early keeps it as an incomplete session)
+  const live = useLiveSession(() => ({ module: 'lab', game: `${prefix}:${game}`, mode: timed ? 'test' : 'practice' }));
 
   const submit = (given?: string | number) => {
     if (res) return;
@@ -76,6 +78,7 @@ export function Runner<Q extends RQ = OQ>({ title, make, count, timed, game, onE
     const d: Done = { q, given: q.answer.kind === 'choice' ? q.answer.choices[g as number] : String(g), ok, ms: Date.now() - tq.current };
     setRes(d);
     setLog((x) => [...x, d]);
+    live.add({ prompt: q.prompt.slice(0, 400), answer: answerText_(q), given: d.given, correct: ok, ms: d.ms, category: q.topic, difficulty: q.level, gen: `${prefix === 'optlab' ? 'optstruct' : prefix}:${q.topic}`, seed: seedFromId(q.id) ?? undefined, t: Date.now() });
     // gambling questions can be rebuilt from topic + seed + level: misses go to the Mistake Notebook, retries are logged there
     const seed = prefix === 'gamble' ? seedFromId(q.id) : null;
     if (seed != null) setState((s) => noteAnswer(s.mistakes, { module: 'gamble', gen: `gamble:${q.topic}`, seed, level: q.level, prompt: q.prompt, given: d.given, answer: answerText_(q), ok, ms: d.ms, now: Date.now() }));
@@ -88,13 +91,7 @@ export function Runner<Q extends RQ = OQ>({ title, make, count, timed, game, onE
     requestAnimationFrame(() => topRef.current?.scrollIntoView({ block: 'start' }));
   };
   const finish = (items: Done[]) => {
-    if (items.length) {
-      recordSession({
-        module: 'lab', game: `${prefix}:${game}`, mode: timed ? 'test' : 'practice', status: 'completed', startedAt: t0.current, durationMs: Date.now() - t0.current,
-        items: items.map((d) => ({ prompt: d.q.prompt.slice(0, 400), answer: answerText_(d.q), given: d.given, correct: d.ok, ms: d.ms, category: d.q.topic, difficulty: d.q.level, gen: `${prefix === 'optlab' ? 'optstruct' : prefix}:${d.q.topic}`, t: Date.now() })),
-        score: Math.round((items.filter((d) => d.ok).length / items.length) * 100),
-      });
-    }
+    if (items.length) live.close({ score: Math.round((items.filter((d) => d.ok).length / items.length) * 100), status: 'completed' });
     setFinished(true);
   };
 

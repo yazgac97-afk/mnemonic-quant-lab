@@ -5,9 +5,9 @@
  */
 import { AIButton } from './AIButton';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Check, ChevronRight, Clock3 } from 'lucide-react';
+import { Check, CheckCircle2, ChevronRight, Clock3 } from 'lucide-react';
 import { MODULES, type ModuleId } from '../modules';
-import { L, useT } from '../../i18n';
+import { L, useLang, useT } from '../../i18n';
 import { Ring } from './visual';
 import { Markdown } from './Markdown';
 
@@ -65,12 +65,22 @@ export function SectionHead({ icon, title, right, color }: { icon?: ReactNode; t
   );
 }
 
-export function GameTile({ icon, name, sub, acc, n, color, onClick }: { icon: ReactNode; name: string; sub: ReactNode; acc: number | null; n: number; color: string; onClick: () => void }) {
+/** ✓ Done mark for an exercise: how many times it was played and when last (from saved sessions). */
+export function DoneTag({ info }: { info: { times: number; last: number } | null | undefined }) {
+  const t = useT();
+  const lang = useLang();
+  if (!info) return null;
+  const d = new Date(info.last).toLocaleDateString(lang === 'tr' ? 'tr-TR' : 'en-GB', { day: 'numeric', month: 'short' });
+  return <span className="done-tag"><CheckCircle2 size={13} aria-hidden="true" />{t(L('Done', 'Yapıldı'))} · {info.times}× · {d}</span>;
+}
+
+export function GameTile({ icon, name, sub, acc, n, color, onClick, done }: { icon: ReactNode; name: string; sub: ReactNode; acc: number | null; n: number; color: string; onClick: () => void; done?: { times: number; last: number } | null }) {
   return (
     <button className="gtile" onClick={onClick} style={{ ['--tile' as string]: color }}>
       <span className="tile-ic">{icon}</span>
       <span className="tile-name">{name}</span>
       <span className="tile-sub">{sub}</span>
+      {done && <DoneTag info={done} />}
       <span className="tile-bar"><i style={{ width: `${acc == null ? 0 : Math.round(acc * 100)}%` }} /></span>
       <span className="tile-foot mono">{acc == null ? '—' : `${Math.round(acc * 100)}%`} · {n}</span>
     </button>

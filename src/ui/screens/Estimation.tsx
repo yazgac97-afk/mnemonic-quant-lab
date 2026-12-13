@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Rng } from '../../core/rng';
 import { recordSession } from '../../core/store';
+import { useLiveSession } from '../../core/liveSession';
 import { L, Lf, useT } from '../../i18n';
 import { SHORTCUTS, SHORTCUT_BY_ID, errors, estItem, shortcutChoices, withinTol, type EstItem } from '../../engines/estimation';
 import { RichText, Tex } from '../components/kit';
@@ -93,6 +94,7 @@ function Timed() {
   const N = 10;
   const cur = useMemo(() => { if (!run) return null; const r = new Rng(run.seed + run.i * 7919); const id = ids[r.int(0, ids.length - 1)]; const s = run.seed + run.i * 104729; return { id, seed: s, it: estItem(id, s) }; }, [run, ids]);
   const left = run && !shown ? Math.max(0, secs - (now - qStart.current) / 1000) : secs;
+  const live = useLiveSession(() => ({ module: 'math', game: 'estimation:timed' }));
   const submit = () => {
     if (!run || !cur) return;
     const g = parseFloat(val.replace(',', '.'));
@@ -100,11 +102,12 @@ function Timed() {
     const ok = !late && withinTol(g, cur.it.exact, tol);
     setShown({ ok, it: cur.it, late });
     setRun({ ...run, items: [...run.items, { id: cur.id, seed: cur.seed, given: val, ok, ms }] });
+    live.add({ prompt: cur.it.prompt.en, answer: String(cur.it.exact), given: val, correct: ok, ms, category: `est:${cur.id}`, difficulty: Math.round(1 / tol), seed: cur.seed, t: Date.now() }, { score: run.items.filter((x) => x.ok).length + (ok ? 1 : 0) });
   };
   const next = () => {
     if (!run) return;
     if (run.i + 1 >= N) {
-      recordSession({ module: 'math', game: 'estimation:timed', startedAt: run.started, durationMs: Date.now() - run.started, items: run.items.map((x) => { const it = estItem(x.id, x.seed); return { prompt: it.prompt.en, answer: String(it.exact), given: x.given, correct: x.ok, ms: x.ms, category: `est:${x.id}`, difficulty: Math.round(1 / tol), seed: x.seed }; }), score: run.items.filter((x) => x.ok).length });
+      live.close({ score: run.items.filter((x) => x.ok).length, status: 'completed' });
       setRun({ ...run, i: N }); setShown(null); return;
     }
     setRun({ ...run, i: run.i + 1 }); setShown(null); setVal(''); qStart.current = Date.now(); setNow(Date.now());

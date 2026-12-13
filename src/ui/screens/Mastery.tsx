@@ -11,7 +11,8 @@ import type { ScreenProps } from '../routes';
 import { allAnswers, drillGroups, gambleGroups, isGambleKey, topicName, TRAINERS, type TopicGroup } from './daily/topics';
 import { IS_GAMBLE_APP } from '../../appKind';
 import { Runner } from './optlab/Runner';
-import { genGQ, checkGQ, gAnswerText, TOPIC_BY_ID, type GQ, type GTopic } from '../../engines/gamble/questions';
+import { varietyMaker } from '../../engines/gamble/plan';
+import { checkGQ, gAnswerText, TOPIC_BY_ID, type GQ, type GTopic } from '../../engines/gamble/questions';
 import { QuestionRunner } from '../components/QuestionRunner';
 import { BlackjackTrainer, PokerTrainer } from './gamble/Trainers';
 import { Clock, Info } from 'lucide-react';
@@ -23,7 +24,7 @@ type Filter = 'all' | 'weak' | 'red' | 'amber' | 'green' | 'new' | 'stale';
 export function PracticeKey({ k, onExit }: { k: string; onExit: () => void }) {
   const t = useT();
   const lang = useLang();
-  const make = useMemo(() => { const base = Date.now() % 1e7; return (i: number) => genGQ(k.slice(7) as GTopic, base + i * 7919, 3); }, [k]);
+  const make = useMemo(() => varietyMaker([k.slice(7) as GTopic], 3), [k]);
   if (k.startsWith('trainer:bj')) return <div className="col" style={{ gap: 8 }}><button className="btn sm ghost" data-back onClick={onExit}>← {t(L('Back', 'Geri'))}</button><BlackjackTrainer /></div>;
   if (k.startsWith('trainer:poker')) return <div className="col" style={{ gap: 8 }}><button className="btn sm ghost" data-back onClick={onExit}>← {t(L('Back', 'Geri'))}</button><PokerTrainer /></div>;
   if (isGambleKey(k)) return <Runner<GQ> title={topicName(k, lang)} make={make} game="practice" prefix="gamble" accent="#e8c46a" check={checkGQ} answerOf={gAnswerText} topicName={(x) => { const d = TOPIC_BY_ID[x as GTopic]; return d ? [d.en, d.tr] : [x, x]; }} onExit={onExit} />;

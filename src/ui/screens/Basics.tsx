@@ -11,6 +11,7 @@ import { setState, useAppState } from '../../core/store';
 import { Markdown } from '../components/Markdown';
 import { AIButton } from '../components/AIButton';
 import { MathText } from '../mathText';
+import { useLiveSession } from '../../core/liveSession';
 import { explainStep } from '../../data/course/explain';
 import { answerAsFraction, checkNum, type CLesson, type Step, type Widget } from '../../data/course/probability';
 import { BOX_DAYS, CARDS, HOOKS, METHODS, type MemCard } from '../../data/course/memory';
@@ -103,9 +104,11 @@ export function Player({ lessons: COURSE, index, onExit, onNext }: { lessons: CL
   const total = steps.length;
 
   useEffect(() => { window.scrollTo({ top: 0 }); }, [i, finished]);
+  // every answered question is saved at once to Results (course progress itself is saved by save() below)
+  const live = useLiveSession(() => ({ module: 'lab', game: `course:${lesson.id}`, mode: 'course' }));
 
   const advance = (s = score) => {
-    if (i + 1 >= total) { save(lesson.id, { step: total, done: true, right: s.right, asked: s.asked }); setFinished(true); }
+    if (i + 1 >= total) { save(lesson.id, { step: total, done: true, right: s.right, asked: s.asked }); live.close({ score: s.asked ? Math.round((100 * s.right) / s.asked) : 100, status: 'completed' }); setFinished(true); }
     else { save(lesson.id, { step: i + 1, right: s.right, asked: s.asked }); setI(i + 1); }
   };
 
@@ -133,7 +136,12 @@ export function Player({ lessons: COURSE, index, onExit, onNext }: { lessons: CL
       ) : (
         <StepView key={`${lesson.id}-${i}`} step={step}
           onDone={(firstTry) => {
-            if (step.k === 'ask' || step.k === 'num' || step.k === 'recall') { const s = { right: score.right + (firstTry ? 1 : 0), asked: score.asked + 1 }; setScore(s); advance(s); } else advance();
+            if (step.k === 'ask' || step.k === 'num' || step.k === 'recall') {
+              const s = { right: score.right + (firstTry ? 1 : 0), asked: score.asked + 1 }; setScore(s);
+              const ans = step.k === 'num' ? String(step.value) : step.k === 'ask' ? (typeof step.choices[step.correct] === 'string' ? String(step.choices[step.correct]) : (step.choices[step.correct] as { en: string }).en) : '';
+              live.add({ prompt: ('md' in step ? (step.md as { en: string }).en : lesson.title.en).slice(0, 400), answer: ans, given: firstTry ? ans : '', correct: !!firstTry, ms: 0, category: `course:${lesson.id}`, difficulty: 1, t: Date.now() });
+              advance(s);
+            } else advance();
           }}
           onBack={i > 0 ? () => setI(i - 1) : undefined} />
       )}

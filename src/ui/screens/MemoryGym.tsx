@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Rng } from '../../core/rng';
 import { recordSession, setState, useAppState, type ItemResult } from '../../core/store';
+import { DoneTag } from '../components/LabHero';
+import { doneWhere } from '../../core/doneMarks';
 import { tier, updateLevel } from '../../core/adaptive';
 import { median } from '../../core/stats';
 import {
@@ -183,6 +185,7 @@ function MemoryHome({ onPlay }: { onPlay: (g: GameId) => void }) {
                     <div className="tile-ico"><Ic size={18} /></div>
                     <div className="body">
                       <div className="row between"><strong>{t(g.name)}</strong><span className="lvl">L{tier(lv)}</span></div>
+                      <DoneTag info={doneWhere(mem, (x) => x.game === g.id)} />
                       <div className="small muted">{t(g.desc)}</div>
                       <div className="lvl-bar"><div style={{ width: `${(lv / 10) * 100}%` }} /></div>
                     </div>

@@ -49,6 +49,7 @@ export const SCREENS: Record<Route, Lazy> = {
   fixed: lazy(() => import('./screens/fin/FixedIncomeLab')),
   risk: lazy(() => import('./screens/fin/RiskLab')),
   mistakes: lazy(() => import('./screens/Mistakes')),
+  history: lazy(() => import('./screens/History')),
   probgym: lazy(() => import('./screens/ProbabilityGym')),
   methods: lazy(() => import('./screens/MethodAcademy')),
   calibration: lazy(() => import('./screens/Calibration')),
@@ -144,6 +145,7 @@ const FULL_NAV: NavEntry[] = [
   e('resilience', 'personal', undefined, undefined, 'fear anxiety resilience exposure ladder thought record cognitive distortions korku kaygı dayanıklılık maruz kalma düşünce kaydı'),
   e('srs', 'personal', undefined, undefined, 'spaced repetition flashcards'),
   e('analytics', 'personal', undefined, undefined, 'stats performance'),
+  e('history', 'personal', undefined, undefined, 'results history saved sessions done exercises sonuçlar geçmiş yapılanlar kayıt'),
   e('settings', 'personal', undefined, undefined, 'preferences theme language backup sync'),
 ];
 
@@ -165,6 +167,7 @@ const GAMBLE_NAV: NavEntry[] = [
   e('gamble', 'math', 'sim', L('Trainers', 'Simülatörler'), 'blackjack basic strategy trainer poker odds outs bankroll kelly risk of ruin simulator simülatör kasa iflas'),
   e('mastery', 'personal', undefined, undefined, 'mastery map weak topics ustalık haritası zayıf konular'),
   e('mistakes', 'personal', undefined, undefined, 'mistake notebook errors retry wrong answers hata defteri'),
+  e('history', 'personal', undefined, undefined, 'results history saved sessions done exercises sonuçlar geçmiş yapılanlar kayıt'),
   e('settings', 'personal', undefined, undefined, 'preferences theme language backup'),
 ];
 
@@ -174,7 +177,7 @@ export const NAV_ENTRIES: NavEntry[] = IS_GAMBLE_APP ? GAMBLE_NAV : FULL_NAV;
 /** v0.2 Alt+1…0,−,= order (kept for muscle memory). */
 export const HOTKEY_ORDER: Route[] = IS_GAMBLE_APP ? ['basics', 'gamble', 'settings', 'today'] : ['dashboard', 'academy', 'memory', 'math', 'advmath', 'vault', 'arena', 'lab', 'coach', 'srs', 'analytics', 'settings'];
 
-export const ALL_ROUTES = (IS_GAMBLE_APP ? ['basics', 'gamble', 'settings', 'today', 'mastery', 'mistakes'] : Object.keys(SCREENS)) as Route[];
+export const ALL_ROUTES = (IS_GAMBLE_APP ? ['basics', 'gamble', 'settings', 'today', 'mastery', 'mistakes', 'history'] : Object.keys(SCREENS)) as Route[];
 export const HOME_ROUTE: Route = IS_GAMBLE_APP ? 'gamble' : 'dashboard';
 export function workspaceOf(r: Route): WorkspaceId {
   return NAV_ENTRIES.find((n) => n.route === r && !n.sub)?.ws ?? NAV_ENTRIES.find((n) => n.route === r)?.ws ?? 'today';

@@ -14,6 +14,7 @@ import { updateLevel, tier20 } from '../../core/adaptive';
 import { DRILL_MAX } from '../../engines/drill20';
 import { median } from '../../core/stats';
 import { buildQuestion } from '../../engines/registry';
+import { remember, seenRecently } from '../../core/variety';
 import { checkAnswer, ERROR_LABELS, type CheckResult } from '../../engines/math/check';
 import type { MathQuestion } from '../../engines/math/types';
 import { L, Lf, UI, useLang, useT } from '../../i18n';
@@ -84,6 +85,8 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
   const lang = useLang();
   const skills = useAppState((s) => s.skills);
   const sessionRng = useMemo(() => new Rng(), []);
+  const genQueue = useRef<string[]>([]);
+  const lastGen = useRef<string | null>(null);
   const startedAt = useRef(Date.now());
   const [items, setItems] = useState<(ItemResult & { q: MathQuestion; res: CheckResult })[]>([]);
   const [input, setInput] = useState('');
@@ -128,9 +131,18 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
       const r = replay[replayIdx.current++ % replay.length];
       return { q: buildQuestion(r.gen, r.seed, r.level), shownAt: activeNow() };
     }
-    const gen = sessionRng.pick(gens);
-    const seed = sessionRng.int(1, 2 ** 31 - 1);
-    return { q: buildQuestion(gen, seed, levelFor(gen)), shownAt: activeNow() };
+    // variety: every drill once per shuffled round (no immediate repeat), and skip a question seen recently on this device
+    if (!genQueue.current.length) {
+      let round = sessionRng.shuffle(gens);
+      if (round.length > 1 && round[0] === lastGen.current) round = [...round.slice(1), round[0]];
+      genQueue.current = round;
+    }
+    const gen = genQueue.current.shift()!;
+    lastGen.current = gen;
+    let q = buildQuestion(gen, sessionRng.int(1, 2 ** 31 - 1), levelFor(gen));
+    for (let k = 0; k < 6 && seenRecently(`${gen}|${q.prompt.en}`); k++) q = buildQuestion(gen, sessionRng.int(1, 2 ** 31 - 1), levelFor(gen));
+    remember(`${gen}|${q.prompt.en}`);
+    return { q, shownAt: activeNow() };
   };
   const [live, setLive] = useState<Live>(() => nextQuestion());
 

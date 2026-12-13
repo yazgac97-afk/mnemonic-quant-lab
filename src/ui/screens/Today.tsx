@@ -18,6 +18,7 @@ import { buildQueue, MemoryCards, userDeck } from './Basics';
 import { CARDS, type MemCard } from '../../data/course/memory';
 import { ALL_BOOK_CARDS, chapterTitle } from '../../data/books';
 import { COURSES } from '../../data/course';
+import { cachedMaker } from '../../engines/gamble/plan';
 import { Runner } from './optlab/Runner';
 import { genGQ, checkGQ, gAnswerText, TOPIC_BY_ID, type GQ, type GTopic } from '../../engines/gamble/questions';
 import { QuestionRunner } from '../components/QuestionRunner';
@@ -116,7 +117,7 @@ export default function Today({ go }: ScreenProps) {
     const ks = plan.weak.map((w) => w.key);
     if (ks.every(isGambleKey)) {
       const base = now % 1e7;
-      return <Runner<GQ> title={t(L('Weakest topics', 'Zayıf konular'))} make={(i) => genGQ(ks[i % ks.length].slice(7) as GTopic, base + i * 7919, 3)} count={8} game="weak" prefix="gamble" accent="#e8c46a" check={checkGQ} answerOf={gAnswerText} topicName={gName} onExit={() => finishStep('weak')} />;
+      return <Runner<GQ> title={t(L('Weakest topics', 'Zayıf konular'))} make={cachedMaker(`weak:${base}:${ks.join(',')}`, ks.map((k) => k.slice(7) as GTopic))} count={8} game="weak" prefix="gamble" accent="#e8c46a" check={checkGQ} answerOf={gAnswerText} topicName={gName} onExit={() => finishStep('weak')} />;
     }
     return <QuestionRunner module="math" game="today:weak" mode="fixed" questionCount={8} gens={ks.filter((k) => ANY_GEN[k])} title={L('Weakest topics', 'Zayıf konular')} onExit={() => finishStep('weak')} />;
   }

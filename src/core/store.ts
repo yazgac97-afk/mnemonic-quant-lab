@@ -519,7 +519,7 @@ export function recordSession(rec: Omit<SessionRecord, 'id'>): SessionRecord {
     s.sessions.push(full);
     const key = `${rec.module}:${rec.game}${rec.mode ? ':' + rec.mode : ''}`;
     if (!(key in s.records) || rec.score > s.records[key]) s.records[key] = rec.score;
-  });
+  }, { durable: true });
   return full;
 }
 

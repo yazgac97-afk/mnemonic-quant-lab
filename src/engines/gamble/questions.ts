@@ -741,9 +741,375 @@ function exQ(rng: Rng, g: BookEx['group']) {
   return { prompt: tl(`**Bollman, Exercise ${e.n}.** ${e.prompt}`, `**Bollman, Alıştırma ${e.n}.** ${e.prompt}`), answer: e.answer as GAnswer, solution: [...e.solution, ((_0) => tl(`Book answer: **${_0}**.`, `Kitabın cevabı: **${_0}**.`))(typeof e.book === 'number' ? (e.answer.kind === 'num' && e.answer.asPct ? `${e.book}%` : e.book) : e.book)], rationale: e.rationale };
 }
 
+// ───────────────────────── extra question types (Dec 2026) ─────────────────────────
+// More variety for the topics that repeated most. Used only for seeds ≥ V2_SEED (new practice, tests and
+// reviews), so every question already saved in history, tests or the Mistake Notebook rebuilds exactly as before.
+export const V2_SEED = 2_000_000_000;
+
+type Ev2 = { en: string; tr: string; f: (a: number, b: number) => boolean };
+const diceEvents = (): Ev2[] => [
+  { en: 'the total is even', tr: 'toplam çift', f: (a, b) => (a + b) % 2 === 0 },
+  { en: 'the total is at least 9', tr: 'toplam en az 9', f: (a, b) => a + b >= 9 },
+  { en: 'a double is rolled', tr: 'iki zar aynı sayıyı gösterir', f: (a, b) => a === b },
+  { en: 'at least one die shows a 6', tr: 'en az bir zar 6 gösterir', f: (a, b) => a === 6 || b === 6 },
+  { en: 'the total is 7', tr: 'toplam 7', f: (a, b) => a + b === 7 },
+  { en: 'both dice are odd', tr: 'iki zar da tek', f: (a, b) => a % 2 === 1 && b % 2 === 1 },
+  { en: 'the total is at most 5', tr: 'toplam en fazla 5', f: (a, b) => a + b <= 5 },
+  { en: 'the dice differ by exactly 1', tr: 'zarların farkı tam 1', f: (a, b) => Math.abs(a - b) === 1 },
+];
+const countDice = (f: (a: number, b: number) => boolean) => { let n = 0; for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) if (f(a, b)) n++; return n; };
+const RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
+type RlEv = { en: string; tr: string; f: (n: number) => boolean };
+const wheelEvents = (): RlEv[] => [
+  { en: 'red', tr: 'kırmızı', f: (n) => RED.has(n) }, { en: 'black', tr: 'siyah', f: (n) => !RED.has(n) },
+  { en: 'odd', tr: 'tek', f: (n) => n % 2 === 1 }, { en: 'even', tr: 'çift', f: (n) => n % 2 === 0 },
+  { en: 'low (1–18)', tr: 'düşük (1–18)', f: (n) => n <= 18 }, { en: 'high (19–36)', tr: 'yüksek (19–36)', f: (n) => n >= 19 },
+  { en: 'in the first dozen (1–12)', tr: 'ilk düzinede (1–12)', f: (n) => n <= 12 }, { en: 'in the first column (1, 4, …, 34)', tr: 'ilk sütunda (1, 4, …, 34)', f: (n) => n % 3 === 1 },
+];
+const countWheel = (f: (n: number) => boolean) => { let k = 0; for (let n = 1; n <= 36; n++) if (f(n)) k++; return k; };
+const nfT = (x: number) => nf(x).replace(/,/g, '{,}');
+const FIB = (() => { const F = [0, 1, 1]; for (let i = 3; i < 40; i++) F[i] = F[i - 1] + F[i - 2]; return F; })();
+const wheelName = (z: number) => (z === 1 ? tl('single-zero (37 pockets)', 'tek sıfırlı (37 cep)') : tl('double-zero (38 pockets)', 'çift sıfırlı (38 cep)'));
+
+const EXTRA: Partial<Record<GTopic, Gen[]>> = {
+  addition: [
+    (rng) => {
+      const [A, B] = rng.sample(diceEvents(), 2), nA = countDice(A.f), nB = countDice(B.f), nAB = countDice((a, b) => A.f(a, b) && B.f(a, b)), k = nA + nB - nAB;
+      return { prompt: tl(`Two dice are rolled. What is the probability that **${A.en}** or **${B.en}** (or both)?`, `İki zar atılıyor. **${A.tr}** ya da **${B.tr}** (ya da ikisi birden) olma olasılığı nedir?`), answer: prob(k / 36),
+        solution: [tl(`Count on the 36-square grid: A = ${nA}, B = ${nB}, both = ${nAB}.`, `36 karelik tabloda say: A = ${nA}, B = ${nB}, ikisi birden = ${nAB}.`), `$P(A\\cup B) = \\frac{${nA} + ${nB} - ${nAB}}{36} = ${frac(k, 36)} \\approx ${f4(k / 36)}$`],
+        rationale: tl('Inclusion–exclusion: squares in both events would be counted twice, so subtract them once.', 'İçerme–dışlama: iki olayda da olan kareler iki kez sayılır, bu yüzden bir kez çıkarılır.') };
+    },
+    (rng) => {
+      const z = rng.pick([1, 2]), N = 36 + z, [A, B] = rng.sample(wheelEvents(), 2), nA = countWheel(A.f), nB = countWheel(B.f), nAB = countWheel((n) => A.f(n) && B.f(n)), k = nA + nB - nAB;
+      return { prompt: tl(`On a ${wheelName(z)} wheel, what is the probability that the ball lands on a number that is **${A.en}** or **${B.en}**? (Zeros are neither.)`, `${wheelName(z)} çarkta topun **${A.tr}** ya da **${B.tr}** bir sayıya düşme olasılığı nedir? (Sıfırlar hiçbiri değildir.)`), answer: prob(k / N),
+        solution: [tl(`${A.en}: ${nA}, ${B.en}: ${nB}, both: ${nAB} numbers.`, `${A.tr}: ${nA}, ${B.tr}: ${nB}, ikisi birden: ${nAB} sayı.`), `$P = \\frac{${nA} + ${nB} - ${nAB}}{${N}} = ${frac(k, N)} \\approx ${f4(k / N)}$`],
+        rationale: tl('Count the overlap once. The zeros belong to no outside bet, which is where the house edge comes from.', 'Kesişimi bir kez say. Sıfırlar hiçbir dış bahse ait değildir; kasa avantajı buradan gelir.') };
+    },
+  ],
+  conditional: [
+    (rng) => {
+      let A: Ev2, B: Ev2, nB = 0, nAB = 0;
+      do { [A, B] = rng.sample(diceEvents(), 2); nB = countDice(B.f); nAB = countDice((a, b) => A.f(a, b) && B.f(a, b)); } while (nB === 0);
+      return { prompt: tl(`Two dice are rolled and you are told that **${B.en}**. What is the probability that **${A.en}**?`, `İki zar atılıyor ve **${B.tr}** olduğu söyleniyor. **${A.tr}** olma olasılığı nedir?`), answer: prob(nAB / nB),
+        solution: [tl(`Keep only the ${nB} squares where ${B.en}.`, `Yalnızca ${B.tr} olan ${nB} kareyi tut.`), tl(`Of those, ${nAB} also have ${A.en}.`, `Bunların ${nAB} tanesinde ${A.tr} da var.`), `$P(A\\mid B) = \\frac{${nAB}}{${nB}}${nAB ? ` = ${frac(nAB, nB)} \\approx ${f4(nAB / nB)}` : ' = 0'}$`],
+        rationale: tl('Given information shrinks the sample space: divide by the outcomes still possible, not by 36.', 'Verilen bilgi örnek uzayı daraltır: 36\'ya değil, hâlâ mümkün olan sonuçlara böl.') };
+    },
+    (rng) => {
+      let A: RlEv, B: RlEv, nB = 0, nAB = 0;
+      do { [A, B] = rng.sample(wheelEvents(), 2); nB = countWheel(B.f); nAB = countWheel((n) => A.f(n) && B.f(n)); } while (nB === 0);
+      return { prompt: tl(`The roulette ball landed on a number that is **${B.en}**. What is the probability that the number is also **${A.en}**?`, `Rulet topu **${B.tr}** bir sayıya düştü. Sayının aynı zamanda **${A.tr}** olma olasılığı nedir?`), answer: prob(nAB / nB),
+        solution: [tl(`${B.en} numbers: ${nB}. Of those, ${A.en}: ${nAB}.`, `${B.tr} sayılar: ${nB}. Bunlardan ${A.tr} olanlar: ${nAB}.`), `$P = \\frac{${nAB}}{${nB}}${nAB ? ` \\approx ${f4(nAB / nB)}` : ''}$`],
+        rationale: tl('Once you know which group the number is in, the zeros and every number outside the group no longer count.', 'Sayının hangi grupta olduğunu bilince sıfırlar ve grubun dışındaki sayılar artık sayılmaz.') };
+    },
+  ],
+  'cards-draw': [
+    (rng) => {
+      const n = rng.int(2, 6), k = nCr(4, 1) * nCr(48, n - 1), tot = nCr(52, n), p = k / tot;
+      return { prompt: tl(`You are dealt **${n}** cards. What is the probability of **exactly one ace**?`, `**${n}** kart dağıtılıyor. **Tam bir as** gelme olasılığı nedir?`), answer: prob(p),
+        solution: [tl(`Choose the ace: $\\binom41 = 4$. Choose the other ${n - 1} from the 48 non-aces: $\\binom{48}{${n - 1}} = ${nfT(nCr(48, n - 1))}$.`, `Ası seç: $\\binom41 = 4$. Diğer ${n - 1} kartı 48 as olmayandan seç: $\\binom{48}{${n - 1}} = ${nfT(nCr(48, n - 1))}$.`), `$P = \\frac{${nfT(k)}}{${nfT(tot)}} \\approx ${f4(p)}$`],
+        rationale: tl('Hypergeometric count: (ways to pick the wanted cards) × (ways to pick the rest), over all hands.', 'Hipergeometrik sayım: (istenen kartları seçme yolları) × (kalanları seçme yolları), bölü tüm eller.') };
+    },
+    (rng) => {
+      const n = rng.int(2, 5), p = nCr(40, n) / nCr(52, n);
+      return { prompt: tl(`You are dealt **${n}** cards. What is the probability that **none** of them is a face card (J, Q, K)?`, `**${n}** kart dağıtılıyor. Hiçbirinin resimli kart (J, Q, K) **olmama** olasılığı nedir?`), answer: prob(p),
+        solution: [tl('Non-face cards: 52 − 12 = 40.', 'Resimli olmayan kartlar: 52 − 12 = 40.'), `$P = \\binom{40}{${n}}/\\binom{52}{${n}} = ${nfT(nCr(40, n))}/${nfT(nCr(52, n))} \\approx ${f4(p)}$`],
+        rationale: tl('“None of them” means every card comes from the allowed pile.', '"Hiçbiri" demek, her kartın izin verilen gruptan gelmesi demektir.') };
+    },
+    () => {
+      const p = 12 / 51;
+      return { prompt: tl('Two cards are dealt. What is the probability that they are of the **same suit**?', 'İki kart dağıtılıyor. **Aynı renkten** olma olasılıkları nedir?'), answer: prob(p),
+        solution: [tl('The first card can be anything. 12 of the remaining 51 cards share its suit.', 'İlk kart herhangi biri olabilir. Kalan 51 kartın 12\'si onunla aynı renktedir.'), `$P = \\frac{12}{51} = ${frac(12, 51)} \\approx ${f4(p)}$`],
+        rationale: tl('Fix the first card and ask only about the second — often the fastest route.', 'İlk kartı sabitle ve yalnızca ikincisini sor — çoğu zaman en hızlı yol.') };
+    },
+  ],
+  ev: [
+    (rng) => {
+      const m = rng.pick([1, 2, 3, 5]), c = rng.pick([3, 4, 5, 8, 10, 12, 15, 20]), e = m * 3.5 - c;
+      return { prompt: tl(`You pay **${c}** to roll one die and receive **${m} ×** the number rolled. What is your expected profit per game?`, `Bir zar atmak için **${c}** ödüyorsun ve gelen sayının **${m} katını** alıyorsun. Oyun başına beklenen kârın nedir?`), answer: num(e, 0.01),
+        solution: [tl('Average face: $(1+2+\\dots+6)/6 = 3.5$.', 'Ortalama yüz: $(1+2+\\dots+6)/6 = 3.5$.'), `$E = ${m} \\times 3.5 - ${c} = ${e}$`],
+        rationale: tl('Expected value is linear: scale the average outcome, then subtract the cost.', 'Beklenen değer doğrusaldır: ortalama sonucu ölçekle, sonra maliyeti çıkar.') };
+    },
+    (rng) => {
+      const N = rng.pick([10, 20, 25, 40]), k1 = 1, k2 = rng.int(2, Math.floor(N / 4)), big = rng.pick([5, 8, 10, 15]), small = rng.pick([1, 2, 3]), cost = rng.pick([1, 2]);
+      const e = (k1 * big + k2 * small) / N - cost;
+      return { prompt: tl(`A prize wheel has **${N}** equal slots: 1 pays **${big}**, ${k2} pay **${small}**, the rest pay nothing. A spin costs **${cost}**. Expected profit per spin?`, `Bir ödül çarkında **${N}** eşit dilim var: 1 tanesi **${big}**, ${k2} tanesi **${small}** öder, kalanlar hiçbir şey ödemez. Bir çevirme **${cost}**. Çevirme başına beklenen kâr?`), answer: num(e, 0.01),
+        solution: [`$E[\\text{${tl('prize', 'ödül')}}] = \\frac{1\\cdot ${big} + ${k2}\\cdot ${small}}{${N}} = ${f4((big + k2 * small) / N)}$`, `$E = ${f4((big + k2 * small) / N)} - ${cost} = ${f4(e)}$`],
+        rationale: tl('Weight each prize by its probability and add; the cost is paid on every spin.', 'Her ödülü olasılığıyla ağırlıklandır ve topla; maliyet her çevirmede ödenir.') };
+    },
+  ],
+  binomial: [
+    (rng) => {
+      const [name, p, ptex] = rng.pick([[tl('red on a single-zero wheel', 'tek sıfırlı çarkta kırmızı'), 18 / 37, '18/37'], [tl('one number on a single-zero wheel', 'tek sıfırlı çarkta tek sayı'), 1 / 37, '1/37'], [tl('a 6 with one die', 'tek zarda 6'), 1 / 6, '1/6'], [tl('a natural in blackjack (infinite deck)', 'blackjack\'te natural (sonsuz deste)'), 8 / 169, '8/169']] as [string, number, string][]);
+      const n = rng.int(3, 20), P = 1 - (1 - p) ** n;
+      return { prompt: tl(`The chance of **${name}** is ${ptex} per try. Over **${n}** independent tries, what is the probability of **at least one** success?`, `**${name}** olasılığı deneme başına ${ptex}. **${n}** bağımsız denemede **en az bir** başarı olasılığı nedir?`), answer: prob(P),
+        solution: [tl(`P(no success) $= (1 - ${ptex})^{${n}} = ${f4((1 - p) ** n)}$`, `P(hiç başarı yok) $= (1 - ${ptex})^{${n}} = ${f4((1 - p) ** n)}$`), `$P = 1 - ${f4((1 - p) ** n)} = ${f4(P)}$`],
+        rationale: tl('“At least one” is easiest through its complement, “none at all”.', '"En az bir" en kolay tümleyeniyle, "hiç yok" ile hesaplanır.') };
+    },
+    (rng) => {
+      const n = rng.pick([36, 38, 50, 100, 200]), p = 18 / 38, sd = Math.sqrt(n * p * (1 - p));
+      return { prompt: tl(`You bet on red **${n}** times on a double-zero wheel (p = 18/38). What is the **standard deviation** of the number of wins?`, `Çift sıfırlı çarkta kırmızıya **${n}** kez oynuyorsun (p = 18/38). Kazanç sayısının **standart sapması** nedir?`), answer: num(sd, 0.02),
+        solution: [`$\\sigma = \\sqrt{np(1-p)} = \\sqrt{${n} \\cdot \\tfrac{18}{38} \\cdot \\tfrac{20}{38}} = ${sd.toFixed(3)}$`, tl(`Mean: $np = ${(n * p).toFixed(2)}$ wins.`, `Ortalama: $np = ${(n * p).toFixed(2)}$ kazanç.`)],
+        rationale: tl('Short-run swings are of order $\\sqrt{n}$, while the expected loss grows like $n$ — why the edge wins in the long run.', 'Kısa vadeli dalgalanmalar $\\sqrt{n}$ mertebesindedir, beklenen kayıp ise $n$ gibi büyür — avantajın uzun vadede kazanmasının sebebi.') };
+    },
+  ],
+  fallacy: [
+    (rng) => {
+      const n = rng.pick([5, 6, 8]), streak = 'H'.repeat(n), mix = Array.from({ length: n }, (_, i) => (i % 3 === 1 || i === n - 1 ? 'T' : 'H')).join('');
+      const c = tl('They are equally likely', 'Eşit olasılıklılar');
+      return { prompt: tl(`A fair coin is tossed ${n} times. Which exact sequence is more likely: **${streak}** or **${mix}**?`, `Adil bir para ${n} kez atılıyor. Hangi kesin dizi daha olası: **${streak}** mi **${mix}** mi?`),
+        answer: choice(rng, c, [streak, mix, tl('It depends on the previous tosses', 'Önceki atışlara bağlı')]),
+        solution: [tl(`Every exact sequence of ${n} tosses has probability $(1/2)^{${n}} = 1/${2 ** n}$.`, `${n} atışın her kesin dizisinin olasılığı $(1/2)^{${n}} = 1/${2 ** n}$.`)],
+        rationale: tl('A streak “looks” less random, but each specific sequence is equally rare. What is more likely is the *category* “some mix of H and T”.', 'Bir seri daha az rastgele "görünür", ama her belirli dizi aynı derecede nadirdir. Daha olası olan, "H ve T karışımı" *kategorisidir*.') };
+    },
+    (rng) => {
+      const k = rng.int(6, 9), n = rng.int(k + 1, k + 3);
+      return { prompt: tl(`A fair coin came up heads in **${k} of the last ${n}** tosses. What is the probability that the next toss is heads?`, `Adil bir para son **${n}** atışın **${k}** tanesinde yazı geldi. Sonraki atışın yazı olma olasılığı nedir?`), answer: prob(0.5),
+        solution: [tl('The coin is fair and tosses are independent.', 'Para adil ve atışlar bağımsız.'), '$P = \\frac12$'],
+        rationale: tl('Past tosses do not change a fair coin. (If the coin might be biased, that is a different question: estimate the bias, do not expect a correction.)', 'Geçmiş atışlar adil bir parayı değiştirmez. (Para hileli olabilirse başka bir soru olur: hileyi tahmin et, bir düzeltme bekleme.)') };
+    },
+  ],
+  fibonacci: [
+    (rng) => {
+      const n = rng.int(3, 14), nb = FIB[n + 2];
+      return { prompt: tl(`Fibonacci progression 1, 2, 3, 5, 8, … (one step up after each loss). After **${n}** straight losses, how large is the **next** bet?`, `Fibonacci ilerlemesi 1, 2, 3, 5, 8, … (her kayıptan sonra bir adım yukarı). Art arda **${n}** kayıptan sonra **sıradaki** bahis ne kadar?`), answer: num(nb, 0.01),
+        solution: [tl(`Bets so far: ${FIB.slice(2, n + 2).join(', ')}.`, `Şimdiye kadarki bahisler: ${FIB.slice(2, n + 2).join(', ')}.`), tl(`Next: $F_{${n + 2}} = ${nb}$ units.`, `Sıradaki: $F_{${n + 2}} = ${nb}$ birim.`)],
+        rationale: tl('Each bet is the sum of the two before it, so it grows by about φ ≈ 1.618 per loss.', 'Her bahis kendinden önceki ikisinin toplamıdır; her kayıpta yaklaşık φ ≈ 1.618 kat büyür.') };
+    },
+    (rng) => {
+      const L = rng.pick([50, 100, 200, 500, 1000]); let n = 1; while (FIB[n + 2] <= L) n++;
+      let m = 0; while (2 ** m <= L) m++;
+      return { prompt: tl(`Table maximum **${L}** units, Fibonacci progression from 1 unit. After how many straight losses does the next required bet **exceed** the maximum?`, `Masa üst sınırı **${L}** birim, 1 birimden Fibonacci ilerlemesi. Art arda kaç kayıptan sonra sıradaki gereken bahis üst sınırı **aşar**?`), answer: num(n, 0.01),
+        solution: [tl(`Next bet after $n$ losses is $F_{n+2}$: ${FIB.slice(3, n + 3).join(', ')}.`, `$n$ kayıptan sonraki bahis $F_{n+2}$: ${FIB.slice(3, n + 3).join(', ')}.`), tl(`First above ${L}: $F_{${n + 2}} = ${FIB[n + 2]}$ → n = ${n}. (A martingale would hit it after ${m} losses.)`, `${L}'in ilk üstündeki: $F_{${n + 2}} = ${FIB[n + 2]}$ → n = ${n}. (Martingale ${m} kayıpta ulaşırdı.)`)],
+        rationale: tl('The slower growth only delays the limit; it does not change the expected loss of each bet.', 'Daha yavaş büyüme yalnızca sınırı geciktirir; her bahsin beklenen kaybını değiştirmez.') };
+    },
+  ],
+  'rl-zeros': [
+    (rng) => {
+      const z = rng.int(1, 3), n = rng.pick([100, 200, 500, 1000]), B = rng.pick([1, 5, 10, 25]), loss = (n * B * z) / (36 + z);
+      return { prompt: tl(`A wheel has 1–36 and **${z}** zero(s). You make **${n}** single-number bets of **${B}** each (35 to 1). What is your expected total loss?`, `Bir çarkta 1–36 ve **${z}** sıfır var. Her biri **${B}** olan **${n}** tek sayı bahsi yapıyorsun (35'e 1). Beklenen toplam kaybın nedir?`), answer: num(loss, 0.05),
+        solution: [`HA $= \\frac{${z}}{${36 + z}} = ${pct(z / (36 + z))}$`, tl(`Expected loss $= ${n} \\times ${B} \\times \\frac{${z}}{${36 + z}} = ${loss.toFixed(2)}$`, `Beklenen kayıp $= ${n} \\times ${B} \\times \\frac{${z}}{${36 + z}} = ${loss.toFixed(2)}$`)],
+        rationale: tl('Expected loss = (total amount bet) × (house advantage). The number of spins does not change the percentage, only the amount.', 'Beklenen kayıp = (toplam yatırılan) × (kasa avantajı). Spin sayısı yüzdeyi değiştirmez, yalnızca tutarı.') };
+    },
+    (rng) => {
+      const z = rng.pick([1, 2]), k = rng.int(5, 40), p = 1 - (36 / (36 + z)) ** k;
+      return { prompt: tl(`On a ${wheelName(z)} wheel, what is the probability that **a zero comes up at least once** in **${k}** spins?`, `${wheelName(z)} çarkta **${k}** spinde **en az bir kez sıfır gelme** olasılığı nedir?`), answer: prob(p),
+        solution: [tl(`No zero on one spin: $\\frac{36}{${36 + z}}$.`, `Tek spinde sıfır gelmemesi: $\\frac{36}{${36 + z}}$.`), `$P = 1 - \\left(\\frac{36}{${36 + z}}\\right)^{${k}} = ${f4(p)}$`],
+        rationale: tl('Complement rule over independent spins.', 'Bağımsız spinlerde tümleyen kuralı.') };
+    },
+  ],
+  'rl-partage': [
+    (rng) => {
+      const n = rng.pick([100, 200, 400, 1000]), B = rng.pick([5, 10, 20, 50]), loss = (n * B) / 74;
+      return { prompt: tl(`Single-zero roulette with **la partage**. You make **${n}** even-money bets of **${B}**. What is the expected total loss?`, `**La partage** kurallı tek sıfırlı rulet. **${B}** tutarında **${n}** eşit para bahsi yapıyorsun. Beklenen toplam kayıp nedir?`), answer: num(loss, 0.05),
+        solution: [tl('HA with la partage: $\\frac{1}{74} \\approx 1.35\\%$.', 'La partage ile KA: $\\frac{1}{74} \\approx \\%1.35$.'), `$${n} \\times ${B} / 74 = ${loss.toFixed(2)}$`],
+        rationale: tl('Halving the zero loss halves the expected loss compared with 1/37.', 'Sıfır kaybını yarıya indirmek, 1/37\'ye göre beklenen kaybı yarıya indirir.') };
+    },
+    (rng) => {
+      const c = tl('An even-money bet (red/black etc.)', 'Eşit para bahsi (kırmızı/siyah vb.)');
+      return { prompt: tl('On a single-zero wheel with **la partage**, which bet has the **lowest** house advantage?', '**La partage** kurallı tek sıfırlı çarkta hangi bahsin kasa avantajı **en düşüktür**?'),
+        answer: choice(rng, c, [tl('A single number (35 to 1)', 'Tek sayı (35\'e 1)'), tl('A dozen (2 to 1)', 'Düzine (2\'ye 1)'), tl('A corner bet (8 to 1)', 'Köşe bahsi (8\'e 1)')]),
+        solution: [tl('La partage applies only to even-money bets: their HA is 1/74 ≈ 1.35%.', 'La partage yalnızca eşit para bahislerine uygulanır: KA\'ları 1/74 ≈ %1.35.'), tl('Every other bet keeps the full 1/37 ≈ 2.70%.', 'Diğer bütün bahisler tam 1/37 ≈ %2.70\'te kalır.')],
+        rationale: tl('Read the rule before choosing the bet: the same wheel can offer two different edges.', 'Bahsi seçmeden önce kuralı oku: aynı çark iki farklı avantaj sunabilir.') };
+    },
+  ],
+  'cr-point': [
+    (rng) => {
+      const p = rng.pick([4, 5, 6, 8, 9, 10]), w = ways2d6(p), P = 6 / (w + 6);
+      return { prompt: tl(`The point is **${p}**. What is the probability that the shooter **sevens out** (rolls 7 before ${p})?`, `Puan **${p}**. Atıcının **seven-out** olma (${p}'dan önce 7 atma) olasılığı nedir?`), answer: prob(P),
+        solution: [tl(`Ways: 7 → 6, ${p} → ${w}.`, `Yollar: 7 → 6, ${p} → ${w}.`), `$P = \\frac{6}{6 + ${w}} = ${frac(6, w + 6)} \\approx ${f4(P)}$`],
+        rationale: tl('Only the two deciding totals matter; other rolls just repeat the wait.', 'Yalnızca iki belirleyici toplam önemlidir; diğer atışlar beklemeyi tekrarlatır.') };
+    },
+    (rng) => {
+      const p = rng.pick([4, 5, 6, 8, 9, 10]), w = ways2d6(p);
+      return { prompt: tl(`On the come-out roll, what is the probability that **${p}** becomes the point?`, `Come-out atışında **${p}**'nın puan olma olasılığı nedir?`), answer: prob(w / 36),
+        solution: [tl(`${p} can be rolled ${w} ways of 36.`, `${p}, 36 yolun ${w} tanesiyle atılır.`), `$P = ${frac(w, 36)} \\approx ${f4(w / 36)}$`],
+        rationale: tl('Points 6 and 8 are set most often (5 ways each), 4 and 10 least (3 ways each).', '6 ve 8 en sık puan olur (her biri 5 yol), 4 ve 10 en az (her biri 3 yol).') };
+    },
+  ],
+  'cr-pass': [
+    (rng) => {
+      const m = rng.int(0, 2), [en, tr, k] = ([[ 'wins on the come-out roll (7 or 11)', 'come-out atışında kazanır (7 ya da 11)', 8], ['loses on the come-out roll (2, 3 or 12)', 'come-out atışında kaybeder (2, 3 ya da 12)', 4], ['sets a point (4, 5, 6, 8, 9 or 10)', 'puan kurar (4, 5, 6, 8, 9 ya da 10)', 24]] as [string, string, number][])[m];
+      return { prompt: tl(`What is the probability that a Pass line bet **${en}**?`, `Bir Pass line bahsinin **${tr}** olasılığı nedir?`), answer: prob(k / 36),
+        solution: [tl(`Count the ways on two dice: ${k} of 36.`, `İki zardaki yolları say: 36'da ${k}.`), `$P = ${frac(k, 36)} \\approx ${f4(k / 36)}$`],
+        rationale: tl('8 + 4 + 24 = 36: every come-out roll either decides the bet or sets a point.', '8 + 4 + 24 = 36: her come-out atışı ya bahsi sonuçlandırır ya da puan kurar.') };
+    },
+  ],
+  'cr-prop': [
+    (rng) => {
+      const [n, w] = rng.pick([['Any 7', 6], ['Any craps (2, 3, 12)', 4], ['Yo (11)', 2], ['Ace-deuce (3)', 2], ['Aces (2)', 1], ['Boxcars (12)', 1]] as [string, number][]), fair = (36 - w) / w;
+      return { prompt: tl(`What payout (x to 1) would make the one-roll bet **${n}** a **fair** bet?`, `Tek atışlık **${n}** bahsini **adil** yapacak ödeme (x'e 1) nedir?`), answer: num(fair, 0.01),
+        solution: [tl(`Win ${w} ways, lose ${36 - w} ways.`, `${w} yolla kazanır, ${36 - w} yolla kaybeder.`), `$x = \\frac{${36 - w}}{${w}} = ${fair.toFixed(2)}$`],
+        rationale: tl('Fair odds = losing ways : winning ways. The casino pays less, and the gap is its edge.', 'Adil oran = kaybettiren yollar : kazandıran yollar. Kumarhane daha az öder; aradaki fark avantajıdır.') };
+    },
+    (rng) => {
+      const n = rng.int(3, 10), p = (30 / 36) ** n;
+      return { prompt: tl(`You bet **Any 7** on **${n}** rolls in a row. What is the probability that you **lose every one**?`, `Art arda **${n}** atışta **Any 7** oynuyorsun. **Hepsini kaybetme** olasılığı nedir?`), answer: prob(p),
+        solution: [tl('One roll: not a 7 with probability 30/36 = 5/6.', 'Tek atış: 7 gelmemesi 30/36 = 5/6.'), `$P = (5/6)^{${n}} = ${f4(p)}$`],
+        rationale: tl('Independent rolls multiply.', 'Bağımsız atışlar çarpılır.') };
+    },
+  ],
+  'cr-hard': [
+    (rng) => {
+      const k = rng.pick([4, 6, 8, 10]), wEasy = ways2d6(k) - 1, P = 1 / (1 + wEasy + 6);
+      return { prompt: tl(`What is the probability that **hard ${k}** (${k / 2}–${k / 2}) rolls **before** a 7 or an easy ${k}?`, `**Hard ${k}**'nın (${k / 2}–${k / 2}) 7'den ya da easy ${k}'dan **önce** gelme olasılığı nedir?`), answer: prob(P),
+        solution: [tl(`Deciding outcomes: hard ${k} (1), easy ${k} (${wEasy}), 7 (6).`, `Belirleyici sonuçlar: hard ${k} (1), easy ${k} (${wEasy}), 7 (6).`), `$P = \\frac{1}{${1 + wEasy + 6}}$`],
+        rationale: tl('Ignore the rolls that settle nothing; only the deciding ways count.', 'Hiçbir şeyi sonuçlandırmayan atışları yok say; yalnızca belirleyici yollar sayılır.') };
+    },
+    (rng) => {
+      const k = rng.pick([4, 6, 8, 10]), wEasy = ways2d6(k) - 1, fair = wEasy + 6;
+      return { prompt: tl(`What payout (x to 1) would make **hard ${k}** a fair bet?`, `**Hard ${k}**'yı adil bir bahis yapacak ödeme (x'e 1) nedir?`), answer: num(fair, 0.01),
+        solution: [tl(`Lose ${wEasy + 6} ways (easy ${k} or 7), win 1 way.`, `${wEasy + 6} yolla kaybeder (easy ${k} ya da 7), 1 yolla kazanır.`), `$x = ${fair}$`],
+        rationale: tl(`The casino pays ${k === 6 || k === 8 ? 9 : 7} to 1, below the fair ${fair} to 1.`, `Kumarhane ${k === 6 || k === 8 ? 9 : 7}'e 1 öder; adil ${fair}'e 1'in altında.`) };
+    },
+  ],
+  'cr-field': [
+    () => ({ prompt: tl('What is the probability that a **Field** bet wins (2, 3, 4, 9, 10, 11 or 12)?', 'Bir **Field** bahsinin kazanma (2, 3, 4, 9, 10, 11 ya da 12) olasılığı nedir?'), answer: prob(16 / 36),
+      solution: [tl('Ways: 1 + 2 + 3 + 4 + 3 + 2 + 1 = 16.', 'Yollar: 1 + 2 + 3 + 4 + 3 + 2 + 1 = 16.'), `$P = ${frac(16, 36)} \\approx ${f4(16 / 36)}$`],
+      rationale: tl('Seven numbers but only 16 of 36 ways: the four losing totals (5–8) are the most common.', 'Yedi sayı ama 36 yolun yalnızca 16\'sı: kaybettiren dört toplam (5–8) en yaygın olanlardır.') }),
+    (rng) => {
+      const t12 = rng.pick([2, 3]), n = rng.pick([50, 100, 200]), B = rng.pick([5, 10, 25]), e = (2 + t12 + 14 - 20) / 36, loss = -e * n * B;
+      return { prompt: tl(`Field pays 2:1 on 2, **${t12}:1 on 12**, even money otherwise. Expected total loss over **${n}** bets of **${B}**?`, `Field 2'de 2:1, **12'de ${t12}:1**, diğerlerinde eşit para öder. **${B}** tutarında **${n}** bahiste beklenen toplam kayıp?`), answer: num(loss, 0.05),
+        solution: [`$E = \\frac{2 + ${t12} + 14 - 20}{36} = ${frac(2 + t12 + 14 - 20, 36)}$`, tl(`Loss $= ${n} \\times ${B} \\times ${f4(-e)} = ${loss.toFixed(2)}$`, `Kayıp $= ${n} \\times ${B} \\times ${f4(-e)} = ${loss.toFixed(2)}$`)],
+        rationale: tl('Expected loss scales with the amount bet; the 3:1 twelve cuts the edge from 5.56% to 2.78%.', 'Beklenen kayıp yatırılan tutarla ölçeklenir; 12\'de 3:1, avantajı %5.56\'dan %2.78\'e indirir.') };
+    },
+  ],
+  'cr-place': [
+    (rng) => {
+      const [k, a, b] = rng.pick([[6, 7, 6], [8, 7, 6], [5, 7, 5], [9, 7, 5], [4, 9, 5], [10, 9, 5]] as [number, number, number][]), m = rng.int(1, 6), bet = b * m, win = a * m;
+      return { prompt: tl(`A place bet of **${bet}** on **${k}** pays ${a} to ${b}. How much does it win if ${k} rolls before 7?`, `**${k}**'ya **${bet}** place bahsi ${a}'e ${b} öder. 7'den önce ${k} gelirse ne kadar kazanır?`), answer: num(win, 0.01),
+        solution: [`$${bet} \\times \\frac{${a}}{${b}} = ${win}$`],
+        rationale: tl(`Place bets are made in multiples of ${b} on ${k} so the ${a}:${b} payout is whole.`, `${k}'ya place bahisleri ${b}'in katlarıyla yapılır ki ${a}:${b} ödeme tam sayı olsun.`) };
+    },
+    (rng) => {
+      const k = rng.pick([4, 5, 6, 8, 9, 10]), w = ways2d6(k), P = w / (w + 6);
+      return { prompt: tl(`What is the probability that a place bet on **${k}** wins (${k} before 7)?`, `**${k}**'ya place bahsinin kazanma (7'den önce ${k}) olasılığı nedir?`), answer: prob(P),
+        solution: [`$P = \\frac{${w}}{${w} + 6} = ${frac(w, w + 6)} \\approx ${f4(P)}$`],
+        rationale: tl('Same race as the point: the number against the 6 ways of a 7.', 'Puandakiyle aynı yarış: sayı, 7\'nin 6 yoluna karşı.') };
+    },
+  ],
+  'bj-bust': [
+    (rng) => {
+      const up = rng.int(1, 10), d = dealerDist(up), p = 1 - d.bust;
+      return { prompt: tl(`Infinite deck, dealer stands on all 17s, upcard **${bjName(up)}**. What is the probability the dealer **does not bust** (ends on 17–21 or a natural)?`, `Sonsuz deste, krupiye tüm 17'lerde durur, açık kart **${bjName(up)}**. Krupiyenin **patlamama** (17–21 ya da natural ile bitirme) olasılığı nedir?`), answer: prob(p),
+        solution: [tl(`P(bust | ${bjName(up)}) = ${f4(d.bust)}.`, `P(patlama | ${bjName(up)}) = ${f4(d.bust)}.`), `$P = 1 - ${f4(d.bust)} = ${f4(p)}$`],
+        rationale: tl('Weak upcards (2–6) bust most often, which is why basic strategy stands on stiff hands against them.', 'Zayıf açık kartlar (2–6) en sık patlar; temel stratejinin onlara karşı sert ellerde durmasının sebebi budur.') };
+    },
+    (rng) => {
+      const up = rng.int(2, 10), x = rng.pick([17, 18, 19, 20]) as 17 | 18 | 19 | 20, d = dealerDist(up);
+      return { prompt: tl(`Infinite deck, dealer stands on all 17s, upcard **${bjName(up)}**. Probability the dealer finishes on **exactly ${x}**?`, `Sonsuz deste, krupiye tüm 17'lerde durur, açık kart **${bjName(up)}**. Krupiyenin **tam ${x}** ile bitirme olasılığı?`), answer: prob(d[x]),
+        solution: [tl('From the dealer’s final-total distribution for this upcard (exact recursion over the draws).', 'Bu açık kart için krupiyenin son toplam dağılımından (çekişler üzerinden kesin özyineleme).'), `$P(${x}) = ${f4(d[x])}$`],
+        rationale: tl('Knowing where the dealer usually lands tells you what your total must beat.', 'Krupiyenin genelde nerede bittiğini bilmek, toplamının neyi geçmesi gerektiğini söyler.') };
+    },
+  ],
+  'bj-natural': [
+    (rng) => {
+      const n = rng.pick([1, 2, 6, 8]), p = (16 * n) / (52 * n - 1);
+      return { prompt: tl(`${n}-deck shoe. Your **first card is an ace**. What is the probability that your second card is a ten-count (a natural)?`, `${n} desteli ayakkabı. **İlk kartın as**. İkinci kartının onluk olma (natural) olasılığı nedir?`), answer: prob(p),
+        solution: [tl(`Ten-count cards: $16n = ${16 * n}$; cards left: $52n - 1 = ${52 * n - 1}$.`, `Onluk kartlar: $16n = ${16 * n}$; kalan kartlar: $52n - 1 = ${52 * n - 1}$.`), `$P = \\frac{${16 * n}}{${52 * n - 1}} \\approx ${f4(p)}$`],
+        rationale: tl('Conditioning on the first card changes the deck only slightly — more so with fewer decks.', 'İlk karta göre koşullamak desteyi biraz değiştirir — deste azaldıkça daha çok.') };
+    },
+    (rng) => {
+      const n = rng.pick([1, 2, 6, 8]), c = 4 * n * 16 * n;
+      return { prompt: tl(`How many two-card **natural** combinations (ace + ten-count, order ignored) can be formed from a **${n}-deck** shoe?`, `**${n} desteli** ayakkabıdan kaç farklı iki kartlık **natural** kombinasyonu (as + onluk, sıra önemsiz) oluşur?`), answer: num(c, 0.01),
+        solution: [tl(`Aces: ${4 * n}; ten-count cards: ${16 * n}.`, `Aslar: ${4 * n}; onluklar: ${16 * n}.`), `$${4 * n} \\times ${16 * n} = ${nfT(c)}$`],
+        rationale: tl('Divide by all two-card hands, $\\binom{52n}{2}$, to get the probability.', 'Olasılık için tüm iki kartlık ellere, $\\binom{52n}{2}$, böl.') };
+    },
+  ],
+  'bj-65': [
+    (rng) => {
+      const B = rng.pick([10, 15, 20, 25, 50, 100]), d = 0.3 * B;
+      return { prompt: tl(`You bet **${B}** and get a natural. How much **less** do you win at 6:5 than at 3:2?`, `**${B}** oynuyorsun ve natural geliyor. 6:5'te 3:2'ye göre ne kadar **az** kazanırsın?`), answer: num(d, 0.01),
+        solution: [`$3:2 → ${1.5 * B}$, $6:5 → ${1.2 * B}$`, tl(`Difference $= 0.3 \\times ${B} = ${d}$`, `Fark $= 0.3 \\times ${B} = ${d}$`)],
+        rationale: tl('0.3 of the bet on roughly 1 hand in 21 is about 1.4% of all money bet.', 'Bahsin 0.3\'ü, yaklaşık 21 elde bir: tüm bahislerin kabaca %1.4\'ü.') };
+    },
+  ],
+  'bj-insurance': [
+    (rng) => {
+      const N = rng.int(20, 150), need = Math.ceil(N / 3);
+      return { prompt: tl(`The dealer shows an ace and **${N}** cards are unseen. Insurance pays 2 to 1. What is the **smallest number of ten-count cards** among them for insurance to have EV ≥ 0?`, `Krupiye as gösteriyor ve **${N}** kart görülmemiş. Sigorta 2'ye 1 öder. Sigortanın EV ≥ 0 olması için aralarında **en az kaç onluk** olmalı?`), answer: num(need, 0.01),
+        solution: [tl('EV ≥ 0 when $2T - (N - T) \\ge 0$, i.e. $T \\ge N/3$.', 'EV ≥ 0 için $2T - (N - T) \\ge 0$, yani $T \\ge N/3$.'), `$T \\ge ${N}/3 → T = ${need}$`],
+        rationale: tl('Insurance is a side bet on the hole card: worth it only when more than a third of the remaining cards are tens.', 'Sigorta kapalı karta yapılan bir yan bahistir: kalan kartların üçte birinden fazlası onluksa değer.') };
+    },
+    () => ({ prompt: tl('Infinite deck (P(ten) = 4/13). What is the **house advantage** of insurance (pays 2 to 1)?', 'Sonsuz deste (P(onluk) = 4/13). Sigortanın (2\'ye 1 öder) **kasa avantajı** nedir?'), answer: pctA(1 / 13),
+      solution: [`$E = 2\\cdot\\frac{4}{13} - \\frac{9}{13} = -\\frac{1}{13}$`, `HA $= ${pct(1 / 13)}$`],
+      rationale: tl('Without a count, insurance is a 7.69% bet — the basic strategy player never takes it.', 'Sayım olmadan sigorta %7.69\'luk bir bahistir — temel strateji oyuncusu onu hiç almaz.') }),
+  ],
+  'pk-start': [
+    (rng) => {
+      const n = rng.pick([50, 100, 200, 500]), p = 1 - (1 - 1 / 221) ** n;
+      return { prompt: tl(`Pocket aces come 1 time in 221. What is the probability of being dealt them **at least once in ${n} hands**?`, `Cepte aslar 221 elde 1 gelir. **${n} elde en az bir kez** gelme olasılığı nedir?`), answer: prob(p),
+        solution: [`$P = 1 - (220/221)^{${n}} = ${f4(p)}$`],
+        rationale: tl('Each deal is independent, so the complement rule applies.', 'Her dağıtım bağımsızdır; tümleyen kuralı geçerlidir.') };
+    },
+    () => ({ prompt: tl('On average, how many hands do you wait between **pocket pairs**?', 'Ortalama kaç elde bir **cep çifti** gelir?'), answer: num(1326 / 78, 0.01),
+      solution: [tl('P(pocket pair) = 78/1326 = 1/17.', 'P(cep çifti) = 78/1326 = 1/17.'), tl('Geometric waiting time: $1/p = 17$ hands.', 'Geometrik bekleme: $1/p = 17$ el.')],
+      rationale: tl('The mean wait for an event of probability $p$ is $1/p$ tries.', 'Olasılığı $p$ olan bir olay için ortalama bekleme $1/p$ denemedir.') }),
+  ],
+  'pk-flop': [
+    () => {
+      const p = 1 - nCr(46, 3) / nCr(50, 3);
+      return { prompt: tl('You hold no ace (and none is visible). What is the probability the flop contains **at least one ace**?', 'Elinde as yok (görünen de yok). Flop\'ta **en az bir as** olma olasılığı nedir?'), answer: prob(p),
+        solution: [`$1 - \\binom{46}{3}/\\binom{50}{3} = ${f4(p)}$`],
+        rationale: tl('Useful for judging how often an overcard ace arrives against your pair.', 'Çiftine karşı üstten bir asın ne sıklıkla geldiğini tartmak için yararlı.') };
+    },
+    () => ({ prompt: tl('You hold a pocket pair. What is the probability of flopping **four of a kind**?', 'Cep çiftin var. Flop\'ta **kare** gelme olasılığı nedir?'), answer: prob(48 / nCr(50, 3)),
+      solution: [tl('Both remaining cards of your rank plus any third card: $1 \\times 48$.', 'Değerinin kalan iki kartı artı herhangi bir üçüncü kart: $1 \\times 48$.'), `$P = 48/19{,}600 \\approx ${f4(48 / 19600)}$`],
+      rationale: tl('About 1 in 408 — rare enough to ignore when planning.', 'Yaklaşık 408\'de 1 — plan yaparken yok sayılacak kadar nadir.') }),
+  ],
+  'pk-outs': [
+    (rng) => {
+      const o = rng.pick([4, 8, 9, 12, 15]), p = nCr(47 - o, 2) / nCr(47, 2);
+      return { prompt: tl(`After the flop you have **${o} outs**. What is the probability of **missing on both** the turn and the river?`, `Flop'tan sonra **${o} out**'un var. Turn ve river'da **ikisini de kaçırma** olasılığı nedir?`), answer: prob(p),
+        solution: [`$\\binom{${47 - o}}{2}/\\binom{47}{2} = ${nfT(nCr(47 - o, 2))}/1081 = ${f4(p)}$`],
+        rationale: tl('The complement of “hit at least once by the river”.', '"River\'a kadar en az bir kez tutturma"nın tümleyeni.') };
+    },
+  ],
+  'pk-turn': [
+    (rng) => {
+      const o = rng.int(2, 15), x = (47 - o) / o;
+      return { prompt: tl(`With **${o} outs** after the flop, what are the **odds against** hitting on the turn (x : 1)? Give x.`, `Flop'tan sonra **${o} out** ile turn'de tutturmanın **aleyhteki oranı** (x : 1) nedir? x'i ver.`), answer: num(x, 0.02),
+        solution: [`$x = \\frac{47 - ${o}}{${o}} = ${x.toFixed(2)}$`],
+        rationale: tl('Odds against = misses : hits. Compare with the pot odds you are offered.', 'Aleyhteki oran = ıskalar : isabetler. Sana sunulan pot oranıyla karşılaştır.') };
+    },
+  ],
+  'pk-two': [
+    (rng) => {
+      const o = rng.int(2, 15), p = (o * (47 - o)) / nCr(47, 2);
+      return { prompt: tl(`You have **${o} outs** with two cards to come. Probability of hitting **exactly once**?`, `Gelecek iki kartla **${o} out**'un var. **Tam bir kez** tutturma olasılığı?`), answer: prob(p),
+        solution: [tl(`One out and one blank: $${o} \\times ${47 - o}$ pairs of $\\binom{47}{2} = 1081$.`, `Bir out ve bir boş: $\\binom{47}{2} = 1081$ çiftten $${o} \\times ${47 - o}$.`), `$P = ${o * (47 - o)}/1081 = ${f4(p)}$`],
+        rationale: tl('“Exactly once” excludes the boards where both cards are outs.', '"Tam bir kez", iki kartın da out olduğu board\'ları dışarıda bırakır.') };
+    },
+  ],
+  'pk-river': [
+    (rng) => {
+      const pot = rng.pick([60, 80, 100, 150, 200]), bet = rng.pick([20, 25, 40, 50, 75, 100]), need = bet / (pot + 2 * bet);
+      return { prompt: tl(`River decision: pot **${pot}**, opponent bets **${bet}**. What winning probability do you need to call **break-even**?`, `River kararı: pot **${pot}**, rakip **${bet}** bahis yapıyor. Başa baş **call** için ne kadar kazanma olasılığı gerekir?`), answer: prob(need),
+        solution: [tl(`You risk ${bet} to win ${pot + bet}.`, `${pot + bet} kazanmak için ${bet} riske atıyorsun.`), `$p = \\frac{${bet}}{${pot} + 2\\cdot${bet}} = ${f4(need)}$`],
+        rationale: tl('Break-even when p × (pot + bet) = (1 − p) × bet.', 'p × (pot + bahis) = (1 − p) × bahis olduğunda başa baş.') };
+    },
+  ],
+  'pk-runner': [
+    () => {
+      const p = pHit(2, 47, 2);
+      return { prompt: tl('You hold a pocket pair and missed the flop. Probability of making a **set by the river** (2 outs, two cards)?', 'Cep çiftin var ve flop\'u kaçırdın. **River\'a kadar set** yapma olasılığı (2 out, iki kart)?'), answer: prob(p),
+        solution: [`$1 - \\binom{45}{2}/\\binom{47}{2} = ${f4(p)}$`],
+        rationale: tl('About 8.4% — roughly 11 to 1 against.', 'Yaklaşık %8.4 — kabaca aleyhte 11\'e 1.') };
+    },
+  ],
+};
+
+/** Variant used for a seed: 0 = the original generator, k ≥ 1 = EXTRA[topic][k − 1]. Old seeds (< V2_SEED) always use 0. */
+export function variantOf(topic: GTopic, seed: number): number {
+  const ex = EXTRA[topic];
+  if (!ex?.length || seed < V2_SEED) return 0;
+  return Math.floor((seed - V2_SEED) / 7) % (ex.length + 1);
+}
+export const variantCount = (topic: GTopic): number => 1 + (EXTRA[topic]?.length ?? 0);
+
 export function genGQ(topic: GTopic, seed: number, level = 3): GQ {
   const rng = new Rng(seed);
-  const q = GENS[topic](rng, level);
+  const v = variantOf(topic, seed);
+  const q = (v ? EXTRA[topic]![v - 1] : GENS[topic])(rng, level);
   return { id: `${topic}-${seed}`, topic, level, ...q, prompt: texify(q.prompt), solution: q.solution.map(texify), rationale: texify(q.rationale) };
 }
 

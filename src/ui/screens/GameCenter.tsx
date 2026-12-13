@@ -21,6 +21,8 @@ import { LineChart } from '../components/charts';
 import { fmtPct } from '../components/kit';
 import { StrategyPanel } from '../components/StrategyPanel';
 import { Play, GraduationCap, ChevronRight, Shuffle, Zap } from 'lucide-react';
+import { DoneTag } from '../components/LabHero';
+import { doneWhere } from '../../core/doneMarks';
 
 const CAT_CLASS: Record<string, string> = { math: 'cat-math', prob: 'cat-prob', trading: 'cat-trading', fin: 'cat-fin', memory: 'cat-memory' };
 const moduleOf = (g: Game20) => (g.cat === 'prob' || g.cat === 'trading' ? 'arena' : 'math');
@@ -49,6 +51,7 @@ export default function GameCenter({ sub, go }: ScreenProps) {
               <div className="row between"><strong>{t(x.name)}</strong><ChevronRight size={16} /></div>
               <div className="small muted mt">{t(x.desc)}</div>
               <div className="small faint mt mono">{items.length ? `${items.length} · ${fmtPct(items.filter((i) => i.correct).length / items.length)}` : t(L('not played yet', 'henüz oynanmadı'))}</div>
+              <DoneTag info={doneWhere(ss, () => true)} />
             </button>
           );
         })}

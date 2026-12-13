@@ -9,6 +9,8 @@ import { ArrowLeft, ArrowRight, Flag, History, RotateCcw, Send } from 'lucide-re
 import { L, Lf, useLang, useT } from '../../../i18n';
 import { recordSession, setState, useAppState, type ExamItem, type ExamRecord, type ExamState } from '../../../core/store';
 import { noteAnswer } from '../../../core/daily';
+import { Rng } from '../../../core/rng';
+import { pickSeed, shapeOf } from '../../../engines/gamble/plan';
 import { genGQ, checkGQ, gAnswerText, gDiagnose, TOPIC_BY_ID, type GQ, type GTopic } from '../../../engines/gamble/questions';
 import { Markdown, MdInline } from '../../components/Markdown';
 import { MathText } from '../../mathText';
@@ -28,7 +30,14 @@ const tName = (x: string, lang: string) => { const d = TOPIC_BY_ID[x as GTopic];
 export function planExam(topics: GTopic[], seed = Date.now()): ExamItem[] {
   const tp = [...topics];
   for (let i = tp.length - 1; i > 0; i--) { const j = Math.floor((((seed >>> 0) + i * 2654435761) % 1e9) / 1e9 * (i + 1)); [tp[i], tp[j]] = [tp[j], tp[i]]; }
-  return Array.from({ length: EXAM_LEN }, (_, i) => ({ topic: tp[i % tp.length], seed: (seed % 1e7) + i * 7919 + 13, level: 3 }));
+  // varied question types per topic and no repeated wording pattern within one test (V2 seeds; older tests keep theirs)
+  const rng = new Rng(seed >>> 0), avoid = new Set<string>(), uses = new Map<string, number>();
+  return Array.from({ length: EXAM_LEN }, (_, i) => {
+    const topic = tp[i % tp.length], n = uses.get(topic) ?? 0; uses.set(topic, n + 1);
+    const s = pickSeed(topic, n + rng.int(0, 50), rng, avoid, 3);
+    avoid.add(shapeOf(genGQ(topic, s, 3)));
+    return { topic, seed: s, level: 3 };
+  });
 }
 
 export function startExam(kind: string, title: string, topics: GTopic[]) {
