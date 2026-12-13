@@ -11,6 +11,7 @@ import { setState, useAppState } from '../../core/store';
 import { Markdown } from '../components/Markdown';
 import { AIButton } from '../components/AIButton';
 import { MathText } from '../mathText';
+import { explainStep } from '../../data/course/explain';
 import { answerAsFraction, checkNum, type CLesson, type Step, type Widget } from '../../data/course/probability';
 import { BOX_DAYS, CARDS, HOOKS, METHODS, type MemCard } from '../../data/course/memory';
 
@@ -198,6 +199,7 @@ function StepViewInner({ step, onDone, onBack }: { step: Step; onDone: (firstTry
   const [picked, setPicked] = useState<number | null>(null);
   const [typed, setTyped] = useState('');
   const isQ = step.k === 'ask' || step.k === 'num';
+  const ex = explainStep(step);
 
   const submit = (ok: boolean) => {
     if (ok) setSolved(true);
@@ -240,7 +242,7 @@ function StepViewInner({ step, onDone, onBack }: { step: Step; onDone: (firstTry
         )}
         {step.k === 'num' && (
           <form className="bx-num" onSubmit={(e) => { e.preventDefault(); if (typed.trim() && solved === null) submit(checkNum(step, typed)); }}>
-            <input className="input" inputMode="decimal" value={typed} disabled={solved !== null} placeholder={t(L('e.g. 1/4, 0.25 or 25%', 'örn. 1/4, 0,25 veya %25'))} onChange={(e) => setTyped(e.target.value)} autoFocus />
+            <input className="input" inputMode="decimal" value={typed} disabled={solved !== null} placeholder={t(L('e.g. 1/4, 0.25 or 25%', 'örn. 1/4, 0.25 veya %25'))} onChange={(e) => setTyped(e.target.value)} autoFocus />
             <button className="btn primary" disabled={!typed.trim() || solved !== null}>{t(L('Check', 'Kontrol et'))}</button>
           </form>
         )}
@@ -253,11 +255,18 @@ function StepViewInner({ step, onDone, onBack }: { step: Step; onDone: (firstTry
         </div>
       )}
       {isQ && tries > 0 && solved === null && (
-        <div className="panel bx-fb hint"><Lightbulb size={16} /><div><strong>{t(L('Not quite — a hint:', 'Tam değil, bir ipucu:'))}</strong> <Markdown text={t(step.hint)} />{step.k === 'num' && <YourFraction step={step} typed={typed} />}</div></div>
+        <div className="panel bx-fb hint"><Lightbulb size={16} /><div><strong>{t(L('Not quite — a hint:', 'Tam değil, bir ipucu:'))}</strong> <Markdown text={t(ex?.hint ?? step.hint)} />{step.k === 'num' && <YourFraction step={step} typed={typed} />}</div></div>
       )}
       {isQ && solved !== null && (
         <div className={`panel bx-fb ${solved ? 'ok' : 'bad'}`}>
           <div><strong>{solved ? t(L('Correct!', 'Doğru!')) : t(L('Here is the answer:', 'Cevap şu:'))}</strong> <Markdown text={t(step.why)} />{!solved && step.k === 'num' && <YourFraction step={step} typed={typed} reveal />}</div>
+        </div>
+      )}
+      {isQ && solved !== null && ex && (
+        <div className="panel bx-ex">
+          <div className="bx-ex-h">{t(L('Step by step', 'Adım adım'))}</div>
+          <Markdown text={t(ex.steps)} />
+          {ex.trap && <div className="bx-ex-trap"><strong>{t(L('Common mistake:', 'Sık yapılan hata:'))}</strong> <Markdown text={t(ex.trap)} /></div>}
         </div>
       )}
 

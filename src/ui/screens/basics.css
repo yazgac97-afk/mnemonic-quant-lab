@@ -122,3 +122,12 @@
 .bx-recall-key { display: flex; gap: 8px; align-items: flex-start; font-size: 14.5px; cursor: pointer; }
 .bx-recall-key input { margin-top: 4px; flex: 0 0 auto; }
 @media (max-width: 420px) { .bx-claims li { grid-template-columns: 1fr; gap: 4px; } .bx-claim-k { justify-self: start; } }
+
+/* worked explanation after a course question */
+.bx-ex { padding: 12px 14px; font-size: 14.5px; line-height: 1.6; }
+.bx-ex-h { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; opacity: .7; margin-bottom: 6px; }
+.bx-ex ol { margin: 0; padding-left: 20px; }
+.bx-ex ol li { margin: 4px 0; }
+.bx-ex p { margin: 6px 0 0; }
+.bx-ex-trap { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line, rgba(127,127,127,.25)); }
+.bx-ex-trap p { display: inline; margin: 0; }
