@@ -95,3 +95,13 @@ describe('variety planner', () => {
     expect(new Set(shapes).size).toBeGreaterThanOrEqual(17);
   });
 });
+
+describe('answer text for tiny values (2026-12-19)', () => {
+  it('keeps significant digits instead of showing 0', async () => {
+    const { gAnswerText } = await import('../src/engines/gamble/questions');
+    const q = { answer: { kind: 'num', value: 40 / 2598960, unit: 'p' } } as unknown as GQ;
+    expect(gAnswerText(q)).toBe('0.0000154');
+    const q2 = { answer: { kind: 'num', value: 0.1389, unit: 'p' } } as unknown as GQ;
+    expect(gAnswerText(q2)).toBe('0.1389');
+  });
+});

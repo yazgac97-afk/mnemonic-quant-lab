@@ -1162,6 +1162,8 @@ export const gAnswerText = (q: GQ): string => {
   const a = q.answer;
   if (a.kind === 'choice') return a.choices[a.correct];
   if (a.asPct) return `${a.value.toFixed(3).replace(/0+$/, '').replace(/\.$/, '')}%`;
+  // very small values (e.g. a straight flush, 0.0000154) keep 3 significant digits instead of rounding to 0
+  if (a.value !== 0 && Math.abs(a.value) < 0.001) return Number(a.value.toPrecision(3)).toString();
   const d = a.unit === 'p' ? 4 : Math.abs(a.value) >= 100 ? 2 : 4;
   return a.value.toFixed(d).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
 };
