@@ -123,7 +123,7 @@ export default function Mistakes({ sub }: ScreenProps) {
 
       {mistakes.length === 0 ? (
         <div className="panel"><p className="muted">{t(L('No mistakes recorded yet. Wrong answers from Mental Math, the Arena drills and Advanced Mathematics land here automatically, with the exact question so you can retry it.', 'Henüz kayıtlı hata yok. Zihinsel Matematik, Arena alıştırmaları ve İleri Matematik’teki yanlış cevaplar, aynı soruyu tekrar deneyebilmeniz için otomatik olarak buraya düşer.'))}</p>
-          <p className="muted small">{t(L('Gambling practice and tests are recorded too. A missed question comes back one day later; after one correct retry it comes back three days later; two correct retries in a row close it.', 'Kumar alıştırma ve testleri de kaydedilir. Yanlış yapılan soru bir gün sonra tekrar gelir; bir doğru tekrardan sonra üç gün sonra gelir; art arda iki doğru tekrar onu kapatır.'))}</p></div>
+          <p className="muted small">{t(L('Gambling practice and tests are recorded too. A missed question comes back one day later (the same numbers); after one correct answer it comes back three days later with new numbers of the same kind. It closes after two correct answers in a row, at least one of them on new numbers — repeating the same question is not mastery.', 'Kumar alıştırma ve testleri de kaydedilir. Yanlış yapılan soru bir gün sonra aynı sayılarla tekrar gelir; bir doğru cevaptan sonra üç gün sonra aynı türden yeni sayılarla gelir. Art arda iki doğru cevapla kapanır — en az biri yeni sayılarla olmalı; aynı soruyu tekrarlamak ustalık sayılmaz.'))}</p></div>
       ) : (
         <>
           <div className="grid g2">
