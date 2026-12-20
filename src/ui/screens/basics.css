@@ -131,3 +131,9 @@
 .bx-ex p { margin: 6px 0 0; }
 .bx-ex-trap { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line, rgba(127,127,127,.25)); }
 .bx-ex-trap p { display: inline; margin: 0; }
+/* wide screens: lesson text on the left, the interactive example beside it */
+@media (min-width: 760px) {
+  .bx-card.bx-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 20px; align-items: start; }
+}
+/* the dice table sits beside the hint text on wide screens */
+@media (min-width: 760px) { .bx-fb .dice-grid .dg-wrap { flex-wrap: nowrap; } }

@@ -300,7 +300,8 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
       return;
     }
     setFeedback({ q, res, ms });
-    if (res.ok && !settings.showMethodAfterCorrect && mode !== 'learn') setTimeout(() => advanceRef.current(), 450);
+    // speed mode (autoAccept) keeps the pace: a right answer moves on by itself
+    if (res.ok && (autoAccept || (!settings.showMethodAfterCorrect && mode !== 'learn'))) { const at = live.shownAt; setTimeout(() => { if (liveRef.current.shownAt === at) advanceRef.current(); }, autoAccept ? 250 : 450); } // not twice if Enter already moved on
     if (mode === 'survival' && !res.ok && lives - 1 <= 0) setTimeout(finish, 1500);
   };
 
@@ -336,6 +337,8 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
   const openHelp = () => { if (!paused) pauseClock(); setHelpOpen(true); };
   const closeHelp = () => { if (!paused) resumeClock(); setHelpOpen(false); };
 
+  const liveRef = useRef(live);
+  liveRef.current = live;
   const advanceRef = useRef(advance);
   advanceRef.current = advance;
   const togglePause = () => { if (paused) { resumeClock(); setPaused(false); } else { pauseClock(); setPaused(true); } };
@@ -363,9 +366,9 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
         <span className="row gap-s">
           {!q.holdMs && <SpeakButton text={t(q.prompt)} />}
           {help && <button className="btn sm ghost" onClick={openHelp}><HelpCircle size={14} /> {t(L('How to Play?', 'Nasıl Oynanır?'))}</button>}
-          <button className="btn sm ghost" onClick={togglePause} aria-pressed={paused}>{paused ? <Play size={14} /> : <Pause size={14} />} {t(paused ? L('Resume', 'Devam') : L('Pause', 'Duraklat'))}</button>
+          <button className="btn sm ghost" onClick={togglePause} aria-pressed={paused}>{paused ? <Play size={14} /> : <Pause size={14} />} {t(paused ? L('Resume', 'Devam') : L('Pause', 'Duraklat'))} <span className="kbd">Esc</span></button>
           <button className="btn sm ghost" onClick={() => { if (paused) resumeClock(); finish(); }}>
-            {t(L('End session', 'Oturumu bitir'))} <span className="kbd">Esc</span>
+            {t(L('End session', 'Oturumu bitir'))}
           </button>
         </span>
       </div>
@@ -377,7 +380,7 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
           <div className="mt">{help}</div>
         </div>
       )}
-      <div className="stage">
+      <div className={`stage ${feedback && !timed && fbMode !== 'brief' && fbMode !== 'after' ? 'has-fb' : ''}`}>
         <div className="hud-bar">
           {timeLimit && (
             <Ring value={left / timeLimit} size={74} stroke={6} color={left < 10_000 ? 'var(--amber)' : 'var(--accent)'}>

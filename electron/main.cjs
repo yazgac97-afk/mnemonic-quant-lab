@@ -3,11 +3,11 @@
  * same backend in-process (AI proxy + sync) on 127.0.0.1 so the API key stays in the
  * main process environment and never reaches the renderer.
  *
- * Hardening: contextIsolation + sandbox, no Node in the renderer, no preload, in-app navigation
+ * Hardening: contextIsolation + sandbox, no Node in the renderer, a one-purpose preload (the API key store), in-app navigation
  * locked to the bundled files, only http(s) links leave the app (in the system browser),
  * all permission requests denied except notifications, single instance, window bounds remembered.
  */
-const { app, BrowserWindow, shell, session } = require('electron');
+const { app, BrowserWindow, shell, session, ipcMain, safeStorage } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 
@@ -25,6 +25,24 @@ async function startBackend() {
   createServer().listen(Number(process.env.PORT || 8787), '127.0.0.1');
   serverStarted = true;
 }
+
+// ---- the user's API key: encrypted by the OS (DPAPI on Windows), never in page storage ----------
+const keyFile = () => path.join(app.getPath('userData'), 'ai-key.bin');
+ipcMain.on('mql-secure', (e, op, value) => {
+  try {
+    const ok = safeStorage.isEncryptionAvailable();
+    if (op === 'available') { e.returnValue = ok; return; }
+    if (!ok) { e.returnValue = op === 'get' ? '' : false; return; }
+    if (op === 'get') { e.returnValue = fs.existsSync(keyFile()) ? safeStorage.decryptString(fs.readFileSync(keyFile())) : ''; return; }
+    if (op === 'set') {
+      const v = String(value || '').trim();
+      if (v) fs.writeFileSync(keyFile(), safeStorage.encryptString(v), { mode: 0o600 }); else if (fs.existsSync(keyFile())) fs.rmSync(keyFile());
+      e.returnValue = true; return;
+    }
+    if (op === 'remove') { if (fs.existsSync(keyFile())) fs.rmSync(keyFile()); e.returnValue = true; return; }
+    e.returnValue = null;
+  } catch { e.returnValue = op === 'get' ? '' : false; }
+});
 
 // ---- window state --------------------------------------------------------------------------
 const stateFile = () => path.join(app.getPath('userData'), 'window-state.json');
@@ -56,7 +74,7 @@ function createWindow() {
     backgroundColor: IS_GAMBLE ? '#131722' : '#121417',
     title: IS_GAMBLE ? 'Gambling Math Lab' : 'Mnemonic Quant Lab',
     autoHideMenuBar: true,
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true, allowRunningInsecureContent: false, spellcheck: false },
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true, allowRunningInsecureContent: false, spellcheck: false },
   });
   if (b.maximized) win.maximize();
   win.loadFile(INDEX);

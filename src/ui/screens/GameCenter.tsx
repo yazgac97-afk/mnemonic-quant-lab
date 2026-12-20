@@ -296,7 +296,7 @@ function ProgressPanel({ sessions, lang }: { sessions: SessionRecord[]; lang: 'e
         <div>{t(L('Accuracy', 'Doğruluk'))}: <strong className="mono">{fmtPct(sum.acc)}</strong></div>
         <div>{t(Lf('Recent ({0})', 'Son ({0})', sum.recentN))}: <strong className="mono">{fmtPct(sum.recentAcc)}</strong></div>
         <div>{t(L('Median / mean time', 'Medyan / ortalama süre'))}: <strong className="mono">{(sum.medianMs / 1000).toFixed(1)} / {(sum.meanMs / 1000).toFixed(1)} s</strong></div>
-        <div>{t(L('Training time', 'Antrenman süresi'))}: <strong className="mono">{Math.round(sum.durationMs / 60000)} min</strong></div>
+        <div>{t(L('Training time', 'Antrenman süresi'))}: <strong className="mono">{Math.round(sum.durationMs / 60000)} {t(L('min', 'dk'))}</strong></div>
         <div>{t(L('Highest level ≥ 80% (≥ 10 att.)', 'En yüksek seviye ≥ %80 (≥ 10 den.)'))}: <strong className="mono">{sum.highestLevel ?? '—'}</strong></div>
         <div>{t(L('First / last session', 'İlk / son oturum'))}: <strong className="mono">{date(sum.first)} / {date(sum.last)}</strong></div>
         <div>{t(L('Active days (30 d)', 'Aktif gün (30 g)'))}: <strong className="mono">{sum.activeDays30}</strong></div>

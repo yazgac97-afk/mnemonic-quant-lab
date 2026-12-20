@@ -182,6 +182,8 @@ export default function App() {
   const currentEntry = NAV_ENTRIES.find((n) => n.route === r && n.sub === sub) ?? NAV_ENTRIES.find((n) => n.route === r && !n.sub)!;
   const C = SCREENS[r];
   const resumeId = useResumeRequest();
+  // any page change (menu, back button, link) closes a reopened session; its answers are already saved
+  useEffect(() => { requestResume(null); }, [r, sub]);
   const entryByKey = (k: string) => NAV_ENTRIES.find((n) => n.key === k);
   const favs = settings.favorites.map(entryByKey).filter(Boolean) as NavEntry[];
   const recents = settings.recents.map(entryByKey).filter((n): n is NavEntry => !!n && !settings.favorites.includes(n.key)).slice(0, 4);
@@ -219,8 +221,10 @@ export default function App() {
     );
   };
 
-  const f = filter.trim().toLocaleLowerCase(settings.lang);
-  const matches = (n: NavEntry) => !f || `${n.label.en} ${n.label.tr} ${n.keywords ?? ''}`.toLocaleLowerCase(settings.lang).includes(f);
+  // accent- and case-insensitive (carpma finds Çarpma, ev finds EV), every word must appear
+  const fold = (x: string) => x.toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i');
+  const f = fold(filter.trim());
+  const matches = (n: NavEntry) => { if (!f) return true; const hay = fold(`${n.label.en} ${n.label.tr} ${n.keywords ?? ''}`); return f.split(/\s+/).every((w) => hay.includes(w)); };
 
   if (settings.langChosen === false) return <FirstRunLanguage current={settings.lang} />;
 

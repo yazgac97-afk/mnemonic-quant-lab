@@ -220,9 +220,9 @@ function StepViewInner({ step, onDone, onBack }: { step: Step; onDone: (firstTry
 
   return (
     <>
-      <div className="panel bx-card">
-        <Markdown text={t(step.md)} />
-        {step.k === 'try' && <WidgetView w={step.w} />}
+      <div className={`panel bx-card ${step.k === 'try' ? 'bx-two' : ''}`}>
+        <div className="bx-text"><Markdown text={t(step.md)} /></div>
+        {step.k === 'try' && <div className="bx-play"><WidgetView w={step.w} /></div>}
         {step.k === 'claims' && (
           <ul className="bx-claims">
             {step.claims.map((c, j) => <li key={j}><ClaimChip k={c.k} /><div><Markdown text={t(c.md)} /></div></li>)}

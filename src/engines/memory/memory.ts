@@ -167,6 +167,10 @@ export interface SeqAnalysis {
   omissions: number;
   substitutions: number;
   longestCorrectPrefix: number;
+  /** right item, wrong place (includes the two items of each swap): an ORDER error */
+  misplaced: number;
+  /** target items that do not appear anywhere in the answer: a MEMORY (missing item) error */
+  absent: number;
 }
 
 /** Position-by-position comparison plus Damerau–Levenshtein error decomposition. */
@@ -200,6 +204,8 @@ export function analyzeSequence<T>(target: T[], given: T[]): SeqAnalysis {
     omissions: Math.max(0, n - m),
     substitutions: positions.filter((p) => p === 'wrong').length,
     longestCorrectPrefix: lcp,
+    misplaced: positions.filter((p, i) => (p === 'wrong' || p === 'swap') && i < given.length && target.includes(given[i])).length,
+    absent: target.filter((x) => !given.includes(x)).length,
   };
 }
 

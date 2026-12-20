@@ -45,3 +45,7 @@
 .ms-info:hover, .ms-cell-wrap.on .ms-info { color: var(--accent-primary); background: var(--tv-hover, transparent); }
 .td-counters { display: flex; flex-wrap: wrap; gap: 6px; }
 .td-counters .btn { display: inline-flex; align-items: center; gap: 6px; }
+.today .td-step.later { opacity: 0.5; }
+.today .td-budget { align-items: center; }
+.today .td-budget .btn { min-height: 40px; }
+.today .td-why ol { margin: 0 0 6px; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }

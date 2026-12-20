@@ -14,7 +14,9 @@ import { QuestionRunner } from '../components/QuestionRunner';
 import { fmtMs } from '../components/kit';
 import { RotateCcw, Check, Undo2, BookmarkPlus, Target, Search, CalendarClock, Sparkles } from 'lucide-react';
 import { AddCardButton } from './gamble/AddCard';
-import { genGQ, checkGQ, gAnswerText, TOPIC_BY_ID, type GQ, type GTopic } from '../../engines/gamble/questions';
+import { genGQ, checkGQ, gAnswerText, gDiagnose, GROUP_NAME, TOPIC_BY_ID, type GGroup, type GQ, type GTopic } from '../../engines/gamble/questions';
+import { diagnoseMul, parseMul } from '../../engines/math/diagnose';
+import { CATEGORIES } from '../../engines/math/all';
 import { Runner } from './optlab/Runner';
 import { Markdown } from '../components/Markdown';
 import { AskAI } from '../components/AskAI';
@@ -57,18 +59,38 @@ export default function Mistakes({ sub }: ScreenProps) {
   const modules = [...new Set(mistakes.map((m) => m.module))];
   const gens = [...new Set(mistakes.map((m) => m.gen).filter(Boolean) as string[])];
   const tags = [...new Set(mistakes.flatMap((m) => m.tags))];
+  // No more one big "No tag" pile: an untagged entry is grouped by what can be checked from its own answer
+  // (a matching slip pattern), otherwise by its topic group. The stored record is not changed.
+  const derivedTag = (m: MistakeRecord): string => {
+    if (m.tags.length) return m.tags[0];
+    if (m.kind === 'skipped' || m.kind === 'timeout') return m.kind;
+    const g = isG(m) ? gq(m) : null;
+    if (g) { const d = gDiagnose(g, m.given); if (d) return `g:${d}`; return `topic:${TOPIC_BY_ID[g.topic]?.group ?? 'other'}`; }
+    const pair = parseMul(m.prompt); const n = Number(m.given);
+    if (pair && Number.isFinite(n)) { const dx = diagnoseMul(pair[0], pair[1], n); if (dx?.hypothesis) return 'added-square'; }
+    return m.gen && ANY_GEN[m.gen] ? `cat:${ANY_GEN[m.gen].category}` : 'untagged';
+  };
   const needle = q.trim().toLowerCase();
   const rows = view.filter(({ m, prompt }) =>
     (status === 'all' || (status === 'open' ? !m.resolved : status === 'due' ? isRetryDue(m, now) : !!m.resolved)) &&
     (mod === 'all' || m.module === mod) &&
-    (tag === 'all' || m.tags.includes(tag)) &&
+    (tag === 'all' || m.tags.includes(tag) || (!m.tags.length && derivedTag(m) === tag)) &&
     (gen === 'all' || m.gen === gen) &&
     (!needle || prompt.toLowerCase().includes(needle) || (m.note ?? '').toLowerCase().includes(needle) || (m.gen ?? '').toLowerCase().includes(needle)));
 
   const open = mistakes.filter((m) => !m.resolved);
-  const byTag = Object.entries(open.reduce<Record<string, number>>((a, m) => { for (const x of m.tags.length ? m.tags : ['untagged']) a[x] = (a[x] ?? 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1]);
+  const byTag = Object.entries(open.reduce<Record<string, number>>((a, m) => { for (const x of m.tags.length ? m.tags : [derivedTag(m)]) a[x] = (a[x] ?? 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1]);
   const byGen = Object.entries(open.reduce<Record<string, number>>((a, m) => { if (m.gen) a[m.gen] = (a[m.gen] ?? 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1]).slice(0, 6);
-  const tagName = (x: string) => (x in ERROR_LABELS ? t(ERROR_LABELS[x as ErrorTag]) : x === 'untagged' ? t(L('No tag', 'Etiket yok')) : x);
+  const DERIVED: Record<string, L> = {
+    'g:rounding': L('Rounding / precision', 'Yuvarlama / hassasiyet'), 'g:ratio-swap': L('Ratio upside down', 'Oran ters çevrilmiş'), 'g:pct-scale': L('Percent vs decimal (×100)', 'Yüzde ile ondalık (×100)'),
+    'added-square': L('Added d² instead of subtracting', 'd²’yi çıkarmak yerine ekleme'), timeout: L('Time ran out', 'Süre doldu'), skipped: L('Skipped', 'Atlandı'),
+    'user:careless': L('Careless slip', 'Dikkatsizlik'), 'user:method': L('Did not know the method', 'Yöntemi bilmiyordum'), 'user:misread': L('Misread the question', 'Soruyu yanlış okudum'), 'user:pressure': L('Time pressure', 'Süre baskısı'),
+  };
+  const tagName = (x: string) => (x in ERROR_LABELS ? t(ERROR_LABELS[x as ErrorTag]) : DERIVED[x] ? t(DERIVED[x])
+    : x.startsWith('topic:') ? t(L('Topic', 'Konu')) + ': ' + (GROUP_NAME[x.slice(6) as GGroup]?.[lang === 'tr' ? 1 : 0] ?? x.slice(6))
+    : x.startsWith('cat:') ? t(L('Area', 'Alan')) + ': ' + (CATEGORIES.find((c) => c.id === x.slice(4)) ? t(CATEGORIES.find((c) => c.id === x.slice(4))!.name) : x.slice(4))
+    : x === 'untagged' ? t(L('No tag', 'Etiket yok')) : x);
+  const QUICK_TAGS = ['user:careless', 'user:method', 'user:misread', 'user:pressure'];
   const genName = (id: string) => (ANY_GEN[id] ? t(ANY_GEN[id].name) : id.startsWith('gamble:') && TOPIC_BY_ID[id.slice(7) as GTopic] ? (lang === 'tr' ? TOPIC_BY_ID[id.slice(7) as GTopic].tr : TOPIC_BY_ID[id.slice(7) as GTopic].en) : id);
   const dueNow = open.filter((m) => isRetryDue(m, now));
   const [why, setWhy] = useState<string | null>(null);
@@ -110,7 +132,7 @@ export default function Mistakes({ sub }: ScreenProps) {
               <div className="small faint">{t(L('Error types are the checker’s best guess from your answer, not a certainty.', 'Hata türleri, kontrolcünün cevabınızdan yaptığı en iyi tahmindir; kesinlik değildir.'))}</div>
               <div className="col gap-s mt">
                 {byTag.map(([k, v]) => (
-                  <button key={k} className="row between btn sm ghost" onClick={() => { setTag(k === 'untagged' ? 'all' : k); setStatus('open'); }}>
+                  <button key={k} className="row between btn sm ghost" onClick={() => { setTag(k); setStatus('open'); }}>
                     <span>{tagName(k)}</span><span className="mono">{v}</span>
                   </button>
                 ))}
@@ -204,6 +226,9 @@ export default function Mistakes({ sub }: ScreenProps) {
                     <span>{t(L('Correct', 'Doğru'))}: <span className="mono" style={{ color: 'var(--green)' }}><MathText text={answer} /></span></span>
                     {nextAt != null && <span className="row gap-s" style={{ color: nextAt <= now ? 'var(--amber)' : undefined }}><CalendarClock size={13} />{nextAt <= now ? t(L('retry due', 'tekrar zamanı')) : t(Lf('next retry {0}', 'sonraki tekrar {0}', new Date(nextAt).toLocaleDateString(lang === 'tr' ? 'tr-TR' : 'en-GB', { day: 'numeric', month: 'short' })))}</span>}
                     <span className="faint">{fmtMs(m.ms)}</span>
+                    {!m.resolved && <span className="row gap-s wrap qtags" aria-label={t(L('Quick tag', 'Hızlı etiket'))}>
+                      {QUICK_TAGS.map((k) => { const on = m.tags.includes(k); return <button key={k} className={`qtag ${on ? "on" : ""}`} aria-pressed={on} onClick={() => update(m.id, (x) => { x.tags = on ? x.tags.filter((y) => y !== k) : [...x.tags, k]; })}>{tagName(k)}</button>; })}
+                    </span>}
                     {m.attempts.length > 0 && (
                       <span className="faint">{t(Lf('{0} retries · last: {1}', '{0} tekrar · son: {1}', m.attempts.length, lastTwo.map((a) => (a.correct ? '✓' : '✗')).join(' ')))}</span>
                     )}

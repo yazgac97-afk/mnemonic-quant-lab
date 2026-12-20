@@ -123,7 +123,7 @@ export function LessonReader({ group, title, md, onBack, prev, next, practice, o
       <div className="q-top">
         <button className="btn sm ghost" data-back onClick={onBack}>← {t(L('Topic library', 'Konu kütüphanesi'))}</button>
         <span className="grow" />
-        <span className="pill"><Clock3 size={12} style={{ verticalAlign: -2 }} /> {readMinutes(md)} min</span>
+        <span className="pill"><Clock3 size={12} style={{ verticalAlign: -2 }} /> {readMinutes(md)} {t(L('min', 'dk'))}</span>
       </div>
       <article className="reader" ref={ref}>
         <div className="reader-kicker">{group}</div>

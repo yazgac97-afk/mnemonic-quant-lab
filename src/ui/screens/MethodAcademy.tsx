@@ -90,6 +90,7 @@ export default function MethodAcademy({ sub }: ScreenProps) {
             <h2 className="mb">{t(L('Fastest method', 'En hızlı yöntem'))}: {t(ex.fastest.title)}</h2>
             <ol className="col gap-s" style={{ paddingLeft: 20, margin: 0 }}>{ex.fastest.steps.map((s, i) => <li key={i}>{t(s)}</li>)}</ol>
           </div>
+          <MethodCompare id={id} />
           {ex.alternatives.length > 0 && (
             <div className="panel">
               <h2 className="mb">{t(L('Alternatives and traps', 'Alternatifler ve tuzaklar'))}</h2>
@@ -100,6 +101,35 @@ export default function MethodAcademy({ sub }: ScreenProps) {
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Two methods side by side, from your own answers only (no data → says so, never 0%). */
+function MethodCompare({ id }: { id: string }) {
+  const t = useT();
+  const g = ALL_GENERATORS.find((x) => x.id === id)!;
+  const peers = ALL_GENERATORS.filter((x) => x.category === g.category && x.id !== id);
+  const [other, setOther] = useState<string>(peers[0]?.id ?? '');
+  const items = useAppState((s) => s.sessions.flatMap((x) => x.items));
+  const stat = (gid: string) => {
+    const xs = items.filter((i) => i.gen === gid);
+    const ms = xs.filter((i) => i.ms > 0).map((i) => i.ms).sort((a, b) => a - b);
+    const q = (p: number) => ms[Math.min(ms.length - 1, Math.ceil(p * ms.length) - 1)];
+    return { n: xs.length, acc: xs.length ? xs.filter((i) => i.correct).length / xs.length : null, med: ms.length ? q(0.5) : null, p90: ms.length ? q(0.9) : null };
+  };
+  if (!peers.length) return null;
+  const a = stat(id), b = stat(other);
+  const cell = (v: number | null, f: (x: number) => string) => (v == null ? '—' : f(v));
+  return (
+    <div className="panel">
+      <div className="panel-head"><h2>{t(L('Compare with another method — your own results', 'Başka bir yöntemle karşılaştır — kendi sonuçların'))}</h2>
+        <select value={other} onChange={(e) => setOther(e.target.value)} aria-label={t(L('Method to compare', 'Karşılaştırılacak yöntem'))}>{peers.map((x) => <option key={x.id} value={x.id}>{t(x.name)}</option>)}</select>
+      </div>
+      <table className="t"><thead><tr><th /><th className="num">n</th><th className="num">{t(L('Accuracy', 'Doğruluk'))}</th><th className="num">{t(L('Median', 'Medyan'))}</th><th className="num">p90</th></tr></thead>
+        <tbody>{[[id, a], [other, b]].map(([gid, s]) => { const st = s as ReturnType<typeof stat>; return (
+          <tr key={gid as string}><td>{t(ALL_GENERATORS.find((x) => x.id === gid)!.name)}</td><td className="num mono">{st.n}</td><td className="num mono">{st.n >= 5 ? cell(st.acc, (x) => `${Math.round(100 * x)}%`) : '—'}</td><td className="num mono">{st.n >= 5 ? cell(st.med, (x) => `${(x / 1000).toFixed(1)} ${t(L('s', 'sn'))}`) : '—'}</td><td className="num mono">{st.n >= 5 ? cell(st.p90, (x) => `${(x / 1000).toFixed(1)} ${t(L('s', 'sn'))}`) : '—'}</td></tr>); })}</tbody></table>
+      <div className="tiny faint mt">{t(L('— means fewer than 5 answers so far; nothing is estimated.', '— henüz 5’ten az cevap demek; hiçbir şey tahmin edilmez.'))}</div>
     </div>
   );
 }

@@ -138,7 +138,7 @@ export function Runner<Q extends RQ = OQ>({ title, make: make0, count, timed, ga
   let streak = 0; for (let j = log.length - 1; j >= 0 && log[j].ok; j--) streak++;
   const toggle = (k: keyof typeof show) => setShow((s) => ({ ...s, [k]: !s[k] }));
   return (
-    <div className="col fade-in" ref={topRef} style={{ scrollMarginTop: 60, gap: 10, ...(accent ? { ['--lab-accent' as string]: accent } : {}) }}>
+    <div className={`col fade-in rn ${res && (show.sol || show.why || show.chart || show.ai) ? 'has-side' : ''}`} ref={topRef} style={{ scrollMarginTop: 60, gap: 10, ...(accent ? { ['--lab-accent' as string]: accent } : {}) }}>
       <div className="q-top">
         <button className="btn sm ghost" onClick={() => (log.length ? finish(log) : onExit())}>← {t(log.length ? L('Finish', 'Bitir') : L('Back', 'Geri'))}</button>
         <span className="grow" />
@@ -191,10 +191,12 @@ export function Runner<Q extends RQ = OQ>({ title, make: make0, count, timed, ga
           </>
         )}
       </div>
+      {res && (show.sol || show.why || show.chart || show.ai) && <div className="rn-side col" style={{ gap: 10 }}>
       {res && show.sol && <Solution q={q} />}
       {res && show.why && <div className="panel tight"><div className="small muted" style={{ marginBottom: 4 }}>{t(L('Why it works', 'Neden böyle'))}</div><Markdown text={q.rationale} /></div>}
       {res && show.chart && q.inst && <div className="panel tight"><PayoffChart inst={q.inst} /></div>}
       {res && show.ai && <AskAI context={ctx} suggestions={[t(L('Explain the intuition in plain words', 'Sezgiyi sade dille anlat')), t(L('Why is my answer wrong?', 'Cevabım neden yanlış?')), t(L('Give me a similar example with different numbers', 'Farklı sayılarla benzer bir örnek ver'))]} />}
+      </div>}
       {res && <button className="btn primary next-btn" onClick={next}>{count && i + 1 >= count ? t(L('See results', 'Sonuçları gör')) : t(L('Next question', 'Sonraki soru'))} →</button>}
     </div>
   );

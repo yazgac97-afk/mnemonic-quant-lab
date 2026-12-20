@@ -59,7 +59,8 @@ function makePlan(now: number) {
   const dayN = Math.floor(now / 86_400_000);
   // built-in deck + the learner's own cards (+ book-academy cards already started, so the academies decide when new ones begin)
   const deck: MemCard[] = [...CARDS, ...userDeck(s.userCards), ...(IS_GAMBLE_APP ? [] : ALL_BOOK_CARDS.filter((c) => s.memCards?.[c.id]))];
-  const memQueue = buildQueue(s.memCards, s.course, false, deck).slice(0, 15);
+  const memAll = buildQueue(s.memCards, s.course, false, deck);
+  const memQueue = memAll.slice(0, 15);
   const srsDue = s.cards.filter((c) => !c.suspended && c.mem.due <= now).length;
   const gDue = dueMistakes(s.mistakes, now, isG).slice(0, 10);
   const dDue = IS_GAMBLE_APP ? [] : dueMistakes(s.mistakes, now, isDrill).slice(0, 10);
@@ -76,11 +77,11 @@ function makePlan(now: number) {
   if (!IS_GAMBLE_APP && srsDue > 0) steps.push({ id: 'cards', title: L('Due reviews', 'Vadesi gelen tekrarlar'), detail: Lf('{0} cards are due in Spaced Repetition.', 'Aralıklı Tekrar’da {0} kartın vadesi geldi.', srsDue), minutes: Math.max(2, Math.round(srsDue * 0.15)), route: { r: 'srs', sub: 'review' } });
   else steps.push({ id: 'cards', title: L('Memory cards', 'Hafıza kartları'), detail: memQueue.length ? Lf('{0} cards (due ones first, then new).', '{0} kart (önce vadesi gelenler, sonra yeniler).', memQueue.length) : L('No card is due right now.', 'Şu an vadesi gelen kart yok.'), minutes: Math.max(1, Math.round(memQueue.length * 0.25)), empty: !memQueue.length });
   const nRetry = gDue.length + dDue.length;
-  steps.push({ id: 'retry', title: L('Mistakes due for retry', 'Tekrar zamanı gelen hatalar'), detail: nRetry ? Lf('{0} questions you missed earlier, asked again exactly as before.', 'Daha önce yanlış yaptığın {0} soru, aynısıyla tekrar.', nRetry) : L('No mistake is due today.', 'Bugün tekrar zamanı gelen hata yok.'), minutes: Math.max(1, Math.round(nRetry * 0.6)), empty: !nRetry });
+  steps.push({ id: 'retry', title: L('Mistakes due for retry', 'Tekrar zamanı gelen hatalar'), detail: nRetry ? Lf('{0} questions you missed earlier: the same question until you get it right once, then new numbers of the same kind.', 'Daha önce yanlış yaptığın {0} soru: bir kez doğru yapana kadar aynısı, sonra aynı türden yeni sayılar.', nRetry) : L('No mistake is due today.', 'Bugün tekrar zamanı gelen hata yok.'), minutes: Math.max(1, Math.round(nRetry * 0.6)), empty: !nRetry });
   steps.push({ id: 'weak', title: L('Your weakest topics', 'En zayıf konuların'), detail: weak.length ? L(weak.map((w) => `${topicName(w.key, 'en')} (${WHY[w.why].en})`).join(' · '), weak.map((w) => `${topicName(w.key, 'tr')} (${WHY[w.why].tr})`).join(' · ')) : L('Nothing to choose from yet.', 'Henüz seçilecek konu yok.'), minutes: 5, empty: !weak.length });
   if (IS_GAMBLE_APP) steps.push({ id: 'game', title: game === 'bj' ? L('Game: blackjack strategy', 'Oyun: blackjack strateji') : L('Game: poker odds', 'Oyun: poker oranları'), detail: game === 'bj' ? L('10 hands against Bollman’s basic-strategy table.', 'Bollman’ın temel strateji tablosuna karşı 10 el.') : L('4 hands: outs, chance by the river, call or fold.', '4 el: out, river’a kadar şans, call ya da fold.'), minutes: 4 });
   else { const g = GAME_ROUTES.find((x) => x.r === game)!; steps.push({ id: 'game', title: Lf('Game: {0}', 'Oyun: {0}', g.name), detail: L('One round of your choice, then come back here.', 'Seçtiğin bir tur, sonra buraya dön.'), minutes: 5, route: { r: g.r } }); }
-  return { steps, memLimit: memQueue.length, gDue, dDue, weak, game, deck, nDueCards: deck.filter((c) => s.memCards?.[c.id] && s.memCards[c.id].due <= now).length, nRetry };
+  return { steps, memLimit: memQueue.length, gDue, dDue, weak, game, deck, nDueCards: deck.filter((c) => s.memCards?.[c.id] && s.memCards[c.id].due <= now).length, nWaiting: memAll.length, nRetry };
 }
 
 export default function Today({ go }: ScreenProps) {
@@ -94,7 +95,15 @@ export default function Today({ go }: ScreenProps) {
   const [running, setRunning] = useState<StepId | null>(null);
   const [phase, setPhase] = useState(0);
   const done = new Set(daily?.day === today ? daily.done : []);
-  const isDone = (s: Step) => done.has(s.id) || !!s.empty;
+  // time budget (5 / 15 / 30 / custom minutes): steps that do not fit wait for a longer day
+  const budget = useAppState((s) => s.settings.sessionMinutes) || 30;
+  const [whyOpen, setWhyOpen] = useState(false);
+  const inBudget = useMemo(() => {
+    const ok = new Set<StepId>(); let used = 0;
+    for (const st of plan.steps) { if (st.empty) continue; if (!ok.size || used + st.minutes <= budget) { ok.add(st.id); used += st.minutes; } }
+    return ok;
+  }, [plan, budget]);
+  const isDone = (s: Step) => done.has(s.id) || !!s.empty || !inBudget.has(s.id);
   const next = plan.steps.find((s) => !isDone(s));
   const markDone = (id: StepId) => setState((s) => { const d = s.daily?.day === today ? s.daily : { day: today, done: [] }; s.daily = { day: today, done: [...new Set([...d.done, id])] }; });
   const finishStep = (id: StepId) => { markDone(id); setRunning(null); setPhase(0); };
@@ -154,8 +163,25 @@ export default function Today({ go }: ScreenProps) {
       ]} />
       <div className="progress"><div style={{ width: `${(100 * nDone) / plan.steps.length}%` }} /></div>
       <ContinueCard />
+      <div className="td-budget row wrap gap-s" role="group" aria-label={t(L('Time for today', 'Bugün için süre'))}>
+        <span className="small muted">{t(L('Time today', 'Bugün süre'))}</span>
+        {[5, 15, 30].map((m) => <button key={m} className={`btn sm ${budget === m ? 'primary' : ''}`} aria-pressed={budget === m} onClick={() => setState((s) => { s.settings.sessionMinutes = m; })}>{m} {t(L('min', 'dk'))}</button>)}
+        <label className="row gap-s small">{t(L('Custom', 'Özel'))}<input className="input mono" type="number" min={5} max={240} style={{ width: 70 }} value={[5, 15, 30].includes(budget) ? '' : budget} placeholder="45" onChange={(e) => { const v = Math.round(Number(e.target.value)); if (v >= 5 && v <= 240) setState((s) => { s.settings.sessionMinutes = v; }); }} /></label>
+        <button className="btn sm ghost" aria-expanded={whyOpen} onClick={() => setWhyOpen((x) => !x)}>{t(L('Why?', 'Neden?'))}</button>
+      </div>
+      {whyOpen && (
+        <div className="panel small td-why">
+          <ol>
+            <li>{t(L('Cards that are due come first: memory fades fastest right after the due time.', 'Vadesi gelen kartlar önce: hafıza en hızlı vade anından sonra silinir.'))}</li>
+            <li>{t(L('Then mistakes due today — the same question until you get it right once, then new numbers of the same kind.', 'Sonra bugün zamanı gelen hatalar — bir kez doğru yapana kadar aynı soru, sonra aynı türden yeni sayılar.'))}</li>
+            <li>{t(L('Then your two weakest topics, picked from your own answers (accuracy and how long since you practised).', 'Sonra kendi cevaplarından seçilen en zayıf iki konu (doğruluk ve en son ne zaman çalıştığın).'))}</li>
+            <li>{t(L('A game last, if time allows.', 'Süre kalırsa en sonda bir oyun.'))}</li>
+          </ol>
+          <div className="faint">{t(Lf('With {0} min today: {1}.', 'Bugün {0} dk ile: {1}.', budget, plan.steps.filter((st) => inBudget.has(st.id)).map((st) => t(st.title)).join(' → ') || '—'))}</div>
+        </div>
+      )}
       <div className="td-counters">
-        <button className="btn sm" onClick={() => go('basics', 'cards')}><Layers size={14} />{t(Lf('{0} cards today', 'bugün {0} kart', plan.memLimit))}</button>
+        <button className="btn sm" onClick={() => go('basics', 'cards')}><Layers size={14} />{t(Lf('This round {0} cards · {1} waiting in total', 'Bu tur {0} kart · Toplam {1} kart bekliyor', plan.memLimit, plan.nWaiting))}</button>
         <button className="btn sm" onClick={() => go('mistakes', 'due')}><RotateCcw size={14} />{t(Lf('{0} mistakes to retry', '{0} hata tekrarı', plan.nRetry))}</button>
         {nextLesson && <button className="btn sm" onClick={() => go('basics', nextLesson.course === 'prob' ? undefined : nextLesson.course)}><ChevronRight size={14} />{t(L('Next study', 'Sıradaki çalışma'))}: {t(nextLesson.title)}</button>}
         <span className="btn sm" aria-label={t(L('Streak', 'Seri'))}><Flame size={14} />{t(Lf('{0}-day streak', '{0} günlük seri', streak))}</span>
@@ -193,15 +219,16 @@ export default function Today({ go }: ScreenProps) {
       )}
       <ol className="td-steps">
         {plan.steps.map((s, i) => {
-          const d = isDone(s);
+          const later = !s.empty && !inBudget.has(s.id) && !done.has(s.id);
+          const d = isDone(s) && !later;
           const active = daily?.day === today && daily.active === s.id;
           return (
-            <li key={s.id} className={`td-step ${d ? 'done' : ''} ${next?.id === s.id ? 'next' : ''}`}>
+            <li key={s.id} className={`td-step ${d ? 'done' : ''} ${later ? 'later' : ''} ${next?.id === s.id ? 'next' : ''}`}>
               <span className="td-n">{d ? <Check size={15} strokeWidth={3} /> : i + 1}</span>
               <span className="td-ico">{icon[s.id]}</span>
               <span className="td-body">
                 <span className="td-t">{t(s.title)}</span>
-                <span className="td-d">{t(s.detail)}</span>
+                <span className="td-d">{t(s.detail)}{later ? ` · ${t(L("if time allows", "süre kalırsa"))}` : ""}</span>
               </span>
               <span className="td-act">
                 {s.empty ? <span className="small faint">—</span>

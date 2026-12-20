@@ -1,4 +1,5 @@
 /** "What is this game?" panel shown at the start of a game, and the automatic next-round countdown. */
+import { useAppState } from '../../core/store';
 import { useEffect, useState } from 'react';
 import { L, Lf, useT, type L as LT } from '../../i18n';
 import { RichText } from './kit';
@@ -12,10 +13,12 @@ export interface GameInfo {
   tips?: LT[];
 }
 
-export function GameExplainer({ info, open = true }: { info: GameInfo; open?: boolean }) {
+export function GameExplainer({ info, open }: { info: GameInfo; open?: boolean }) {
   const t = useT();
+  // first visits open the full explanation; returning players see one line and start right away
+  const returning = useAppState((s) => s.sessions.length >= 3);
   return (
-    <details className="game-explainer" open={open}>
+    <details className="game-explainer" open={open ?? !returning}>
       <summary><strong>{t(L('What is this game and how is it played?', 'Bu oyun nedir, nasıl oynanır?'))}</strong></summary>
       <p className="mt">{t(info.what)}</p>
       <div className="grid g2">

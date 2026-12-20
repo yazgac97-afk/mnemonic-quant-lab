@@ -853,6 +853,8 @@ function ResultView({ r, stim, auto, note, nextLevel, onNext, onSettings }: { r:
             <span className="tag amber">{t(L('Transpositions', 'Yer değiştirme'))} {r.seq.a.transpositions}</span>
             <span className="tag red">{t(L('Substitutions', 'Yanlış öğe'))} {r.seq.a.substitutions}</span>
             <span className="tag">{t(L('Omissions', 'Eksik'))} {r.seq.a.omissions}</span>
+            {r.seq.a.misplaced != null && <span className="tag amber">{t(L('Right item, wrong place', 'Doğru öğe, yanlış yer'))} {r.seq.a.misplaced}</span>}
+            {r.seq.a.absent != null && <span className="tag red">{t(L('Not recalled at all', 'Hiç hatırlanmayan'))} {r.seq.a.absent}</span>}
           </div>
         </div>
       )}

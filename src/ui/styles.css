@@ -253,3 +253,18 @@ details summary { cursor: pointer; color: var(--text-2); }
 .qm-preset-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .qm-preset { flex-direction: column; align-items: flex-start; gap: 2px; min-height: 56px; text-align: left; }
 .res-states { margin: 8px 0 10px; align-items: center; }
+/* mistake quick tags */
+.qtags { gap: 4px; }
+.qtag { all: unset; cursor: pointer; font-size: 0.82em; padding: 4px 9px; min-height: 28px; display: inline-flex; align-items: center; border: 1px dashed var(--line); border-radius: 999px; color: var(--text-2); }
+.qtag.on { border-style: solid; border-color: var(--amber); color: var(--amber); }
+.qtag:focus-visible { outline: 2px solid var(--accent); }
+@media (pointer: coarse) { .qtag { min-height: 44px; padding: 0 12px; } }
+.num-in { width: 88px; min-height: 36px; padding: 4px 8px; font-variant-numeric: tabular-nums; }
+.bj-rules .tag { white-space: normal; }
+/* Wide screens (Z Fold open, tablets, desktop): question on the left, the explanation beside it.
+   Pure layout — folding/unfolding keeps every state because nothing is re-mounted. */
+@media (min-width: 760px) {
+  .stage.has-fb { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); align-items: start; column-gap: 20px; }
+  .stage.has-fb > * { grid-column: 1; justify-self: center; }
+  .stage.has-fb > .feedback { grid-column: 2; grid-row: 1 / span 8; justify-self: stretch; margin: 0; max-height: calc(100vh - 160px); overflow: auto; }
+}

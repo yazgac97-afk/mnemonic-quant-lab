@@ -176,7 +176,7 @@ export default function OptLab(_: ScreenProps) {
           <div key={g} className="col" style={{ gap: 7, ['--lab-accent' as string]: color }}>
             <SectionHead icon={<BookOpen size={16} />} color={color} title={g} right={<span className="small muted">{ls.filter((l) => read.has(l.id)).length}/{ls.length}</span>} />
             <div className="chaps">
-              {ls.map((l, j) => { const m = /^(\d+) · (.*)$/.exec(l.title); return <ChapterCard key={l.id} n={m ? m[1] : j + 1} title={m ? m[2] : l.title} meta={`${readMinutes(l.md)} min`} done={read.has(l.id)} onClick={() => setLesson(l)} />; })}
+              {ls.map((l, j) => { const m = /^(\d+) · (.*)$/.exec(l.title); return <ChapterCard key={l.id} n={m ? m[1] : j + 1} title={m ? m[2] : l.title} meta={`${readMinutes(l.md)} ${t(L("min", "dk"))}`} done={read.has(l.id)} onClick={() => setLesson(l)} />; })}
             </div>
           </div>
         );

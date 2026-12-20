@@ -170,7 +170,7 @@ export default function Dashboard({ go }: ScreenProps) {
           <div className="panel">
             <div className="panel-head">
               <h2>{t(L('Today’s plan', 'Bugünün planı'))}</h2>
-              <button className="btn sm ghost" onClick={() => go('settings', 'routine')}>{t(PROFILES[(settings.trainingProfile in PROFILES ? settings.trainingProfile : 'balanced') as ProfileId].name)} · {settings.sessionMinutes} min</button>
+              <button className="btn sm ghost" onClick={() => go('settings', 'routine')}>{t(PROFILES[(settings.trainingProfile in PROFILES ? settings.trainingProfile : 'balanced') as ProfileId].name)} · {settings.sessionMinutes} {t(L("min", "dk"))}</button>
             </div>
             <div className="col gap-s">
               {todayPlan.map((b, i) => {
@@ -181,7 +181,7 @@ export default function Dashboard({ go }: ScreenProps) {
                     <div className="tile" style={{ alignItems: 'center' }}>
                       <span className="tile-ico"><Ic size={17} /></span>
                       <div className="body">
-                        <div className="row between"><strong>{i + 1}. {b.key === 'weak' ? t(L('Weak point', 'Zayıf nokta')) : t(m.label)}</strong><span className="mono small"><Clock size={12} style={{ verticalAlign: -1 }} /> {b.minutes} min</span></div>
+                        <div className="row between"><strong>{i + 1}. {b.key === 'weak' ? t(L('Weak point', 'Zayıf nokta')) : t(m.label)}</strong><span className="mono small"><Clock size={12} style={{ verticalAlign: -1 }} /> {b.minutes} {t(L("min", "dk"))}</span></div>
                         <div className="small muted">{t(b.reason)}</div>
                       </div>
                     </div>
@@ -264,7 +264,7 @@ export default function Dashboard({ go }: ScreenProps) {
                   <div className="tile" style={{ alignItems: 'center' }}>
                     <span className="tile-ico"><Ic size={17} /></span>
                     <div className="body">
-                      <div className="row between"><strong>{t(b.info.label)}</strong><span className="mono small"><Clock size={12} style={{ verticalAlign: -1 }} /> {b.done.toFixed(1)} / {b.minutes} min</span></div>
+                      <div className="row between"><strong>{t(b.info.label)}</strong><span className="mono small"><Clock size={12} style={{ verticalAlign: -1 }} /> {b.done.toFixed(1)} / {b.minutes} {t(L("min", "dk"))}</span></div>
                       <div className="lvl-bar" style={{ height: 5 }}><div style={{ width: `${b.pct * 100}%`, background: b.pct >= 1 ? 'var(--green)' : undefined }} /></div>
                     </div>
                   </div>

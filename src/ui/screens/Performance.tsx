@@ -33,7 +33,12 @@ export default function Performance({ go }: ScreenProps) {
     const cur = it(now - 30 * DAY, now + 1), old = it(now - 60 * DAY, now - 30 * DAY);
     const acc = (xs: { correct: boolean }[]) => (xs.length ? xs.filter((x) => x.correct).length / xs.length : NaN);
     const lv = ss.slice(-5).map((s) => s.levels?.at(-1)).filter((x): x is number => x != null);
-    return { c, n7: ss.filter((s) => s.startedAt >= now - 7 * DAY).length, acc30: acc(cur), n30: cur.length, accPrev: acc(old), nPrev: old.length, level: lv.length ? Math.round(lv.reduce((a, b) => a + b, 0) / lv.length) : null, weak: weakPoints(ss, now).slice(0, 2), sessions: ss.length };
+    // speed over the same 30 days: answers with a measured time only (median, 90th percentile, correct per minute)
+    const timed = cur.filter((x) => x.ms > 0).map((x) => x.ms).sort((a, b) => a - b);
+    const q = (p: number) => (timed.length ? timed[Math.min(timed.length - 1, Math.ceil(p * timed.length) - 1)] : NaN);
+    const mins = timed.reduce((a, b) => a + b, 0) / 60000;
+    const speed = { n: timed.length, med: q(0.5), p90: q(0.9), cpm: mins > 0 ? cur.filter((x) => x.correct && x.ms > 0).length / mins : NaN };
+    return { speed, c, n7: ss.filter((s) => s.startedAt >= now - 7 * DAY).length, acc30: acc(cur), n30: cur.length, accPrev: acc(old), nPrev: old.length, level: lv.length ? Math.round(lv.reduce((a, b) => a + b, 0) / lv.length) : null, weak: weakPoints(ss, now).slice(0, 2), sessions: ss.length };
   }), [sessions, now]);
   const weak = useMemo(() => weakPoints(sessions, now), [sessions, now]);
   const errs = useMemo(() => recurringErrors(sessions, now), [sessions, now]);
@@ -43,13 +48,16 @@ export default function Performance({ go }: ScreenProps) {
       <ModuleHeader id="performance" chips={[{ k: t(L('Sessions', 'Oturum')), v: sessions.length }, { k: t(L('Answers', 'Cevap')), v: sessions.reduce((a, s) => a + s.items.length, 0) }]} />
       <div className="small faint">{t(L('Everything here is computed from your own saved history. No overall IQ-style score is produced, and nothing is compared with other people.', 'Buradaki her şey kendi kayıtlı geçmişinizden hesaplanır. Genel IQ benzeri bir puan üretilmez ve kimseyle karşılaştırma yapılmaz.'))}</div>
       <div className="grid gauto">
-        {cats.map(({ c, n7, acc30, n30, accPrev, nPrev, level, weak: w, sessions: total }) => (
+        {cats.map(({ c, n7, acc30, n30, accPrev, nPrev, level, weak: w, sessions: total, speed }) => (
           <div key={c.id} className={`panel cat-accent ${catClass(c.id)}`}>
             <div className="row between"><strong>{t(c.name)}</strong><button className="btn sm ghost" onClick={() => go(c.route as never, c.sub)} aria-label="open"><ChevronRight size={14} /></button></div>
             {total === 0 ? <div className="small faint mt">{t(L('No sessions yet.', 'Henüz oturum yok.'))}</div> : (
               <div className="small col gap-s mt">
                 <span>{t(Lf('{0} sessions in the last 7 days', 'Son 7 günde {0} oturum', n7))}</span>
-                <span>{t(L('Accuracy (30 d)', 'Doğruluk (30 g)'))}: <strong className="mono">{fmtPct(acc30)}</strong> <span className="faint">n={n30}</span></span>
+                <span>{t(L('Accuracy (30 d)', 'Doğruluk (30 g)'))}: <strong className="mono">{n30 ? fmtPct(acc30) : '—'}</strong> <span className="faint">n={n30}</span></span>
+                {speed.n >= 5 ? (
+                  <span className="mono-nums">{t(L('Median', 'Medyan'))} <strong className="mono">{(speed.med / 1000).toFixed(1)} {t(L('s', 'sn'))}</strong> · p90 <strong className="mono">{(speed.p90 / 1000).toFixed(1)} {t(L('s', 'sn'))}</strong> · <strong className="mono">{speed.cpm.toFixed(1)}</strong> {t(L('correct/min', 'doğru/dk'))} <span className="faint">n={speed.n}</span></span>
+                ) : n30 > 0 ? <span className="faint">{t(Lf('Speed: needs 5 timed answers (have {0})', 'Hız: 5 süreli cevap gerekir ({0} var)', speed.n))}</span> : null}
                 {nPrev >= 10 && n30 >= 10 && <span>{t(L('Trend vs previous 30 d', 'Önceki 30 güne göre'))}: <strong className={`mono ${acc30 >= accPrev ? 'pnl-pos' : 'pnl-neg'}`}>{acc30 >= accPrev ? '+' : ''}{Math.round((acc30 - accPrev) * 100)} pp</strong> <span className="faint">n={nPrev}→{n30}</span></span>}
                 {level != null && <span>{t(L('Recent level', 'Son seviye'))}: <strong className="mono">{level}/20</strong></span>}
                 {w.map((x) => <span key={x.key} className="item-miss">⚠ {nameOf(x.key)} — {t(x.reason)}</span>)}
@@ -120,7 +128,7 @@ function Reports({ lang }: { lang: 'en' | 'tr' }) {
           <div className="grid g4">
             <div>{t(L('Sessions', 'Oturum'))}: <strong className="mono">{r.sessions}</strong></div>
             <div>{t(L('Questions answered', 'Cevaplanan soru'))}: <strong className="mono">{r.questions}</strong></div>
-            <div>{t(L('Training time', 'Antrenman süresi'))}: <strong className="mono">{Math.round(r.durationMs / 60000)} min</strong></div>
+            <div>{t(L('Training time', 'Antrenman süresi'))}: <strong className="mono">{Math.round(r.durationMs / 60000)} {t(L('min', 'dk'))}</strong></div>
             <div>{t(L('Accuracy', 'Doğruluk'))}: <strong className="mono">{fmtPct(r.acc)}</strong>{before.questions >= 10 && r.questions >= 10 && <span className="faint"> ({t(L('previous', 'önceki'))} {fmtPct(before.acc)})</span>}</div>
             {p !== 'day' && <div>{t(L('Active days', 'Aktif gün'))}: <strong className="mono">{r.activeDays}</strong></div>}
           </div>

@@ -41,9 +41,14 @@ export function BlackjackTrainer({ rounds, onDone }: { rounds?: number; onDone?:
   const [log, setLog] = useState<ItemResult[]>([]);
   const [chart, setChart] = useState(false);
   const t0 = useRef(Date.now()), tq = useRef(Date.now());
-  const suits = useMemo(() => [rng.current.pick(['♠', '♥', '♦', '♣']), rng.current.pick(['♠', '♥', '♦', '♣']), rng.current.pick(['♠', '♥', '♦', '♣'])], [hand]);
   // a ten-count card is shown as 10, J, Q or K (value is the same)
   const faces = useMemo(() => [hand.up, hand.c1, hand.c2].map((v) => (v === 10 ? rng.current.pick(['10', 'J', 'Q', 'K']) : cardLabel(v))), [hand]);
+  // suits dealt without repeating a card already on the table (no two identical cards, e.g. two 7♠)
+  const suits = useMemo(() => {
+    const out: string[] = [];
+    faces.forEach((f, i) => { const free = ['♠', '♥', '♦', '♣'].filter((x) => !faces.slice(0, i).some((g, j) => g === f && out[j] === x)); out.push(rng.current.pick(free)); });
+    return out;
+  }, [faces]);
   const evBest = (Object.entries(hand.evs) as [BJAction, number][]).sort((a, b) => b[1] - a[1])[0][0];
   const marginal = evBest !== hand.key;
   const ok = pick != null && (pick === hand.key || (marginal && pick === evBest));
@@ -74,6 +79,10 @@ export function BlackjackTrainer({ rounds, onDone }: { rounds?: number; onDone?:
 
   return (
     <div className="col trn" style={{ gap: 10 }}>
+      <div className="row wrap gap-s small bj-rules" aria-label={t(L('Table rules', 'Masa kuralları'))}>
+        <span className="tag">{t(L('6 decks', '6 deste'))}</span><span className="tag">{t(L('Dealer stands on soft 17', 'Krupiye yumuşak 17’de durur'))}</span>
+        <span className="tag">{t(L('No double after split', 'Bölmeden sonra double yok'))}</span><span className="tag">{t(L('No surrender', 'Teslim yok'))}</span>
+      </div>
       <div className="panel col" style={{ gap: 10 }}>
         <div className="row between wrap gap-s">
           <strong>{t(L('Blackjack basic strategy', 'Blackjack temel strateji'))}</strong>
@@ -292,8 +301,8 @@ export function BankrollSim() {
         </label>
         {pid === 'custom' && (
           <div className="sliders">
-            <label><span>{t(L('Win probability', 'Kazanma olasılığı'))} <b className="mono">{cp.toFixed(3)}</b></span><input type="range" min={0.01} max={0.99} step={0.005} value={cp} onChange={(e) => setCp(+e.target.value)} /></label>
-            <label><span>{t(L('Pays (to 1)', 'Ödeme (1’e)'))} <b className="mono">{cb}</b></span><input type="range" min={0.5} max={35} step={0.5} value={cb} onChange={(e) => setCb(+e.target.value)} /></label>
+            <label><span>{t(L('Win probability', 'Kazanma olasılığı'))} <NumIn value={cp} min={0.01} max={0.99} step={0.005} onChange={setCp} label={t(L('Win probability', 'Kazanma olasılığı'))} /></span><input type="range" min={0.01} max={0.99} step={0.005} value={cp} onChange={(e) => setCp(+e.target.value)} /></label>
+            <label><span>{t(L('Pays (to 1)', 'Ödeme (1’e)'))} <NumIn value={cb} min={0.5} max={35} step={0.5} onChange={setCb} label={t(L('Pays (to 1)', 'Ödeme (1’e)'))} /></span><input type="range" min={0.5} max={35} step={0.5} value={cb} onChange={(e) => setCb(+e.target.value)} /></label>
           </div>
         )}
         <div className="facts">
@@ -303,19 +312,19 @@ export function BankrollSim() {
           {expLoss != null && <div className="fact"><div className="k">{t(L('Expected result', 'Beklenen sonuç'))}</div><div className="v mono">{expLoss >= 0 ? '+' : ''}{expLoss.toFixed(1)}</div><div className="f">{rounds} × {stake} × BD</div></div>}
         </div>
         <div className="sliders">
-          <label><span>{t(L('Bankroll (units)', 'Kasa (birim)'))} <b className="mono">{bankroll}</b></span><input type="range" min={10} max={1000} step={10} value={bankroll} onChange={(e) => setBankroll(+e.target.value)} /></label>
-          <label><span>{t(L('Number of bets', 'Bahis sayısı'))} <b className="mono">{rounds}</b></span><input type="range" min={50} max={5000} step={50} value={rounds} onChange={(e) => setRounds(+e.target.value)} /></label>
+          <label><span>{t(L('Bankroll (units)', 'Kasa (birim)'))} <NumIn value={bankroll} min={10} max={1000} step={1} onChange={setBankroll} label={t(L('Bankroll (units)', 'Kasa (birim)'))} /></span><input type="range" min={10} max={1000} step={10} value={bankroll} onChange={(e) => setBankroll(+e.target.value)} /></label>
+          <label><span>{t(L('Number of bets', 'Bahis sayısı'))} <NumIn value={rounds} min={1} max={5000} step={1} onChange={setRounds} label={t(L('Number of bets', 'Bahis sayısı'))} /></span><input type="range" min={50} max={5000} step={50} value={rounds} onChange={(e) => setRounds(+e.target.value)} /></label>
         </div>
         <div className="tabbar"><button className={sizing === 'flat' ? 'on' : ''} onClick={() => setSizing('flat')}>{t(L('Flat bet', 'Sabit bahis'))}</button><button className={sizing === 'fraction' ? 'on' : ''} onClick={() => setSizing('fraction')}>{t(L('% of bankroll', 'Kasanın %’si'))}</button></div>
         <div className="sliders">
           {sizing === 'flat'
-            ? <label><span>{t(L('Stake per bet (units)', 'Bahis başına (birim)'))} <b className="mono">{stake}</b></span><input type="range" min={1} max={Math.max(1, Math.floor(bankroll / 2))} step={1} value={Math.min(stake, Math.max(1, Math.floor(bankroll / 2)))} onChange={(e) => setStake(+e.target.value)} /></label>
-            : <label><span>{t(L('Fraction of current bankroll', 'Mevcut kasanın oranı'))} <b className="mono">{pc(frac, 1)}</b></span><input type="range" min={0.005} max={0.5} step={0.005} value={frac} onChange={(e) => setFrac(+e.target.value)} /></label>}
+            ? <label><span>{t(L('Stake per bet (units)', 'Bahis başına (birim)'))} <NumIn value={stake} min={1} max={Math.max(1, Math.floor(bankroll / 2))} step={1} onChange={setStake} label={t(L('Stake per bet (units)', 'Bahis başına (birim)'))} /></span><input type="range" min={1} max={Math.max(1, Math.floor(bankroll / 2))} step={1} value={Math.min(stake, Math.max(1, Math.floor(bankroll / 2)))} onChange={(e) => setStake(+e.target.value)} /></label>
+            : <label><span>{t(L('Fraction of current bankroll', 'Mevcut kasanın oranı'))} <NumIn value={frac} min={0.005} max={0.5} step={0.005} onChange={setFrac} label={t(L('Fraction of current bankroll', 'Mevcut kasanın oranı'))} /> <span className="faint">({pc(frac, 1)})</span></span><input type="range" min={0.005} max={0.5} step={0.005} value={frac} onChange={(e) => setFrac(+e.target.value)} /></label>}
         </div>
         {sizing === 'fraction' && kelly > 0 && (
           <div className="row wrap gap-s">{[0.5, 1, 2].map((k) => <button key={k} className="btn sm ghost" onClick={() => setFrac(Math.min(0.5, +(k * kelly).toFixed(4)))}>{k === 1 ? 'Kelly' : `${k}× Kelly`} ({pc(k * kelly, 1)})</button>)}</div>
         )}
-        <button className="btn primary" onClick={run}><Play size={15} />{t(L('Run 2,000 simulated paths', '2.000 simüle yol çalıştır'))}</button>
+        <div className="row wrap gap-s"><button className="btn primary" onClick={run}><Play size={15} />{t(L('Run 2,000 simulated paths', '2,000 simüle yol çalıştır'))}</button><button className="btn ghost" onClick={() => { setCp(0.53); setCb(1); setBankroll(100); setSizing('flat'); setStake(5); setFrac(0.05); setRounds(500); setRes(null); }}>{t(L('Reset', 'Sıfırla'))}</button></div>
       </div>
       {res && (
         <div className="panel col" style={{ gap: 8 }}>
@@ -337,4 +346,10 @@ export function BankrollSim() {
       )}
     </div>
   );
+}
+
+/** Number box next to a slider: type an exact value (clamped to the slider's range). */
+function NumIn({ value, min, max, step, onChange, label }: { value: number; min: number; max: number; step: number; onChange: (v: number) => void; label: string }) {
+  return <input className="input mono num-in" type="number" inputMode="decimal" aria-label={label} value={value} min={min} max={max} step={step}
+    onChange={(e) => { const v = Number(e.target.value); if (Number.isFinite(v) && e.target.value !== '') onChange(Math.min(max, Math.max(min, v))); }} />;
 }

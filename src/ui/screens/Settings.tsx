@@ -12,6 +12,7 @@ import { ALL_ROUTES, type Route } from '../routes';
 import { SyncPanel } from './settings/SyncPanel';
 import { BackupPanel } from './settings/BackupPanel';
 import { PROFILES, type ProfileId } from '../../core/planner';
+import { keyStore } from '../../ai/secureKey';
 import { DEFAULT_MODEL, deviceKey, deviceModel, keyVerified, maskKey, onAiConfigChange, setDeviceKey, setDeviceModel, testDeviceKey } from '../../ai/client';
 
 const BLOCK_NAMES: Record<DailyBlock['key'], L> = {
@@ -245,21 +246,26 @@ function AiSettings({ testBackend, health, msg, setMsg }: { testBackend: () => v
   const [k, setK] = useState('');
   const [m, setM] = useState(deviceModel());
   const key = deviceKey();
+  const [changing, setChanging] = useState(false);
+  const where = keyStore();
   return (
     <>
       <h3 className="small" style={{ margin: '0 0 6px' }}>{t(L('Your Anthropic API key (this device only)', 'Anthropic API anahtarın (sadece bu cihaz)'))}</h3>
       <p className="small muted">{t(L('The AI assistant (the “Ask AI” button on every page) and the tutors use it. It is stored only on this device, outside the app data: never exported, backed up or synced, and sent only to api.anthropic.com.', 'Yapay zekâ asistanı (her sayfadaki “YZ’ye sor” düğmesi) ve eğitmenler bunu kullanır. Anahtar sadece bu cihazda, uygulama verisinin dışında tutulur: dışa aktarılmaz, yedeğe girmez, senkronlanmaz ve yalnızca api.anthropic.com’a gönderilir.'))}</p>
-      {key ? (
+      <p className="small mt"><b>{t(L('Stored in', 'Saklandığı yer'))}:</b> {where === 'android-keystore' ? t(L('Android Keystore (encrypted on this phone)', 'Android Keystore (bu telefonda şifreli)')) : where === 'windows-safestorage' ? t(L('Windows secure storage (DPAPI, encrypted for your Windows user)', 'Windows güvenli depolama (DPAPI, Windows kullanıcına şifreli)')) : t(L('This browser’s site storage (a browser has no system key store; use the Android or Windows app for encrypted storage)', 'Bu tarayıcının site deposu (tarayıcıda sistem anahtar deposu yok; şifreli saklama için Android ya da Windows uygulamasını kullan)'))}</p>
+      {key && !changing ? (
         <div className="row mt" style={{ alignItems: 'center' }}>
           <span className="mono">{maskKey(key)}</span>
           <span className={`small ${keyVerified() ? 'green' : 'amber'}`}>{keyVerified() ? '✓ ' + t(L('Verified', 'Doğrulandı')) : t(L('Not tested yet', 'Henüz test edilmedi'))}</span>
           <button className="btn sm primary" onClick={testBackend}>{t(L('Test key', 'Anahtarı test et'))}</button>
+          <button className="btn sm" onClick={() => setChanging(true)}>{t(L('Change', 'Değiştir'))}</button>
           <button className="btn sm" onClick={() => { setDeviceKey(''); }}>{t(L('Remove', 'Sil'))}</button>
         </div>
       ) : (
-        <form className="row mt" onSubmit={(e) => { e.preventDefault(); if (!k.trim().startsWith('sk-')) { setMsg(t(L('That does not look like an Anthropic key (it starts with sk-ant-).', 'Bu bir Anthropic anahtarına benzemiyor (sk-ant- ile başlar).'))); return; } setDeviceKey(k); setK(''); setMsg(''); void testBackend(); }}>
+        <form className="row mt" onSubmit={(e) => { e.preventDefault(); if (!k.trim().startsWith('sk-')) { setMsg(t(L('That does not look like an Anthropic key (it starts with sk-ant-).', 'Bu bir Anthropic anahtarına benzemiyor (sk-ant- ile başlar).'))); return; } setDeviceKey(k); setK(''); setMsg(''); setChanging(false); void testBackend(); }}>
           <input className="input mono" style={{ flex: 1 }} type="password" autoComplete="off" placeholder="sk-ant-…" value={k} onChange={(e) => setK(e.target.value)} aria-label={t(L('Anthropic API key', 'Anthropic API anahtarı'))} />
           <button className="btn primary" disabled={!k.trim()}>{t(L('Save', 'Kaydet'))}</button>
+          {changing && <button type="button" className="btn" onClick={() => { setChanging(false); setK(''); }}>{t(L('Cancel', 'Vazgeç'))}</button>}
         </form>
       )}
       <p className="small muted mt">{t(L('Direct connection: this device → https://api.anthropic.com only. No server, proxy or local host is used.', 'Doğrudan bağlantı: bu cihaz → yalnızca https://api.anthropic.com. Sunucu, proxy ya da yerel host kullanılmaz.'))}</p>

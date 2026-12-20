@@ -7,7 +7,7 @@
  * - Bankroll: Monte Carlo paths of repeated bets (labelled as simulation) next to the closed-form numbers.
  */
 import { Rng } from '../../core/rng';
-import { BJ_P, basicStrategy, nCr, type BJAction } from './math';
+import { BJ_P, basicStrategy, pHit, potOddsEquity, type BJAction } from './math';
 
 // ───────────────────────── Blackjack ─────────────────────────
 export type DealerFinal = { 17: number; 18: number; 19: number; 20: number; 21: number; bust: number };
@@ -184,10 +184,11 @@ export function dealPoker(rng: Rng, street: 'flop' | 'turn' = 'flop'): PokerSpot
 }
 
 /** Probability that at least one out arrives: flop with two cards to come, or exactly the next card. */
-export const pByRiver = (outs: number) => 1 - nCr(47 - outs, 2) / nCr(47, 2);
-export const pNext = (outs: number, unseen: number) => outs / unseen;
+/** one engine for every screen: the same helpers as the question bank (engines/gamble/math) */
+export const pByRiver = (outs: number) => pHit(outs, 47, 2);
+export const pNext = (outs: number, unseen: number) => pHit(outs, unseen, 1);
 /** Share of the final pot you must win for a call to break even: call / (pot + bet + call). */
-export const potOddsNeed = (pot: number, bet: number) => bet / (pot + 2 * bet);
+export const potOddsNeed = (pot: number, bet: number) => potOddsEquity(pot, bet);
 
 // ───────────────────────── Bankroll ─────────────────────────
 /** One bet: each outcome has a probability and a net result in units of the stake (+35, +1, 0, −1 …). */

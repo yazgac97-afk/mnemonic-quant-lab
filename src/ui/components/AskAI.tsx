@@ -8,7 +8,7 @@
  * Pending requests can be cancelled; failed ones can be retried.
  */
 import { useExamLocked } from '../../core/examLock';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { askAI, aiConfigured, type ChatMsg } from '../../ai/client';
 import { L, useT } from '../../i18n';
 import { Markdown } from './Markdown';
@@ -41,6 +41,8 @@ function AskAIInner({ context, suggestions = [], local }: { context: string; sug
   const token = useRef(0);
   const online = typeof navigator === 'undefined' ? true : navigator.onLine !== false;
   const ready = aiConfigured() && online;
+  // a reply belongs to its own question: a new question drops any answer still on its way
+  useEffect(() => { token.current++; setMsgs([]); setBusy(false); setErr(''); setDraft(''); }, [context]);
 
   const send = async (text: string, base = msgs) => {
     const q = text.trim();
@@ -72,7 +74,7 @@ function AskAIInner({ context, suggestions = [], local }: { context: string; sug
   if (!ready) {
     return (
       <div className="panel tight col gap-s ai-local">
-        <div className="small"><span className="tag">{t(L('Local explanations', 'Yerel açıklamalar'))}</span> {!online ? t(L('No network connection.', 'Ağ bağlantısı yok.')) : t(L('No Anthropic API key on this device (Settings → AI).', 'Bu cihazda Anthropic API anahtarı yok (Ayarlar → YZ).'))} {t(L('This is the app’s own worked solution, not an AI reply.', 'Bu, uygulamanın kendi çözümüdür; YZ yanıtı değildir.'))}</div>
+        <div className="small"><span className="tag">{t(L('Local explanation', 'Yerel açıklama'))}</span> {!online ? t(L('No network connection.', 'Ağ bağlantısı yok.')) : t(L('No Anthropic API key on this device (Settings → AI).', 'Bu cihazda Anthropic API anahtarı yok (Ayarlar → YZ).'))} {t(L('This is the app’s own worked solution, not an AI reply.', 'Bu, uygulamanın kendi çözümüdür; YZ yanıtı değildir.'))}</div>
         <Markdown text={local ?? localExplanation(context)} />
         {ctxView}
       </div>
@@ -98,7 +100,7 @@ function AskAIInner({ context, suggestions = [], local }: { context: string; sug
       )}
       {!msgs.length && suggestions.length > 0 && (
         <div className="row wrap gap-s">
-          {suggestions.map((s) => <button key={s} className="btn ghost small" onClick={() => send(s)}>{s}</button>)}
+          {suggestions.slice(0, 3).map((s) => <button key={s} className="btn ghost small" onClick={() => send(s)}>{s}</button>)}
         </div>
       )}
       <div className="row gap-s">

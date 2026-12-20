@@ -85,7 +85,7 @@ export default function Analytics(_: ScreenProps) {
           <div className="grid g4">
             <div className="panel"><Stat k={t(UI.accuracy)} v={fmtPct(items.filter((i) => i.correct).length / items.length)} d={`${items.length} ${t(L('items', 'öğe'))}`} /></div>
             <div className="panel"><Stat k={t(UI.median)} v={timed.length ? `${fmtMs(median(timed.map((i) => i.ms)))}${t(UI.seconds)}` : '—'} d={`p90 ${timed.length ? fmtMs(quantile(timed.map((i) => i.ms), 0.9)) : '—'}${t(UI.seconds)}`} /></div>
-            <div className="panel"><Stat k={t(L('Training volume', 'Antrenman hacmi'))} v={`${(sessions.reduce((a, s) => a + s.durationMs, 0) / 60000).toFixed(0)} min`} d={`${sessions.length} ${t(L('sessions', 'oturum'))}`} /></div>
+            <div className="panel"><Stat k={t(L('Training volume', 'Antrenman hacmi'))} v={`${(sessions.reduce((a, s) => a + s.durationMs, 0) / 60000).toFixed(0)} ${t(L('min', 'dk'))}`} d={`${sessions.length} ${t(L('sessions', 'oturum'))}`} /></div>
             <div className="panel"><Stat k={t(L('Accuracy trend', 'Doğruluk eğilimi'))} v={Number.isFinite(accTrend) ? `${accTrend >= 0 ? '+' : ''}${(accTrend * 100).toFixed(2)} pp/${t(L('day', 'gün'))}`: '—'} tone={accTrend > 0 ? 'green' : accTrend < 0 ? 'red' : undefined} d={t(L('OLS slope over active days', 'aktif günler üzerinde EKK eğimi'))} /></div>
           </div>
           <div className="grid g2">

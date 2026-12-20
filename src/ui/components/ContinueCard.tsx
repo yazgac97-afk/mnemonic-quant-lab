@@ -14,7 +14,7 @@ export function ContinueCard() {
   const ok = s.items.filter((i) => i.correct).length;
   const mins = left != null ? Math.max(1, Math.round(left / 60000)) : null;
   return (
-    <button className="bx-home bx-continue" onClick={() => requestResume(s.id)} data-testid="continue-card">
+    <button className="bx-home resume-card" onClick={() => requestResume(s.id)} data-testid="continue-card">
       <Play size={26} color="var(--accent-primary)" />
       <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
         <span className="bx-home-t">{t(L('Continue', 'Devam et'))} · {t(sessionName(s))} · <span className="mono">{progressText(s)}</span></span>

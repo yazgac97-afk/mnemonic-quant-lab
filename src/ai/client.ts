@@ -11,6 +11,7 @@
  * trusted. Generated exercises must include an evaluable expression; the stored answer
  * is the engine's result.
  */
+import { readKey, writeKey } from './secureKey';
 import { evaluate, ExprError } from '../core/expr';
 import { isNativeApp } from '../platform';
 import { systemPrompt } from './prompts';
@@ -28,8 +29,10 @@ export interface ChatMsg {
 const KEY_ITEM = 'mql.ai.deviceKey';
 const MODEL_ITEM = 'mql.ai.model';
 export const DEFAULT_MODEL = 'claude-sonnet-5-5';
-export function deviceKey(): string { try { return localStorage.getItem(KEY_ITEM) ?? ''; } catch { return ''; } }
-export function setDeviceKey(k: string): void { try { if (k.trim()) localStorage.setItem(KEY_ITEM, k.trim()); else localStorage.removeItem(KEY_ITEM); localStorage.removeItem(VERIFIED_ITEM); } catch { /* storage unavailable */ } notifyAi(); }
+// kept in the platform's secure store (Android Keystore / Windows safeStorage); see ./secureKey
+void KEY_ITEM;
+export function deviceKey(): string { return readKey(); }
+export function setDeviceKey(k: string): void { writeKey(k); try { localStorage.removeItem(VERIFIED_ITEM); } catch { /* storage unavailable */ } notifyAi(); }
 // ---- verification: a key that answered a test request is trusted on this device ----------------
 const VERIFIED_ITEM = 'mql.ai.verified';
 /** The key fingerprint (last 6 chars) and time of the last successful test, if it matches the current key. */
@@ -58,6 +61,8 @@ export const maskKey = (k: string) => (k.length > 12 ? `${k.slice(0, 7)}…${k.s
 const aiListeners = new Set<() => void>();
 export function onAiConfigChange(f: () => void): () => void { aiListeners.add(f); return () => aiListeners.delete(f); }
 function notifyAi() { aiListeners.forEach((f) => f()); }
+// the secure store finished loading the key at start
+if (typeof window !== 'undefined') window.addEventListener('mql-ai-key', () => notifyAi());
 
 export function aiConfigured(): boolean {
   return deviceKey() !== '';

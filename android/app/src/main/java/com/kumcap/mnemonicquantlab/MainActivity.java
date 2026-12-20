@@ -12,6 +12,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(WidgetBridge.class);
+        registerPlugin(SecureKey.class);
         noteWidgetOpen(getIntent());
         // After an app update, drop the WebView's HTTP disk cache so the new build's files are used.
         // This does not touch localStorage / IndexedDB, so saved progress is kept.

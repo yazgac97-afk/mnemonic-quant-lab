@@ -1,4 +1,5 @@
 import { PRESETS, presetLabel, type PresetPlan } from '../../engines/math/presets';
+import { TradeRecall } from '../components/TradeRecall';
 import { useState } from 'react';
 import { useAppState } from '../../core/store';
 import { CATEGORIES, MATH_GENERATORS as GENERATORS } from '../../engines/math/all';
@@ -39,6 +40,7 @@ export default function QuickMath({ sub, go }: ScreenProps) {
   const [customMin, setCustomMin] = useState(0);
   const [customLv, setCustomLv] = useState(0);
   const [preset, setPreset] = useState<null | { id: string; plan: PresetPlan[] }>(null);
+  const [tradeRecall, setTradeRecall] = useState(false);
 
   // Weak-point marathon: the 8 drills with the lowest adaptive level that you have actually practised
   // (unpractised drills sit at the default level and would otherwise swamp the list).
@@ -55,6 +57,7 @@ export default function QuickMath({ sub, go }: ScreenProps) {
     : catPool;
   const gameId = only ?? (GLOBAL_MODES.includes(mode) ? mode : cats.join('+'));
 
+  if (tradeRecall) return <TradeRecall onExit={() => setTradeRecall(false)} />;
   if (preset) {
     const pr = PRESETS.find((x) => x.id === preset.id)!;
     return <QuestionRunner module="math" game={`preset:${pr.id}`} mode="custom" gens={[...new Set(preset.plan.map((x) => x.gen))]} replay={preset.plan} questionCount={pr.count}
@@ -77,6 +80,7 @@ export default function QuickMath({ sub, go }: ScreenProps) {
               <b>{t(p.name)}</b><span className="small muted">{t(presetLabel(p))}</span>
             </button>
           ))}
+          <button className="btn qm-preset" onClick={() => setTradeRecall(true)}><b>{t(L('Trade and memory', 'İşlem ve hafıza'))}</b><span className="small muted">{t(L('5 rounds · calculation + recall', '5 tur · hesap + hatırlama'))}</span></button>
         </div>
       </section>
       <GameExplainer info={INFO_QUICKMATH} />
@@ -184,7 +188,7 @@ export default function QuickMath({ sub, go }: ScreenProps) {
           {only && ` · ${t(GENERATORS.find((g) => g.id === only)!.name)}`}
         </button>
         <span className="small faint">
-          {pool.length} {t(L('drill types in pool', 'alıştırma türü havuzda'))} · {t(L('Enter submits, Esc ends', 'Enter gönderir, Esc bitirir'))}
+          {pool.length} {t(L('drill types in pool', 'alıştırma türü havuzda'))} · {t(L('Enter submits, Esc pauses', 'Enter gönderir, Esc duraklatır'))}
         </span>
       </div>
     </div>

@@ -171,7 +171,7 @@ export function HeatStrip({ days }: { days: { key: string; value: number }[] }) 
   return (
     <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.ceil(days.length / 7)}, 12px)`, gridTemplateRows: 'repeat(7, 12px)', gridAutoFlow: 'column', gap: 3 }}>
       {days.map((d) => (
-        <div key={d.key} title={`${d.key}: ${d.value.toFixed(0)} min`} style={{ width: 12, height: 12, borderRadius: 2, background: d.value ? `color-mix(in srgb, var(--cyan) ${20 + (80 * d.value) / max}%, var(--panel-2))` : 'var(--panel-2)', border: '1px solid var(--line)' }} />
+        <div key={d.key} title={`${d.key}: ${d.value.toFixed(0)} ${document.documentElement.lang === 'tr' ? 'dk' : 'min'}`} style={{ width: 12, height: 12, borderRadius: 2, background: d.value ? `color-mix(in srgb, var(--cyan) ${20 + (80 * d.value) / max}%, var(--panel-2))` : 'var(--panel-2)', border: '1px solid var(--line)' }} />
       ))}
     </div>
   );

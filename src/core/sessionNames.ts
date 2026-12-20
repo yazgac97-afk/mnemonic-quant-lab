@@ -8,6 +8,7 @@ const FIXED: Record<string, L> = {
   'mistakes:similar': L('Similar questions', 'Benzer sorular'), 'mistakes:retry': L('Mistake retry', 'Hata tekrarı'), 'lab-drill': L('Lab practice', 'Laboratuvar alıştırması'),
   drill: L('Practice', 'Alıştırma'), mixed: L('Mixed practice', 'Karışık alıştırma'), mix: L('Mixed practice', 'Karışık alıştırma'),
   'quick:mixed': L('Mixed practice', 'Karışık alıştırma'),
+  'mix:trade-recall': L('Trade and memory', 'İşlem ve hafıza'),
   'preset:add100': L('Addition · 100 questions', 'Toplama · 100 soru'), 'preset:mul50': L('Multiplication', 'Çarpma'),
   'preset:fracpct': L('Fraction ↔ percent', 'Kesir ↔ yüzde'), 'preset:mixed40': L('Mixed', 'Karma'),
   'preset:add100:review': L('Addition · wrong and skipped', 'Toplama · yanlış ve atlananlar'), 'preset:mul50:review': L('Multiplication · wrong and skipped', 'Çarpma · yanlış ve atlananlar'),

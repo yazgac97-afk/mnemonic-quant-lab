@@ -208,3 +208,10 @@ details.custom-mix summary::before { content: '⚙ '; color: var(--text-3); }
 .lab-banner.compact .lab-banner-row { align-items: center; gap: 10px; }
 .lab-banner.compact h1 { font-size: 1rem; margin: 0; }
 .lab-banner.compact .lab-banner-ic { width: 30px; height: 30px; }
+/* wide screens: the question card on the left, solution / why / chart / AI beside it */
+@media (min-width: 760px) {
+  .rn.has-side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 16px; align-items: start; }
+  .rn.has-side > * { grid-column: 1 / -1; }
+  .rn.has-side > .q-card { grid-column: 1; }
+  .rn.has-side > .rn-side { grid-column: 2; }
+}
