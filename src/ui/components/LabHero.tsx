@@ -11,12 +11,24 @@ import { L, useLang, useT } from '../../i18n';
 import { Ring } from './visual';
 import { Markdown } from './Markdown';
 
-export function LabHero({ id, sub, stats, about, accuracy, theme = 'chart' }: {
+export function LabHero({ id, sub, stats, about, accuracy, theme = 'chart', compact }: {
   id: ModuleId; sub: ReactNode; stats: { k: ReactNode; v: ReactNode }[]; about?: ReactNode; accuracy?: number | null; theme?: 'felt' | 'chart';
+  /** one slim line (title + accuracy) — for pages where the full summary would repeat */
+  compact?: boolean;
 }) {
   const t = useT();
   const m = MODULES[id];
   const Icon = m.icon;
+  if (compact) return (
+    <div className={`lab-banner ${theme} compact`} style={{ ['--lab-accent' as string]: m.accent }}>
+      <div className="lab-banner-row">
+        <div className="lab-banner-ic"><Icon size={18} strokeWidth={2.2} /></div>
+        <div className="lab-banner-title"><h1>{t(m.label)}</h1></div>
+        <span className="grow" />
+        <b className="mono small" style={{ color: accuracy == null ? undefined : accuracy >= 0.7 ? 'var(--green)' : accuracy < 0.5 ? 'var(--red)' : undefined }}>{accuracy == null ? '—' : `${Math.round(accuracy * 100)}%`}</b>
+      </div>
+    </div>
+  );
   return (
     <div className={`lab-banner ${theme}`} style={{ ['--lab-accent' as string]: m.accent }}>
       <div className="lab-banner-row">
@@ -109,7 +121,7 @@ export function LessonReader({ group, title, md, onBack, prev, next, practice, o
     <div className="col fade-in" style={{ gap: 10 }}>
       <div className="read-bar"><i style={{ width: `${p * 100}%` }} /></div>
       <div className="q-top">
-        <button className="btn sm ghost" data-back onClick={onBack}>← {t(L('Lessons', 'Dersler'))}</button>
+        <button className="btn sm ghost" data-back onClick={onBack}>← {t(L('Topic library', 'Konu kütüphanesi'))}</button>
         <span className="grow" />
         <span className="pill"><Clock3 size={12} style={{ verticalAlign: -2 }} /> {readMinutes(md)} min</span>
       </div>

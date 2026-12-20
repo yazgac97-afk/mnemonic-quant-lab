@@ -3,11 +3,15 @@
  * by the Trading Interview Arena drills, the Derivatives Lab drills and the Advanced
  * Mathematics practice sets. Every answer is checked by the deterministic checker.
  */
+import { diagnoseMul, parseMul, similarPair, type MulDiagnosis } from '../../engines/math/diagnose';
+import { MulDiagnosisPanel } from './MulDiagnosisPanel';
+import { noteAnswer } from '../../core/daily';
 import { MathText } from '../mathText';
 import { MicButton, SpeakButton, useReadAloud } from './Voice';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Rng } from '../../core/rng';
-import { appendItem, beginSession, endSession, getState, setState, useAppState, type ItemResult, type Module } from '../../core/store';
+import { appendItem, beginSession, endSession, getState, reopenSession, setResume, setState, useAppState, type ItemResult, type Module, type SessionRecord } from '../../core/store';
+import { remainingMs } from '../../core/resume';
 import { adaptiveStep, DEFAULT_POLICY, levelLabel, progressiveStep, type AdaptivePolicy, type Attempt, type GamePrefs } from '../../core/difficulty';
 import { Exhibit } from './Exhibit';
 import { updateLevel, tier20 } from '../../core/adaptive';
@@ -70,6 +74,10 @@ export interface RunnerProps {
   help?: React.ReactNode;
   /** Guided practice: nothing is recorded (no session, records, levels, mistakes or cards). */
   tutorial?: boolean;
+  /** Continue this unfinished session: its answers, the question that was showing and the time left. */
+  resume?: SessionRecord;
+  /** Speed mode: a whole-number answer is accepted the moment it is right (a prefix such as 12 for 125 just waits). */
+  autoAccept?: boolean;
 }
 
 interface Live {
@@ -77,7 +85,7 @@ interface Live {
   shownAt: number;
 }
 
-export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionCount, timeLimitMs, replay, onExit, title, game20, help, tutorial }: RunnerProps) {
+export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionCount, timeLimitMs, replay, onExit, title, game20, help, tutorial, resume, autoAccept }: RunnerProps) {
   const settings = useSettings();
   const [paused, setPaused] = useState(false);
   useEffect(() => () => { if (paused) resumeClock(); }, [paused]);
@@ -87,8 +95,12 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
   const sessionRng = useMemo(() => new Rng(), []);
   const genQueue = useRef<string[]>([]);
   const lastGen = useRef<string | null>(null);
-  const startedAt = useRef(Date.now());
-  const [items, setItems] = useState<(ItemResult & { q: MathQuestion; res: CheckResult })[]>([]);
+  const startedAt = useRef(resume?.startedAt ?? Date.now());
+  // continuing a session: rebuild its answered questions from (generator, seed, level) — the record itself is not changed
+  const [items, setItems] = useState<(ItemResult & { q: MathQuestion; res: CheckResult })[]>(() => (resume?.items ?? []).flatMap((it) => {
+    if (!it.gen || it.seed == null) return [];
+    try { const q = buildQuestion(it.gen, it.seed, it.difficulty); return [{ ...it, q, res: { ...checkAnswer(q, it.given), ok: it.correct } }]; } catch { return []; }
+  }));
   const [input, setInput] = useState('');
   const [feedback, setFeedback] = useState<{ q: MathQuestion; res: CheckResult; ms: number } | null>(null);
   const [lives, setLives] = useState(3);
@@ -100,8 +112,12 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
   const inputRef = useRef<HTMLInputElement>(null);
   const touch = isTouch();
 
-  const timeLimit = ({ sprint60: 60_000, five: 300_000, desk: 180_000, ladder: 300_000, micro15: 15_000, sprint30: 30_000, sprint120: 120_000, accuracy5: 300_000 } as Partial<Record<RunMode, number>>)[mode] ?? (mode === 'custom' ? timeLimitMs ?? null : null);
-  const replayIdx = useRef(0);
+  const fullTimeLimit = ({ sprint60: 60_000, five: 300_000, desk: 180_000, ladder: 300_000, micro15: 15_000, sprint30: 30_000, sprint120: 120_000, accuracy5: 300_000 } as Partial<Record<RunMode, number>>)[mode] ?? (mode === 'custom' ? timeLimitMs ?? null : null);
+  const timeLimit = resume && fullTimeLimit != null ? Math.max(1000, remainingMs(resume) ?? fullTimeLimit) : fullTimeLimit;
+  // continuing a planned run: the next planned question follows the saved answers (and the one that was showing)
+  const replayIdx = useRef(resume ? resume.items.length + (resume.resume?.pending ? 1 : 0) : 0);
+  // "Solve a similar one": the next question is this one (built by the real generator)
+  const forcedNext = useRef<MathQuestion | null>(null);
   const countLimit = replay?.length ? replay.length : mode === 'accuracy' || mode === 'speed' || mode === 'balance' ? 20 : mode === 'estimate' ? 15 : mode === 'custom' ? questionCount ?? null : mode === 'fixed' ? questionCount ?? 10 : null;
   const timed = timeLimit != null;
 
@@ -111,7 +127,10 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
   const levelHist = useRef<number[]>(game20 ? [g20Ref.current] : []);
   const [levelNote, setLevelNote] = useState<L | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
-  const sid = useRef<string | null>(null);
+  const sid = useRef<string | null>(resume?.id ?? null);
+  useEffect(() => { if (resume) reopenSession(resume.id); }, [resume]);
+  // one record per shown question: a second Enter, a double tap or auto-accept racing Enter is ignored
+  const answeredFor = useRef(-1);
   const doneRef = useRef(false);
   const fbMode = game20?.prefs.feedback ?? 'immediate';
   const perQTimed = !!game20?.prefs.timed;
@@ -127,6 +146,7 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
   };
 
   const nextQuestion = (): Live => {
+    if (forcedNext.current) { const fq = forcedNext.current; forcedNext.current = null; return { q: fq, shownAt: activeNow() }; }
     if (replay?.length) {
       const r = replay[replayIdx.current++ % replay.length];
       return { q: buildQuestion(r.gen, r.seed, r.level), shownAt: activeNow() };
@@ -144,7 +164,14 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
     remember(`${gen}|${q.prompt.en}`);
     return { q, shownAt: activeNow() };
   };
-  const [live, setLive] = useState<Live>(() => nextQuestion());
+  const [again, setAgain] = useState<{ gen: string; seed: number; level: number }[] | null>(null);
+  const [live, setLive] = useState<Live>(() => {
+    const pd = resume?.resume?.pending;
+    if (pd) { try { return { q: buildQuestion(pd.gen, pd.seed, pd.level), shownAt: activeNow() }; } catch { /* fall through */ } }
+    return nextQuestion();
+  });
+  // remember the question on screen so a closed app reopens on the same one
+  useEffect(() => { if (sid.current && !tutorial) setResume(sid.current, { pending: { gen: live.q.gen, seed: live.q.seed, level: live.q.level } }); }, [live, tutorial]);
 
   const finish = () => {
     if (done) return;
@@ -173,6 +200,7 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const advanceSimilar = () => { setFeedback(null); setInput(''); setLive(nextQuestion()); };
   const advance = () => {
     setFeedback(null);
     setInput('');
@@ -181,16 +209,19 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
     setLive(nextQuestion());
   };
 
-  const submit = (timedOut = false) => {
+  const submit = (timedOut = false, value?: string, skipped = false) => {
+    const input_ = skipped ? '' : value ?? input;
     if (done || feedback || paused || helpOpen) return;
-    if (!timedOut && !input.trim()) return;
+    if (!timedOut && !skipped && !input_.trim()) return;
+    if (answeredFor.current === live.shownAt) return;
+    answeredFor.current = live.shownAt;
     const ms = activeNow() - live.shownAt;
     const q = live.q;
-    const res: CheckResult = timedOut && !input.trim() ? { ...checkAnswer(q, '0'), ok: false, errorTag: 'timeout' } : checkAnswer(q, input);
+    const res: CheckResult = skipped ? { ...checkAnswer(q, '0'), ok: false, errorTag: 'skipped' } : timedOut && !input_.trim() ? { ...checkAnswer(q, '0'), ok: false, errorTag: 'timeout' } : checkAnswer(q, input_);
     const rec = {
       prompt: q.prompt[lang],
       answer: q.answerText[lang],
-      given: input,
+      given: input_,
       correct: res.ok,
       ms,
       category: q.category,
@@ -206,7 +237,7 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
     if (tutorial) { setFeedback({ q, res, ms }); return; }
     // Save this answer now — an interrupted session keeps everything answered so far.
     const { q: _q, res: _r, ...plain } = rec;
-    if (!sid.current) sid.current = beginSession({ module, game, mode: game20 ? `${mode}:${game20.prefs.mode}` : mode, startedAt: startedAt.current, gameVersion: game20?.version, levels: game20 ? [...levelHist.current] : undefined });
+    if (!sid.current) sid.current = beginSession({ resume: { kind: 'qr', props: { module, game, mode, gens, fixedLevel, questionCount, timeLimitMs, title, game20, autoAccept, replay: replay && replay.length <= 200 ? replay : undefined }, pending: { gen: q.gen, seed: q.seed, level: q.level }, count: countLimit, timeLimitMs: fullTimeLimit }, module, game, mode: game20 ? `${mode}:${game20.prefs.mode}` : mode, startedAt: startedAt.current, gameVersion: game20?.version, levels: game20 ? [...levelHist.current] : undefined });
     appendItem(sid.current, { ...plain, t: Date.now() }, items.length, { score: nextItems.filter((i) => i.correct).length, levels: game20 ? [...levelHist.current] : undefined });
     // 20-level games: adaptive / progressive level decisions from comparable attempts
     if (game20 && (game20.prefs.mode === 'adaptive' || game20.prefs.mode === 'progressive')) {
@@ -230,17 +261,7 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
     // adaptive skill update (per-drill levels) + error notebook
     setState((s) => {
       if (!game20) s.skills[`math:${q.gen}`] = updateLevel(s.skills[`math:${q.gen}`], res.ok, ms, q.targetMs, DRILL_MAX);
-      const prior = s.mistakes.find((m) => !m.resolved && m.gen === q.gen && m.seed === q.seed && m.difficulty === q.level);
-      if (prior) {
-        prior.attempts.push({ t: Date.now(), correct: res.ok, ms });
-        // two consecutive correct retries of the identical question close the entry (it stays in history)
-        const last = prior.attempts.slice(-2);
-        if (last.length === 2 && last.every((a) => a.correct)) prior.resolved = true;
-      }
-      else if (!res.ok) {
-        s.mistakes.unshift({ id: `${Date.now().toString(36)}-${q.seed}`, t: Date.now(), module, gen: q.gen, seed: q.seed, difficulty: q.level, prompt: q.prompt[lang], given: input, answer: q.answerText[lang], unit: q.unit, ms, tags: res.errorTag ? [res.errorTag] : [], attempts: [] });
-        if (s.mistakes.length > 2000) s.mistakes.length = 2000;
-      }
+      noteAnswer(s.mistakes, { module, gen: q.gen, seed: q.seed, level: q.level, prompt: q.prompt[lang], given: input_, answer: q.answerText[lang], unit: q.unit, ms, ok: res.ok, now: Date.now(), tags: res.errorTag ? [res.errorTag] : [], kind: skipped ? 'skipped' : timedOut && !input_.trim() ? 'timeout' : 'wrong' });
     });
     // mode dynamics
     if (res.ok) {
@@ -297,6 +318,13 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
 
   // Optional per-question time pressure (20-level games): twice the question's target time.
   const qLimit = perQTimed ? Math.max(4000, live.q.targetMs * 2) : null;
+  // typing: in speed mode a right whole-number answer is accepted at once; a prefix (12 of 125) simply waits
+  const onType = (v: string) => {
+    setInput(v);
+    if (!autoAccept || feedback || done || paused) return;
+    const want = live.q.exact && live.q.exact.toNumber();
+    if (typeof want === 'number' && Number.isInteger(want) && live.q.unit === 'plain' && v.trim() === String(want)) submit(false, v);
+  };
   const submitRef = useRef(submit);
   submitRef.current = submit;
   useEffect(() => {
@@ -311,10 +339,12 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
   const advanceRef = useRef(advance);
   advanceRef.current = advance;
   const togglePause = () => { if (paused) { resumeClock(); setPaused(false); } else { pauseClock(); setPaused(true); } };
-  useHotkeys({ enter: () => (feedback && !timed ? advance() : undefined), escape: () => { if (paused) resumeClock(); finish(); } }, [feedback, timed, items, paused]);
+  // Esc never ends a session by accident: it closes the help panel, otherwise pauses (ending is a separate button in the pause view)
+  useHotkeys({ enter: () => (feedback && !timed ? advance() : undefined), escape: () => { if (helpOpen) closeHelp(); else togglePause(); } }, [feedback, timed, items, paused, helpOpen]);
 
   useReadAloud(t(live.q.prompt), live.shownAt, !done && !paused && !helpOpen && !live.q.holdMs);
-  if (done) return <Results items={items} onExit={onExit} mode={mode} deskPnl={deskPnl} ladder={modeLevel} penaltyMs={penaltyMs} />;
+  if (done && again) return <QuestionRunner module={module} game={`${game}:review`} mode="learn" gens={[...new Set(again.map((x) => x.gen))]} replay={again} questionCount={again.length} title={L('Wrong and skipped', 'Yanlış ve atlananlar')} onExit={onExit} />;
+  if (done) return <Results items={items} onExit={onExit} mode={mode} deskPnl={deskPnl} ladder={modeLevel} penaltyMs={penaltyMs} planned={countLimit} onPractice={tutorial ? undefined : setAgain} />;
 
   const correct = items.filter((i) => i.correct).length;
   const q = live.q;
@@ -395,23 +425,24 @@ export function QuestionRunner({ module, game, mode, gens, fixedLevel, questionC
               ref={inputRef}
               className="input big"
               value={input}
-              onChange={(e) => setInput(e.target.value)}
+              onChange={(e) => onType(e.target.value)}
               inputMode={touch ? 'none' : 'decimal'}
               autoComplete="off"
               aria-label={t(UI.yourAnswer)}
               disabled={!!feedback || paused}
             />
             <MicButton disabled={!!feedback || paused} onText={(v) => { setInput(v); inputRef.current?.focus(); }} />
+            {(autoAccept || countLimit != null) && !tutorial && <button type="button" className="btn ghost" disabled={!!feedback || paused} onClick={() => submit(false, undefined, true)}>{t(L('Skip', 'Atla'))}</button>}
           </form>
         ) : null}
-        {(settings.keypad === 'always' || (settings.keypad === 'auto' && touch)) && !feedback && !paused && <NumPad value={input} onChange={setInput} onEnter={() => submit()} extra={keypadKeys(q, lang)} />}
+        {(settings.keypad === 'always' || (settings.keypad === 'auto' && touch)) && !feedback && !paused && <NumPad value={input} onChange={onType} onEnter={() => submit()} extra={keypadKeys(q, lang)} />}
         {feedback && timed && (
           <div className={feedback.res.ok ? 'green' : 'red'}>
             {feedback.res.ok ? '✓' : <>✗ <MathText text={t(feedback.q.answerText)} /></>}
           </div>
         )}
         {feedback && fbMode === 'brief' && <div className={feedback.res.ok ? 'green' : 'red'}>{feedback.res.ok ? '✓' : <>✗ <MathText text={t(feedback.q.answerText)} /></>}</div>}
-        {feedback && !timed && fbMode !== 'brief' && fbMode !== 'after' && <FeedbackPanel q={feedback.q} res={feedback.res} ms={feedback.ms} onNext={advance} given={input} openMethod={fbMode === 'full' || mode === 'learn'} />}
+        {feedback && !timed && fbMode !== 'brief' && fbMode !== 'after' && <FeedbackPanel q={feedback.q} res={feedback.res} ms={feedback.ms} onNext={advance} onSimilar={tutorial ? undefined : (sq) => { forcedNext.current = sq; advanceSimilar(); }} given={input} openMethod={fbMode === 'full' || mode === 'learn'} />}
       </div>
     </div>
   );
@@ -425,13 +456,19 @@ export function keypadKeys(q: MathQuestion, _lang: 'en' | 'tr'): string[] {
   return [dec, neg ? '-' : '', frac ? '/' : ''];
 }
 
-export function FeedbackPanel({ q, res, ms, onNext, given, openMethod }: { q: MathQuestion; res: CheckResult; ms?: number; onNext?: () => void; given?: string; openMethod?: boolean }) {
+export function FeedbackPanel({ q, res, ms, onNext, given, openMethod, onSimilar }: { q: MathQuestion; res: CheckResult; ms?: number; onNext?: () => void; given?: string; openMethod?: boolean; onSimilar?: (q: MathQuestion) => void }) {
   void openMethod;
   const t = useT();
   const best = useAppState((s) => {
     const all = s.sessions.flatMap((x) => x.items).filter((i) => i.gen === q.gen && i.correct);
     return all.length ? Math.min(...all.map((i) => i.ms)) : null;
   });
+  // symmetric multiplication missed (47 × 53): the dedicated "understand the mistake" panel
+  const dx = useMemo(() => {
+    const pair = !res.ok ? parseMul(q.prompt.en) : null;
+    return pair ? diagnoseMul(pair[0], pair[1], res.parsed ?? (given != null && /^-?\d+$/.test(given.trim()) ? Number(given.trim()) : null)) : null;
+  }, [q, res, given]);
+  const sim = useMemo(() => (dx && onSimilar ? similarQuestion(dx, q.level) : null), [dx, q.level, !!onSimilar]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className={`feedback ${res.ok ? 'ok' : 'bad'} fade-in`}>
       <div className="row between">
@@ -472,10 +509,11 @@ export function FeedbackPanel({ q, res, ms, onNext, given, openMethod }: { q: Ma
           </ol>
         </div>
       ))}
+      {dx && <MulDiagnosisPanel dx={dx} onSimilar={sim ? () => onSimilar!(sim) : undefined} />}
       <CardProposal q={q} />
       {onNext && (
         <div className="row mt">
-          <button className="btn primary" onClick={onNext} autoFocus>
+          <button className={`btn ${sim ? '' : 'primary'}`} onClick={onNext} autoFocus={!sim}>
             {t(UI.next)} <span className="kbd">Enter</span>
           </button>
         </div>
@@ -484,7 +522,7 @@ export function FeedbackPanel({ q, res, ms, onNext, given, openMethod }: { q: Ma
   );
 }
 
-function Results({ items, onExit, mode, deskPnl, ladder, penaltyMs }: { items: (ItemResult & { q: MathQuestion; res: CheckResult })[]; onExit: () => void; mode: RunMode; deskPnl: number; ladder: number; penaltyMs: number }) {
+function Results({ items, onExit, mode, deskPnl, ladder, penaltyMs, planned, onPractice }: { planned?: number | null; onPractice?: (r: { gen: string; seed: number; level: number }[]) => void; items: (ItemResult & { q: MathQuestion; res: CheckResult })[]; onExit: () => void; mode: RunMode; deskPnl: number; ladder: number; penaltyMs: number }) {
   const t = useT();
   const [open, setOpen] = useState<number | null>(null);
   const correct = items.filter((i) => i.correct);
@@ -493,6 +531,10 @@ function Results({ items, onExit, mode, deskPnl, ladder, penaltyMs }: { items: (
   const byTag = new Map<string, number>();
   errs.forEach((e) => byTag.set(e.errorTag ?? 'calculation', (byTag.get(e.errorTag ?? 'calculation') ?? 0) + 1));
   const records = getState().records;
+  // answer states, each counted separately: right · wrong · skipped · time ran out · never shown
+  const nSkip = items.filter((i) => i.errorTag === 'skipped').length, nTime = items.filter((i) => i.errorTag === 'timeout').length;
+  const nWrong = errs.length - nSkip - nTime, nUnseen = planned != null ? Math.max(0, planned - items.length) : 0;
+  const toPractice = errs.filter((i) => i.gen && i.seed != null).map((i) => ({ gen: i.gen!, seed: i.seed!, level: i.difficulty }));
   if (!items.length)
     return (
       <div className="panel">
@@ -509,6 +551,14 @@ function Results({ items, onExit, mode, deskPnl, ladder, penaltyMs }: { items: (
         <button className="btn primary" onClick={onExit}>
           {t(UI.playAgain)}
         </button>
+      </div>
+      <div className="row wrap gap-s small res-states">
+        <span className="tag green">{t(L('Right', 'Doğru'))} {correct.length}</span>
+        <span className="tag red">{t(L('Wrong', 'Yanlış'))} {nWrong}</span>
+        {nSkip > 0 && <span className="tag amber">{t(L('Skipped', 'Atlandı'))} {nSkip}</span>}
+        {nTime > 0 && <span className="tag amber">{t(L('Time ran out', 'Süre doldu'))} {nTime}</span>}
+        {nUnseen > 0 && <span className="tag">{t(L('Not reached', 'Görülmedi'))} {nUnseen}</span>}
+        {onPractice && toPractice.length > 0 && <button className="btn sm primary" onClick={() => onPractice(toPractice)}>{t(L('Practise the wrong and skipped', 'Yanlış ve atlananları çalış'))} ({toPractice.length}) →</button>}
       </div>
       <div className="grid g4">
         <Stat k={t(UI.score)} v={mode === 'desk' ? `${deskPnl}bp` : mode === 'ladder' ? `${t(L('Rung', 'Basamak'))} ${ladder}` : `${correct.length}/${items.length}`} />
@@ -584,4 +634,20 @@ function CardProposal({ q }: { q: MathQuestion }) {
       )}
     </div>
   );
+}
+
+/** The similar question for a diagnosed multiplication, built by the real difference-of-squares generator
+ *  (so it is stored, checked and reviewed like any other question). Searches the generator's seeds for the pair. */
+export function similarQuestion(dx: MulDiagnosis, level: number): MathQuestion | null {
+  const [a, b] = similarPair(dx.m, dx.d);
+  void level; // content levels without the hidden-prompt ladder (14+)
+  for (const lv of [5, 10, 13]) {
+    for (let seed = 1; seed < 6000; seed++) {
+      let q: MathQuestion;
+      try { q = buildQuestion('diffSquares', seed, lv); } catch { return null; }
+      const p = parseMul(q.prompt.en);
+      if (p && p[0] === a && p[1] === b) return q;
+    }
+  }
+  return null;
 }

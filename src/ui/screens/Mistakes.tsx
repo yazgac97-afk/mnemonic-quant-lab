@@ -19,7 +19,7 @@ import { Runner } from './optlab/Runner';
 import { Markdown } from '../components/Markdown';
 import { AskAI } from '../components/AskAI';
 import { MathText } from '../mathText';
-import { isRetryDue, retryAt } from '../../core/daily';
+import { isRetryDue, retryAt, reviewSeed } from '../../core/daily';
 
 type Status = 'open' | 'due' | 'resolved' | 'all';
 type Run = { kind: 'replay'; items: { gen: string; seed: number; level: number }[] } | { kind: 'similar'; gens: string[] } | { kind: 'gamble'; items: { topic: GTopic; seed: number; level: number }[] };
@@ -85,8 +85,9 @@ export default function Mistakes({ sub }: ScreenProps) {
       : <QuestionRunner module="math" game="mistakes:similar" mode="unlimited" gens={run.gens} title={L('Targeted practice', 'Hedefli pratik')} onExit={() => setRun(null)} />;
   }
 
-  const replayable = rows.filter(({ m }) => canRebuild(m) && !m.resolved).slice(0, 20).map(({ m }) => ({ gen: m.gen!, seed: m.seed!, level: m.difficulty! }));
-  const gReplayable = rows.filter(({ m }) => isG(m) && !m.resolved).slice(0, 20).map(({ m }) => ({ topic: m.gen!.slice(7) as GTopic, seed: m.seed!, level: m.difficulty! }));
+  // delayed review: new numbers once the identical question was answered right (see reviewSeed)
+  const replayable = rows.filter(({ m }) => canRebuild(m) && !m.resolved).slice(0, 20).map(({ m }) => ({ gen: m.gen!, seed: reviewSeed(m), level: m.difficulty! }));
+  const gReplayable = rows.filter(({ m }) => isG(m) && !m.resolved).slice(0, 20).map(({ m }) => ({ topic: m.gen!.slice(7) as GTopic, seed: reviewSeed(m), level: m.difficulty! }));
   const similarGens = [...new Set(rows.filter(({ m }) => canRebuild(m)).map(({ m }) => m.gen!))];
 
   return (

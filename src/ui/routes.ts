@@ -140,7 +140,7 @@ const FULL_NAV: NavEntry[] = [
   e('performance', 'intel', undefined, undefined, 'performance reports daily weekly monthly weak points records progress rapor'),
   e('strategies', 'intel', undefined, undefined, 'strategies methods techniques recommendations advanced strateji yöntem öneri teknik'),
   e('mistakes', 'intel', undefined, undefined, 'mistake notebook errors retry wrong answers hata defteri'),
-  e('coach', 'intel', undefined, L('AI Professor', 'YZ Profesörü'), 'ai coach tutor claude'),
+  e('coach', 'intel', undefined, L('AI Coach', 'YZ Koçu'), 'ai coach tutor claude professor yz koç profesör yapay zeka'),
   e('social', 'personal', undefined, undefined, 'social intelligence body language observation interpretation scenarios conversation rapport sosyal zeka beden dili senaryo'),
   e('resilience', 'personal', undefined, undefined, 'fear anxiety resilience exposure ladder thought record cognitive distortions korku kaygı dayanıklılık maruz kalma düşünce kaydı'),
   e('srs', 'personal', undefined, undefined, 'spaced repetition flashcards'),
@@ -157,10 +157,10 @@ const GAMBLE_WORKSPACES: { id: WorkspaceId; label: L }[] = [
 ];
 const GAMBLE_NAV: NavEntry[] = [
   e('today', 'today', undefined, undefined, 'today daily session training plan bugün günlük antrenman seans'),
-  e('basics', 'today', undefined, undefined, 'probability basics beginner course olasılık sıfırdan'),
+  e('basics', 'today', undefined, L('Step-by-step course', 'Adım adım kurs'), 'probability basics beginner course step by step olasılık sıfırdan kurs adım adım'),
   e('basics', 'today', 'combi', L('Combinatorics for gambling', 'Kumar için kombinatorik'), 'combinatorics counting permutations combinations lottery keno binomial kombinatorik sayma permütasyon kombinasyon loto'),
   e('basics', 'today', 'cards', L('Memory cards', 'Hafıza kartları'), 'memory cards flashcards spaced repetition mnemonics hafıza kartları tekrar'),
-  e('gamble', 'math', undefined, L('Lessons', 'Dersler'), 'lessons chapters bollman dittmar dersler bölümler'),
+  e('gamble', 'math', undefined, L('Topic library', 'Konu kütüphanesi'), 'lessons chapters library topics bollman dittmar dersler bölümler kütüphane konu'),
   e('gamble', 'math', 'practice', L('Practice', 'Alıştırma'), 'practice exercises drills alıştırma'),
   e('gamble', 'math', 'test', L('Tests', 'Testler'), 'test exam sınav'),
   e('gamble', 'math', 'tools', L('Calculators', 'Hesaplayıcılar'), 'calculator simulator hesaplayıcı'),

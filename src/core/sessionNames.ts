@@ -3,6 +3,14 @@ import { L } from '../i18n/core';
 import type { SessionRecord } from './store';
 
 const FIXED: Record<string, L> = {
+  retry: L('Mistake retry', 'Hata tekrarı'), weak: L('Weak-topic practice', 'Zayıf konu çalışması'), 'today:weak': L('Today · weak topics', 'Bugün · zayıf konular'),
+  'today:retry': L('Today · mistake retry', 'Bugün · hata tekrarı'), probgym: L('Probability gym', 'Olasılık salonu'), practice: L('Practice', 'Alıştırma'),
+  'mistakes:similar': L('Similar questions', 'Benzer sorular'), 'mistakes:retry': L('Mistake retry', 'Hata tekrarı'), 'lab-drill': L('Lab practice', 'Laboratuvar alıştırması'),
+  drill: L('Practice', 'Alıştırma'), mixed: L('Mixed practice', 'Karışık alıştırma'), mix: L('Mixed practice', 'Karışık alıştırma'),
+  'quick:mixed': L('Mixed practice', 'Karışık alıştırma'),
+  'preset:add100': L('Addition · 100 questions', 'Toplama · 100 soru'), 'preset:mul50': L('Multiplication', 'Çarpma'),
+  'preset:fracpct': L('Fraction ↔ percent', 'Kesir ↔ yüzde'), 'preset:mixed40': L('Mixed', 'Karma'),
+  'preset:add100:review': L('Addition · wrong and skipped', 'Toplama · yanlış ve atlananlar'), 'preset:mul50:review': L('Multiplication · wrong and skipped', 'Çarpma · yanlış ve atlananlar'),
   'digit-span': L('Digit Span', 'Rakam Dizisi'), 'reverse-span': L('Reverse Digit Span', 'Ters Rakam Dizisi'), binary: L('Binary Number Memory', 'İkili Sayı Hafızası'),
   'audio-digits': L('Auditory Recall', 'İşitsel Hatırlama'), 'words-free': L('Word List Recall', 'Kelime Listesi'), 'words-ordered': L('Ordered Word Recall', 'Sıralı Kelime'),
   'delayed-words': L('Delayed Recall', 'Gecikmeli Hatırlama'), 'names-faces': L('Names & Faces', 'İsimler ve Yüzler'), grid: L('Spatial Grid Memory', 'Mekânsal Izgara'),

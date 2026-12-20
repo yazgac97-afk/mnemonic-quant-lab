@@ -171,3 +171,7 @@ export function basicStrategy(c1: number, c2: number, up: number): BJAction {
 export const pHit = (outs: number, unseen: number, k: number): number => 1 - nCr(unseen - outs, k) / nCr(unseen, k);
 /** Odds against as "x to 1". */
 export const oddsAgainst = (p: number): number => (1 - p) / p;
+/** Equity needed to call: the call divided by the final pot (pot + bet + call). */
+export const potOddsEquity = (pot: number, bet: number, call = bet): number => call / (pot + bet + call);
+/** P(n even-money losses in a row) on a wheel with `zeros` zeros — the stake size does not enter. */
+export const lossStreakP = (n: number, zeros: 1 | 2): number => (zeros === 1 ? 19 / 37 : 20 / 38) ** n;

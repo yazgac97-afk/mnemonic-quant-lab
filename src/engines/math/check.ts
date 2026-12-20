@@ -8,11 +8,12 @@ export interface CheckResult {
   errorTag?: ErrorTag;
   note?: L;
 }
-export type ErrorTag = 'unparsed' | 'sign' | 'magnitude' | 'rounding' | 'transposition' | 'notLowest' | 'convention' | 'calculation' | 'timeout';
+export type ErrorTag = 'unparsed' | 'sign' | 'magnitude' | 'rounding' | 'transposition' | 'notLowest' | 'convention' | 'calculation' | 'timeout' | 'skipped';
 
 export const ERROR_LABELS: Record<ErrorTag, L> = {
   unparsed: L('Could not read the answer', 'Cevap okunamadı'),
   timeout: L('Time ran out', 'Süre doldu'),
+  skipped: L('Skipped', 'Atlandı'),
   sign: L('Sign error', 'İşaret hatası'),
   magnitude: L('Decimal-place / magnitude error', 'Ondalık basamak / büyüklük hatası'),
   rounding: L('Close — rounding or precision', 'Yakın — yuvarlama veya hassasiyet'),

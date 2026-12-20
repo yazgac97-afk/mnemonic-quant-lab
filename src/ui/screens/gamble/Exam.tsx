@@ -4,6 +4,7 @@
  * Back / forward, a "check later" flag, blank count before submitting; answers, solutions and the per-question AI open
  * only after submitting. Finished tests go to the history; wrong answers can be retried with the same numbers.
  */
+import { useExamLock } from '../../../core/examLock';
 import { useMemo, useState, useEffect } from 'react';
 import { ArrowLeft, ArrowRight, Flag, History, RotateCcw, Send } from 'lucide-react';
 import { L, Lf, useLang, useT } from '../../../i18n';
@@ -54,6 +55,7 @@ export function ExamRunner({ onExit }: { onExit: () => void }) {
   const qs = useMemo(() => (ex ? ex.items.map(qOf) : []), [ex?.id, lang]); // eslint-disable-line react-hooks/exhaustive-deps
   // the test was submitted or replaced elsewhere (another tab, a sync) and there is no result to show here
   useEffect(() => { if (!ex && !record) onExit(); }, [ex, record, onExit]);
+  useExamLock(!!ex && !record);
   if (record) return <ExamReview rec={record} onExit={onExit} />;
   if (!ex) return null;
   const i = ex.i;

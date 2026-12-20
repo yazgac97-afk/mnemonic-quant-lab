@@ -1,9 +1,13 @@
+import { ContinueCard } from '../components/ContinueCard';
 import { useState } from 'react';
 import { setState, useAppState } from '../../core/store';
 import { planToday, PROFILES, type ProfileId } from '../../core/planner';
 import { dayKey, median } from '../../core/stats';
 import { skillFrac, tier, tier20 } from '../../core/adaptive';
 import { ANY_GEN } from '../../engines/registry';
+import { registerSessionNames, sessionName } from '../../core/sessionNames';
+import { MODE_INFO } from '../components/QuestionRunner';
+registerSessionNames((g) => ANY_GEN[g]?.name ?? ANY_GEN[g.replace(/^[a-z0-9]+:/, '')]?.name);
 import { L, Lf, UI, useLang, useT } from '../../i18n';
 import { fmtMs, fmtPct } from '../components/kit';
 import { HeatStrip, Sparkline } from '../components/charts';
@@ -123,7 +127,7 @@ export default function Dashboard({ go }: ScreenProps) {
         <div className="dash-progress" role="progressbar" aria-valuemin={0} aria-valuemax={planTotal} aria-valuenow={Math.round(planDone)}>
           <div className="dash-progress-row">
             <span>{t(L('Today', 'Bugün'))}</span>
-            <span className="mono">{planDone.toFixed(0)} / {planTotal} min · {Math.round((100 * planDone) / Math.max(1, planTotal))}%</span>
+            <span className="mono">{planDone.toFixed(0)} / {planTotal} {t(L('min', 'dk'))} · {Math.round((100 * planDone) / Math.max(1, planTotal))}%</span>
           </div>
           <div className="progress"><div style={{ width: `${Math.min(100, (100 * planDone) / Math.max(1, planTotal))}%` }} /></div>
         </div>
@@ -133,6 +137,7 @@ export default function Dashboard({ go }: ScreenProps) {
           <button onClick={() => go('mistakes')}><span className="k">{t(L('Open mistakes', 'Açık hata'))}</span><span className="v mono">{openMistakes}</span></button>
         </div>
       </header>
+      <ContinueCard />
       <button className="bx-home" onClick={() => go('today')}>
         <Sun size={26} color="var(--accent-primary)" />
         <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
@@ -197,7 +202,7 @@ export default function Dashboard({ go }: ScreenProps) {
                     <span className="tile-ico"><Play size={17} /></span>
                     <div className="body">
                       <div className="row between"><strong>{t(MODULES[lastRoute].label)}</strong><span className="small faint">{ago(last.startedAt)}</span></div>
-                      <div className="small muted mono">{last.game}{last.mode ? ` · ${last.mode}` : ''} · {last.items.length ? `${last.items.filter((i) => i.correct).length}/${last.items.length}` : `${t(L('score', 'skor'))} ${last.score}`}</div>
+                      <div className="small muted">{t(sessionName(last))}{last.mode && (MODE_INFO as Record<string, { name: L }>)[last.mode] ? ` · ${t((MODE_INFO as Record<string, { name: L }>)[last.mode].name)}` : ''} · {last.items.length ? `${last.items.filter((i) => i.correct).length}/${last.items.length}` : `${t(L('score', 'skor'))} ${last.score}`}</div>
                     </div>
                   </div>
                 </button>

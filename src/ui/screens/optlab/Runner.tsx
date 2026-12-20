@@ -1,8 +1,9 @@
 /** Question runner for the option-structures module: answer → check → solution / rationale / Ask AI on demand. */
+import { useExamLock } from '../../../core/examLock';
 import { MathText } from '../../mathText';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { L, useLang, useT } from '../../../i18n';
-import { setState } from '../../../core/store';
+import { setState, type SessionRecord } from '../../../core/store';
 import { useLiveSession } from '../../../core/liveSession';
 import { noteAnswer, seedFromId } from '../../../core/daily';
 import { Markdown, MdInline } from '../../components/Markdown';
@@ -45,35 +46,60 @@ export interface RunnerProps<Q extends RQ = OQ> {
   prefix?: string;
   /** lab accent colour */
   accent?: string;
+  /** how to reopen this run later (plain JSON, stored with the session) */
+  resumeProps?: Record<string, unknown>;
+  /** continue this unfinished session */
+  resume?: SessionRecord;
+  /** rebuild a saved question from (topic, seed, level) — needed to continue a session */
+  rebuild?: (topic: string, seed: number, level: number) => Q | null;
 }
 
 interface Done { q: RQ; given: string; ok: boolean; ms: number }
 interface Fns { ans: (q: RQ) => string; name: (topic: string) => [string, string] }
 
-export function Runner<Q extends RQ = OQ>({ title, make, count, timed, game, onExit, check, answerOf, topicName, prefix = 'optlab', accent }: RunnerProps<Q>) {
+export function Runner<Q extends RQ = OQ>({ title, make: make0, count, timed, game, onExit, check, answerOf, topicName, prefix = 'optlab', accent, resumeProps, resume, rebuild }: RunnerProps<Q>) {
   const chk = (check ?? (checkOQ as unknown as (q: Q, g: string | number) => boolean)) as (q: RQ, g: string | number) => boolean;
   const fns: Fns = { ans: (answerOf ?? (answerText as unknown as (q: Q) => string)) as (q: RQ) => string, name: topicName ?? ((x: string) => QTYPE_NAME[x as keyof typeof QTYPE_NAME] ?? [x, x]) };
   const answerText_ = fns.ans;
   const t = useT();
   const lang = useLang();
-  const [i, setI] = useState(0);
+  // continuing: earlier answers come back from (topic, seed, level); the question that was showing comes back first
+  const restored = useMemo(() => {
+    if (!resume || !rebuild) return null;
+    const ds: Done[] = [];
+    for (const it of resume.items) {
+      const seed = it.seed, topic = it.category;
+      const rq = seed != null && topic ? rebuild(topic, seed, it.difficulty) : null;
+      if (rq) ds.push({ q: rq, given: it.given, ok: it.correct, ms: it.ms });
+    }
+    const pd = resume.resume?.pending;
+    return { ds, pending: pd ? rebuild(pd.gen.replace(/^[^:]+:/, ''), pd.seed, pd.level) : null };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const base = restored?.ds.length ?? 0;
+  const make = useMemo(() => (restored ? (k: number) => (k === base && restored.pending ? restored.pending : make0(k - base)) : make0), [make0, restored, base]);
+  const [i, setI] = useState(base);
   const q = useMemo(() => make(i), [make, i, lang]); // eslint-disable-line react-hooks/exhaustive-deps
   const [raw, setRaw] = useState('');
   const [choice, setChoice] = useState<number | null>(null);
   const [res, setRes] = useState<Done | null>(null);
   const [show, setShow] = useState<{ sol: boolean; why: boolean; ai: boolean; chart: boolean }>({ sol: false, why: false, ai: false, chart: false });
-  const [log, setLog] = useState<Done[]>([]);
+  const [log, setLog] = useState<Done[]>(() => restored?.ds ?? []);
   const [hint, setHint] = useState(false);
   const [finished, setFinished] = useState(false);
   const tq = useRef(Date.now());
   const topRef = useRef<HTMLDivElement>(null);
   // every answer is saved the moment it is checked (leaving early keeps it as an incomplete session)
-  const live = useLiveSession(() => ({ module: 'lab', game: `${prefix}:${game}`, mode: timed ? 'test' : 'practice' }));
+  const live = useLiveSession(() => ({ module: 'lab', game: `${prefix}:${game}`, mode: timed ? 'test' : 'practice', resume: resumeProps ? { kind: 'gamble', props: resumeProps, count: count ?? null } : undefined }), resume);
+  const seedOf = (x: RQ) => seedFromId(x.id);
+  useEffect(() => { const sd = seedOf(q); if (resumeProps && sd != null) live.pending({ gen: `${prefix}:${q.topic}`, seed: sd, level: q.level }); }, [q]); // eslint-disable-line react-hooks/exhaustive-deps
+  const answered = useRef(-1);
+  useExamLock(!!timed && !finished);
 
   const submit = (given?: string | number) => {
-    if (res) return;
+    if (res || answered.current === i) return; // one record per question (double tap, held Enter)
     const g = given ?? (q.answer.kind === 'choice' ? choice : raw);
     if (g === null || g === '') return;
+    answered.current = i;
     const ok = chk(q, g as string | number);
     const d: Done = { q, given: q.answer.kind === 'choice' ? q.answer.choices[g as number] : String(g), ok, ms: Date.now() - tq.current };
     setRes(d);

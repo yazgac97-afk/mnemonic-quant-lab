@@ -7,9 +7,10 @@ import { GAMES20 } from './games20';
 import { asGenerator } from './games20/types';
 import type { Generator, MathQuestion } from './math/types';
 import { NATIVE20, applyDrillLadder, drillStep } from './drill20';
+import { PRESET_GENERATORS } from './math/presets';
 
 export const ALL_GENERATORS: Generator[] = [...GENERATORS, ...ARENA_GENERATORS, ...PROB_GENERATORS, ...ADV_GENERATORS];
-export const ANY_GEN: Record<string, Generator> = Object.fromEntries([...ALL_GENERATORS, ...GAMES20.map(asGenerator)].map((g) => [g.id, g]));
+export const ANY_GEN: Record<string, Generator> = Object.fromEntries([...ALL_GENERATORS, ...PRESET_GENERATORS, ...GAMES20.map(asGenerator)].map((g) => [g.id, g]));
 
 /** Build a question deterministically from (generator, seed, level) — replayable for mistake review. */
 export function buildQuestion(genId: string, seed: number, level: number): MathQuestion {

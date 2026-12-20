@@ -24,6 +24,16 @@ export function retryAt(m: MistakeRecord): number {
   return last + RETRY_DAYS[Math.min(RETRY_DAYS.length - 1, correctRun(m))] * DAY;
 }
 
+/**
+ * The seed a delayed review should use: the identical question until it has been answered correctly once,
+ * then new numbers of the same kind (so the review checks the skill, not the memorised answer).
+ */
+export function reviewSeed(m: MistakeRecord): number {
+  if (m.seed == null) return 0;
+  if (correctRun(m) === 0) return m.seed;
+  return (((m.seed >>> 0) * 7919 + (m.attempts.length + 1) * 104729) % 2147483646) + 1;
+}
+
 export function isRetryDue(m: MistakeRecord, now: number): boolean {
   return !m.resolved && retryAt(m) <= now;
 }
@@ -34,16 +44,26 @@ export function dueMistakes(ms: MistakeRecord[], now: number, filter: (m: Mistak
 }
 
 /** Record one answer to a question that can be rebuilt (gen + seed + level): opens a new entry on a miss, logs a retry otherwise. */
-export function noteAnswer(list: MistakeRecord[], e: { module: string; gen: string; seed: number; level: number; prompt: string; given: string; answer: string; ok: boolean; ms: number; now: number }): void {
-  const prior = list.find((m) => !m.resolved && m.gen === e.gen && m.seed === e.seed && m.difficulty === e.level);
-  if (prior) {
-    prior.attempts.push({ t: e.now, correct: e.ok, ms: e.ms });
-    const last = prior.attempts.slice(-2);
-    if (last.length === 2 && last.every((a) => a.correct)) prior.resolved = true;
-    return;
-  }
+/**
+ * The one place an answer updates the Mistake Notebook (drills, gambling practice, tests, retries).
+ * - a miss opens an entry (once per question); its delayed review follows retryAt() (1 day, then 3 days);
+ * - answering the identical question again is logged, but repeating the same numbers is not mastery:
+ *   an entry closes only after two correct answers in a row, at least one of them on a NEW question of the
+ *   same kind (same generator and level, different numbers);
+ * - a correct answer on a new question of the same kind counts for every open entry of that kind.
+ */
+export function noteAnswer(list: MistakeRecord[], e: { module: string; gen: string; seed: number; level: number; prompt: string; given: string; answer: string; ok: boolean; ms: number; now: number; unit?: string; tags?: string[]; kind?: MistakeRecord['kind']; help?: boolean }): void {
+  const same = list.find((m) => !m.resolved && m.gen === e.gen && m.seed === e.seed && m.difficulty === e.level);
+  const touch = (m: MistakeRecord, similar: boolean) => {
+    m.attempts.push(similar ? { t: e.now, correct: e.ok, ms: e.ms, similar: true } : { t: e.now, correct: e.ok, ms: e.ms });
+    const last = m.attempts.slice(-2);
+    if (last.length === 2 && last.every((a) => a.correct) && last.some((a) => a.similar)) m.resolved = true;
+  };
+  if (same) { touch(same, false); return; }
+  // a new question of the same kind: counts toward open entries of that kind (only correct answers, only once per entry and day)
+  if (e.ok) for (const m of list) if (!m.resolved && m.gen === e.gen && m.difficulty === e.level && m.seed !== e.seed && !m.attempts.some((a) => a.similar && a.correct && e.now - a.t < DAY / 2)) touch(m, true);
   if (e.ok) return;
-  list.unshift({ id: `${e.now.toString(36)}-${e.seed}`, t: e.now, module: e.module, gen: e.gen, seed: e.seed, difficulty: e.level, prompt: e.prompt.slice(0, 600), given: e.given, answer: e.answer, ms: e.ms, tags: [], attempts: [] });
+  list.unshift({ id: `${e.now.toString(36)}-${e.seed}`, t: e.now, module: e.module, gen: e.gen, seed: e.seed, difficulty: e.level, prompt: e.prompt.slice(0, 600), given: e.given, answer: e.answer, unit: e.unit, ms: e.ms, tags: e.tags ?? [], attempts: [], ...(e.kind && e.kind !== 'wrong' ? { kind: e.kind } : {}), ...(e.help ? { help: true } : {}) });
   if (list.length > 2000) list.length = 2000;
 }
 

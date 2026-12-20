@@ -3,6 +3,7 @@
  * one question after each idea; a hint after the first wrong answer, the answer after the second.
  * Progress lives in AppState.course so it is exported, synced and survives updates.
  */
+import { DiceGrid } from '../components/DiceGrid';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Brain, Check, ChevronRight, Lightbulb, RotateCcw } from 'lucide-react';
 import { L, Lf } from '../../i18n/core';
@@ -201,6 +202,8 @@ function StepView({ step, onDone, onBack }: { step: Step; onDone: (firstTry: boo
 }
 
 function StepViewInner({ step, onDone, onBack }: { step: Step; onDone: (firstTry: boolean) => void; onBack?: () => void }) {
+  // a two-dice total question ("Total of **8**?"): a wrong answer opens the 6 × 6 table
+  const diceTotal = step.k === 'num' && Math.abs(step.value * 36 - Math.round(step.value * 36)) < 1e-9 ? (() => { const m = /Total of \*\*(\d+)\*\*/.exec(step.md.en); return m && +m[1] >= 2 && +m[1] <= 12 ? +m[1] : null; })() : null;
   const t = useT();
   const [tries, setTries] = useState(0);
   const [solved, setSolved] = useState<null | boolean>(null); // true = right, false = revealed
@@ -263,11 +266,11 @@ function StepViewInner({ step, onDone, onBack }: { step: Step; onDone: (firstTry
         </div>
       )}
       {isQ && tries > 0 && solved === null && (
-        <div className="panel bx-fb hint"><Lightbulb size={16} /><div><strong>{t(L('Not quite — a hint:', 'Tam değil, bir ipucu:'))}</strong> <Markdown text={t(ex?.hint ?? step.hint)} />{step.k === 'num' && <YourFraction step={step} typed={typed} />}</div></div>
+        <div className="panel bx-fb hint"><Lightbulb size={16} /><div><strong>{t(L('Not quite — a hint:', 'Tam değil, bir ipucu:'))}</strong> <Markdown text={t(ex?.hint ?? step.hint)} />{step.k === 'num' && <YourFraction step={step} typed={typed} />}{diceTotal != null && <DiceGrid id={`course:${diceTotal}`} total={diceTotal} given={typed.trim()} />}</div></div>
       )}
       {isQ && solved !== null && (
         <div className={`panel bx-fb ${solved ? 'ok' : 'bad'}`}>
-          <div><strong>{solved ? t(L('Correct!', 'Doğru!')) : t(L('Here is the answer:', 'Cevap şu:'))}</strong> <Markdown text={t(step.why)} />{!solved && step.k === 'num' && <YourFraction step={step} typed={typed} reveal />}</div>
+          <div><strong>{solved ? t(L('Correct!', 'Doğru!')) : t(L('Here is the answer:', 'Cevap şu:'))}</strong> <Markdown text={t(step.why)} />{!solved && step.k === 'num' && <YourFraction step={step} typed={typed} reveal />}{!solved && diceTotal != null && <DiceGrid id={`course:${diceTotal}`} total={diceTotal} given={typed.trim()} />}</div>
         </div>
       )}
       {isQ && solved !== null && ex && (

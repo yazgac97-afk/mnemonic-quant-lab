@@ -10,8 +10,7 @@ import { BOLLMAN_EX, type BookEx } from '../../data/books/gambling/bollmanEx';
 import { DITTMAR_WORKED, STAGE_TEXT } from '../../data/books/gambling/dittmarWorked';
 import {
   nCr, frac, pct, ways2d6, ROULETTE_BETS, evBet, pointWin, passWin, passRolls, trueOdds, passWithOddsHA,
-  bacEV, baccarat, bankerDraws, dealerDist, pNatural, HILO, basicStrategy, pHit, oddsAgainst, type BJAction,
-} from './math';
+  bacEV, baccarat, bankerDraws, dealerDist, pNatural, HILO, basicStrategy, pHit, oddsAgainst, lossStreakP, potOddsEquity, type BJAction } from './math';
 
 export type GAnswer =
   | { kind: 'num'; value: number; tol: number; unit?: string; asPct?: boolean }
@@ -310,7 +309,7 @@ const GENS: Record<GTopic, Gen> = {
       rationale: tl('Halving the zero loss halves the edge on even-money bets — from 2.70% to about 1.35%, the best roulette bet available.', "Sıfır kaybını yarıya indirmek eşit para bahislerindeki avantajı da yarıya indirir — %2.70'ten yaklaşık %1.35'e; mevcut en iyi rulet bahsi.") };
   },
   martingale: (rng) => {
-    const n = rng.int(5, 12), z = rng.pick([1, 2]), q = z === 1 ? 19 / 37 : 20 / 38, P = q ** n;
+    const n = rng.int(5, 12), z = rng.pick([1, 2]) as 1 | 2, P = lossStreakP(n, z);
     if (rng.bool()) return { prompt: tl(`A martingale player bets 1 unit on red and doubles after every loss. On a ${z === 1 ? 'single' : 'double'}-zero wheel, what is the probability of **${n} losses in a row**?`, `Martingale oyuncusu kırmızıya 1 birim oynuyor ve her kayıptan sonra ikiye katlıyor. ${z === 1 ? 'single' : 'double'} sıfırlı bir çarkta **art arda ${n} kayıp** olasılığı nedir?`), answer: prob(P),
       solution: [tl(`P(lose one spin) = ${z === 1 ? '19/37' : '20/38'}.`, `P(bir spini kaybetmek) = ${z === 1 ? '19/37' : '20/38'}.`), `$P = (${z === 1 ? '19/37' : '20/38'})^{${n}} = ${P.toPrecision(4)}$`],
       rationale: tl('Long losing streaks are rare but not impossible — and over many sessions a rare streak is almost certain to show up. When it does, the doubling hits the table limit or the bankroll.', "Uzun kayıp serileri nadirdir ama imkânsız değildir — ve birçok oturumda nadir bir seri neredeyse kesin ortaya çıkar. Çıktığında katlama masa sınırına ya da kasaya dayanır.") };
@@ -563,7 +562,7 @@ const GENS: Record<GTopic, Gen> = {
   },
   'pk-potodds': (rng) => {
     const pot = rng.pick([40, 60, 80, 100, 150, 200]), bet = rng.pick([10, 20, 30, 40, 50, 60, 80, 100]), o = rng.int(3, 15), p = o / 46;
-    const need = bet / (pot + 2 * bet), call = p > need;
+    const need = potOddsEquity(pot, bet), call = p > need;
     return { prompt: tl(`One card (the river) to come. The pot holds **${pot}** and your opponent bets **${bet}**. You have **${o} outs** (46 unseen cards). Ignoring implied odds, should you call?`, `Gelecek tek kart (river). Potta **${pot}** var ve rakibin **${bet}** bahis yapıyor. **${o} out**'un var (46 görülmemiş kart). İma edilen oranları yok sayarak call etmeli misin?`),
       answer: { kind: 'choice', choices: ['Call', 'Fold'], correct: call ? 0 : 1 },
       solution: [((_0, _1, _2, _3, _4, _5, _6) => tl(`You risk ${_0} to win ${_1}: pot odds ${_2} to 1 → break-even equity $\\frac{${_3}}{${_4} + 2\\cdot ${_5}} = ${_6}$.`, `${_1} kazanmak için ${_0} riske atıyorsun: pot oranı ${_2}'e 1 → başa baş eşitlik $\\frac{${_3}}{${_4} + 2\\cdot ${_5}} = ${_6}$.`))(bet, pot + bet, ((pot + bet) / bet).toFixed(2), bet, pot, bet, pct(need)), ((_0, _1, _2) => tl(`Your chance: $${_0}/46 = ${_1}$ (odds ${_2} to 1).`, `Şansın: $${_0}/46 = ${_1}$ (oran ${_2}'e 1).`))(o, pct(p), oddsAgainst(p).toFixed(2)), `${call ? tl('Equity > required → call.', "Eşitlik > gereken → call.") : tl('Equity < required → fold.', "Eşitlik < gereken → fold.")}`],

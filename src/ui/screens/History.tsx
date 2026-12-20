@@ -8,6 +8,7 @@ import { L, Lf, useLang, useT } from '../../i18n';
 import { useAppState, type SessionRecord } from '../../core/store';
 import { registerSessionNames, sessionName } from '../../core/sessionNames';
 import { doneByGame } from '../../core/doneMarks';
+import { isResumable, progressText, remainingMs, requestResume } from '../../core/resume';
 import { COURSES } from '../../data/course';
 import { IS_GAMBLE_APP } from '../../appKind';
 import { ModuleHeader } from '../components/visual';
@@ -102,6 +103,12 @@ export default function History(_: ScreenProps) {
                     <span className={`hist-st ${st}`}>{st === 'completed' ? t(L('Done', 'Yapıldı')) : st === 'active' ? t(L('In progress', 'Sürüyor')) : t(L('Left half-way', 'Yarım kaldı'))}</span>
                     {isOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                   </button>
+                  {isResumable(s) && (
+                    <div className="hist-resume row">
+                      <span className="small muted">{t(L('Left at', 'Kaldığın yer'))} <b className="mono">{progressText(s)}</b>{remainingMs(s) != null ? ` · ${t(Lf('{0} left', '{0} kaldı', dur(remainingMs(s)!)))}` : ''}</span>
+                      <button className="btn sm primary" onClick={() => requestResume(s.id)}>{t(L('Continue', 'Devam et'))} →</button>
+                    </div>
+                  )}
                   {isOpen && (
                     <ol className="hist-items">
                       {s.items.slice(0, 60).map((it, j) => (

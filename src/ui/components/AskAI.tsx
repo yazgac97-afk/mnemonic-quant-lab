@@ -7,6 +7,7 @@
  * labelled "Local explanations": the engine's own worked solution and rationale (never dressed up as an AI reply).
  * Pending requests can be cancelled; failed ones can be retried.
  */
+import { useExamLocked } from '../../core/examLock';
 import { useRef, useState } from 'react';
 import { askAI, aiConfigured, type ChatMsg } from '../../ai/client';
 import { L, useT } from '../../i18n';
@@ -23,7 +24,13 @@ export function localExplanation(context: string): string {
     .replace(/^Rationale:/m, '\n**Why / Neden:**');
 }
 
-export function AskAI({ context, suggestions = [], local }: { context: string; suggestions?: string[]; local?: string }) {
+/** Closed during a running test (opens again after the answers are submitted). */
+export function AskAI(props: { context: string; suggestions?: string[]; local?: string }) {
+  const t = useT();
+  if (useExamLocked()) return <div className="small faint">{t(L('AI help opens after you submit the test.', 'YZ yardımı testi teslim edince açılır.'))}</div>;
+  return <AskAIInner {...props} />;
+}
+function AskAIInner({ context, suggestions = [], local }: { context: string; suggestions?: string[]; local?: string }) {
   const t = useT();
   const [msgs, setMsgs] = useState<ChatMsg[]>([]);
   const [draft, setDraft] = useState('');

@@ -4,6 +4,7 @@
  * is sent with the text of the page you are looking at, plus any screenshots you attach (file picker,
  * paste with Ctrl+V, or drag and drop). Numbers in answers go through the [[calc:]] engine.
  */
+import { useExamLocked } from '../../core/examLock';
 import { useCallback, useEffect, useRef, useState, type ClipboardEvent, type DragEvent } from 'react';
 import { ArrowUp, ImagePlus, Loader2, Sparkles, SquarePen, X, Eye, EyeOff, KeyRound, Scale, Zap, Brain, ListChecks, Lightbulb } from 'lucide-react';
 import { courseKnowledge } from '../../ai/knowledge';
@@ -66,6 +67,8 @@ function withCalc(text: string): string {
 }
 
 export function Copilot() {
+  const examLocked = useExamLocked(); // closed during a test until the answers are submitted
+  useEffect(() => { if (examLocked) setOpen(false); }, [examLocked]);
   const t = useT();
   const lang = useAppState((s) => s.settings.lang);
   const [, force] = useState(0);
@@ -141,7 +144,7 @@ export function Copilot() {
 
   return (
     <>
-      {!open && (
+      {!open && !examLocked && (
         <button className="cp-fab" onClick={() => setOpen(true)} aria-label={t(L('Open the AI assistant', 'Yapay zekâ asistanını aç'))} title="Ctrl+J">
           <Sparkles size={20} />
           <span>{t(L('Ask AI', 'YZ’ye sor'))}</span>

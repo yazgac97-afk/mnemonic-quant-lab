@@ -3,6 +3,7 @@
  * Lessons (paraphrased, English), generated practice and tests with worked solutions, rationale and an AI tutor,
  * and exact calculators. Every number in questions and tools is computed by the engine in engines/gamble.
  */
+import { ContinueCard } from '../components/ContinueCard';
 import { useMemo, useState, useCallback } from 'react';
 import { L, useLang, useT } from '../../i18n';
 import { LabHero, ChapterCard, SectionHead, GameTile, LessonReader, useRead, readMinutes, DoneTag } from '../components/LabHero';
@@ -33,7 +34,7 @@ const LESSONS: GLesson[] = [...[...BOLLMAN.flatMap((l) => [l, ...BOLLMAN_VAR.fil
 const GROUPS: GGroup[] = ['prob', 'combi', 'roulette', 'craps', 'baccarat', 'blackjack', 'holdem', 'omaha'];
 const ALL = TOPICS.map((x) => x.id);
 const pc = (x: number, d = 2) => `${(100 * x).toFixed(d)}%`;
-const ACCENT = '#e8c46a';
+import { ACCENT, rebuildGQ } from './gamble/rebuild';
 const GAME: Record<GGroup, { icon: ReactNode; color: string; sub: [string, string] }> = {
   prob: { icon: <Sigma size={18} />, color: '#9db4ff', sub: ['Rules, counting, EV, binomial', 'Kurallar, sayma, BD, binom'] },
   combi: { icon: <Grid3x3 size={18} />, color: '#7fd1b9', sub: ['Count, choose, lotto, binomial', 'Say, seç, loto, binom'] },
@@ -93,7 +94,7 @@ export default function Gamble({ go, sub }: ScreenProps) {
 
   if (review) return <ExamReview rec={review} onExit={() => setReview(null)} />;
   if (inExam) return <ExamRunner onExit={exitExam} />;
-  if (run) return <Runner<GQ> title={run.title} make={make} count={run.kind === 'test' ? 20 : undefined} timed={run.kind === 'test'} game={run.kind} prefix="gamble" accent={ACCENT} check={checkGQ} answerOf={gAnswerText} topicName={name} onExit={() => setRun(null)} />;
+  if (run) return <Runner<GQ> title={run.title} make={make} count={run.kind === 'test' ? 20 : undefined} timed={run.kind === 'test'} game={run.kind} prefix="gamble" accent={ACCENT} check={checkGQ} answerOf={gAnswerText} topicName={name} resumeProps={{ kind: run.kind, topics: run.topics, title: run.title }} rebuild={rebuildGQ} onExit={() => setRun(null)} />;
   if (lesson) {
     const j = LESSONS.findIndex((x) => x.id === lesson.id);
     const pv = LESSONS[j - 1], nx = LESSONS[j + 1];
@@ -108,17 +109,18 @@ export default function Gamble({ go, sub }: ScreenProps) {
   }
 
   const tabs: { v: Tab; label: string }[] = [
-    { v: 'learn', label: t(L('Learn', 'Öğren')) }, { v: 'practice', label: t(L('Practice', 'Alıştırma')) },
+    { v: 'learn', label: t(L('Topic library', 'Konu kütüphanesi')) }, { v: 'practice', label: t(L('Practice', 'Alıştırma')) },
     { v: 'test', label: t(L('Test', 'Test')) }, { v: 'tools', label: t(L('Calculators', 'Hesaplayıcılar')) },
     { v: 'sim', label: t(L('Trainers', 'Simülatörler')) },
   ];
   return (
     <div className="col fade-in">
-      <LabHero id="gamble" theme="felt" sub="Bollman · Dittmar" accuracy={answered ? correct / answered : null} stats={[
+      <LabHero id="gamble" theme="felt" compact={tab !== 'learn'} sub="Bollman · Dittmar" accuracy={answered ? correct / answered : null} stats={[
         { k: t(L('Read', 'Okunan')), v: `${LESSONS.filter((l) => read.has(l.id)).length}/${LESSONS.length}` },
         { k: t(L('Answered', 'Cevap')), v: answered },
         { k: t(L('Question types', 'Soru türü')), v: TOPICS.length },
       ]} about={t(L('Built from Bollman, Mathematics of the Big Four Casino Table Games (2021) and Dittmar, Practical Poker Math (2008). Lessons are paraphrased in English (the books’ language), with an app-made Turkish version. Every answer, solution step and calculator value is computed by exact engines (dice and card enumeration, an 8-deck baccarat enumeration, a recursive dealer model); Dittmar’s table drill uses the book’s printed odds.', 'Bollman, Mathematics of the Big Four Casino Table Games (2021) ve Dittmar, Practical Poker Math (2008) kitaplarından. Dersler kitapların İngilizce metninden özetlenmiş, uygulama tarafından Türkçeye aktarılmıştır (yayımlanmış bir çeviri değildir); sayılar ve formüller İngilizce derslerle aynıdır. Her cevap, çözüm adımı ve hesaplayıcı değeri kesin motorlarla hesaplanır; Dittmar tablo alıştırması kitabın basılı oranlarını kullanır.'))} />
+      <ContinueCard />
       <div className="tabbar sticky">{tabs.map((x) => <button key={x.v} className={tab === x.v ? 'on' : ''} onClick={() => setTab(x.v)}>{x.label}</button>)}</div>
 
       {(tab === 'learn' || tab === 'practice') && (

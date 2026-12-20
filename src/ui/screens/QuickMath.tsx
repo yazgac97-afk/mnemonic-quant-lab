@@ -1,3 +1,4 @@
+import { PRESETS, presetLabel, type PresetPlan } from '../../engines/math/presets';
 import { useState } from 'react';
 import { useAppState } from '../../core/store';
 import { CATEGORIES, MATH_GENERATORS as GENERATORS } from '../../engines/math/all';
@@ -37,6 +38,7 @@ export default function QuickMath({ sub, go }: ScreenProps) {
   const [customN, setCustomN] = useState(20);
   const [customMin, setCustomMin] = useState(0);
   const [customLv, setCustomLv] = useState(0);
+  const [preset, setPreset] = useState<null | { id: string; plan: PresetPlan[] }>(null);
 
   // Weak-point marathon: the 8 drills with the lowest adaptive level that you have actually practised
   // (unpractised drills sit at the default level and would otherwise swamp the list).
@@ -53,6 +55,11 @@ export default function QuickMath({ sub, go }: ScreenProps) {
     : catPool;
   const gameId = only ?? (GLOBAL_MODES.includes(mode) ? mode : cats.join('+'));
 
+  if (preset) {
+    const pr = PRESETS.find((x) => x.id === preset.id)!;
+    return <QuestionRunner module="math" game={`preset:${pr.id}`} mode="custom" gens={[...new Set(preset.plan.map((x) => x.gen))]} replay={preset.plan} questionCount={pr.count}
+      timeLimitMs={pr.minutes ? pr.minutes * 60_000 : undefined} title={pr.name} autoAccept onExit={() => setPreset(null)} />;
+  }
   if (running) return <QuestionRunner module="math" game={gameId} mode={mode} gens={pool} questionCount={mode === 'custom' ? (customN > 0 ? customN : undefined) : undefined} timeLimitMs={mode === 'custom' && customMin > 0 ? customMin * 60_000 : undefined} fixedLevel={mode === 'custom' && customLv > 0 ? customLv : undefined} onExit={() => setRunning(false)} />;
 
   return (
@@ -62,6 +69,16 @@ export default function QuickMath({ sub, go }: ScreenProps) {
         { k: t(L('Accuracy', 'Doğruluk')), v: fmtPct(mathItems.length ? mathItems.filter((i) => i.correct).length / mathItems.length : NaN) },
         { k: t(L('Sprint best', 'Sprint rekoru')), v: sprintBest || '—' },
       ]} />
+      <section className="qm-presets" aria-label={t(L('Quick start', 'Hızlı başlangıç'))}>
+        <div className="small muted">{t(L('Quick start — one tap, fixed format; right whole numbers are accepted as you type', 'Hızlı başlangıç — tek dokunuş, sabit format; doğru tam sayı yazıldığı anda kabul edilir'))}</div>
+        <div className="qm-preset-row">
+          {PRESETS.map((p) => (
+            <button key={p.id} className="btn qm-preset" onClick={() => setPreset({ id: p.id, plan: p.plan(Date.now() % 2147483646) })}>
+              <b>{t(p.name)}</b><span className="small muted">{t(presetLabel(p))}</span>
+            </button>
+          ))}
+        </div>
+      </section>
       <GameExplainer info={INFO_QUICKMATH} />
       <StrategyPanel gameKey="quickmath" gameName={STRATEGY_GAME_NAME.quickmath} />
       <button className="list-item" onClick={() => go('tmtests')}>

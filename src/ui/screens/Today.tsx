@@ -6,10 +6,12 @@
  *  4. one game (gambling app: blackjack or poker trainer, alternating by day; main app: a game screen).
  * Steps with nothing to do are shown as such and skipped. Progress is kept for the day.
  */
+import { ContinueCard } from '../components/ContinueCard';
+import { resumableSessions } from '../../core/resume';
 import { useMemo, useState, type ReactNode } from 'react';
 import { L, Lf, useLang, useT } from '../../i18n';
 import { getState, setState, useAppState, type MistakeRecord } from '../../core/store';
-import { dayKey, dueMistakes, mastery, pickWeak, streakDays, type WeakReason } from '../../core/daily';
+import { dayKey, dueMistakes, mastery, pickWeak, reviewSeed, streakDays, type WeakReason } from '../../core/daily';
 import { ModuleHeader } from '../components/visual';
 import type { Route, ScreenProps } from '../routes';
 import { IS_GAMBLE_APP } from '../../appKind';
@@ -109,9 +111,9 @@ export default function Today({ go }: ScreenProps) {
   // ── a step running inside this screen
   if (running === 'cards') return <div className="col fade-in basics"><StepBar n={1} title={t(L('Memory cards', 'Hafıza kartları'))} onQuit={() => setRunning(null)} /><MemoryCards limit={plan.memLimit} deck={plan.deck} titleOf={(id) => (id.startsWith('hor-') || id.startsWith('oak-') || id.startsWith('mis-') || id.startsWith('smi-') ? chapterTitle(id) : L(id, id))} onDone={() => finishStep('cards')} /></div>;
   if (running === 'retry') {
-    if (phase === 0 && plan.dDue.length) return <QuestionRunner module="math" game="today:retry" mode="learn" gens={[...new Set(plan.dDue.map((m) => m.gen!))]} replay={plan.dDue.map((m) => ({ gen: m.gen!, seed: m.seed!, level: m.difficulty! }))} title={L('Mistake retry', 'Hata tekrarı')} onExit={() => (plan.gDue.length ? setPhase(1) : finishStep('retry'))} />;
+    if (phase === 0 && plan.dDue.length) return <QuestionRunner module="math" game="today:retry" mode="learn" gens={[...new Set(plan.dDue.map((m) => m.gen!))]} replay={plan.dDue.map((m) => ({ gen: m.gen!, seed: reviewSeed(m), level: m.difficulty! }))} title={L('Mistake retry', 'Hata tekrarı')} onExit={() => (plan.gDue.length ? setPhase(1) : finishStep('retry'))} />;
     const items = plan.gDue;
-    return <Runner<GQ> title={t(L('Mistake retry', 'Hata tekrarı'))} make={(i) => genGQ(items[i].gen!.slice(7) as GTopic, items[i].seed!, items[i].difficulty!)} count={items.length} game="retry" prefix="gamble" accent="#e8c46a" check={checkGQ} answerOf={gAnswerText} topicName={gName} onExit={() => finishStep('retry')} />;
+    return <Runner<GQ> title={t(L('Mistake retry', 'Hata tekrarı'))} make={(i) => genGQ(items[i].gen!.slice(7) as GTopic, reviewSeed(items[i]), items[i].difficulty!)} count={items.length} game="retry" prefix="gamble" accent="#e8c46a" check={checkGQ} answerOf={gAnswerText} topicName={gName} onExit={() => finishStep('retry')} />;
   }
   if (running === 'weak') {
     const ks = plan.weak.map((w) => w.key);
@@ -139,6 +141,7 @@ export default function Today({ go }: ScreenProps) {
   const isNewUser = sessions.length === 0 && !Object.keys(course ?? {}).length;
   const lessonOpen = COURSES.flatMap((c) => c.lessons.map((l) => ({ course: c.id, id: l.id, title: l.title }))).find((l) => course?.[l.id]?.step && !course?.[l.id]?.done);
   const nextLesson = lessonOpen ?? COURSES.flatMap((c) => c.lessons.map((l) => ({ course: c.id, id: l.id, title: l.title }))).find((l) => !course?.[l.id]?.done);
+  const hasResume = resumableSessions(sessions).length > 0;
   const icon: Record<StepId, ReactNode> = { cards: <Layers size={18} />, retry: <RotateCcw size={18} />, weak: <Target size={18} />, game: <Gamepad2 size={18} /> };
 
   return (
@@ -150,6 +153,7 @@ export default function Today({ go }: ScreenProps) {
         { k: t(L('Accuracy', 'Doğruluk')), v: acc == null ? '—' : `${Math.round(acc * 100)}%` },
       ]} />
       <div className="progress"><div style={{ width: `${(100 * nDone) / plan.steps.length}%` }} /></div>
+      <ContinueCard />
       <div className="td-counters">
         <button className="btn sm" onClick={() => go('basics', 'cards')}><Layers size={14} />{t(Lf('{0} cards today', 'bugün {0} kart', plan.memLimit))}</button>
         <button className="btn sm" onClick={() => go('mistakes', 'due')}><RotateCcw size={14} />{t(Lf('{0} mistakes to retry', '{0} hata tekrarı', plan.nRetry))}</button>
@@ -180,7 +184,7 @@ export default function Today({ go }: ScreenProps) {
         </button>
       )}
       {next && !isNewUser && (
-        <button className="btn primary td-go" onClick={() => start(next)}>
+        <button className={`btn ${hasResume ? '' : 'primary'} td-go`} onClick={() => start(next)}>
           <Play size={18} />
           <span className="td-go-t">{done.size === 0 ? t(L('Start training', 'Antrenmana başla')) : t(L('Continue training', 'Antrenmana devam et'))}</span>
           <span className="td-go-s">{t(next.title)} · ~{plan.steps.reduce((a, s) => a + (isDone(s) ? 0 : s.minutes), 0)} {t(L('min', 'dk'))}</span>

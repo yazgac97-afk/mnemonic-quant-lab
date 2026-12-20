@@ -16,6 +16,9 @@ import { dayKey } from '../core/daily';
 import { startPhoneServices } from './phone';
 import { LogoSymbol } from './components/brand';
 import { CommandPalette } from './components/CommandPalette';
+import { lazy } from 'react';
+import { requestResume, useResumeRequest } from '../core/resume';
+const ResumeHost = lazy(() => import('./screens/ResumeHost'));
 
 export type { Route, ScreenProps } from './routes';
 
@@ -138,6 +141,7 @@ export default function App() {
 
   const go = (route: Route, s?: string) => {
     if (route !== r || s !== sub) noteNavigation();
+    requestResume(null);
     setRoute({ r: route, sub: s });
     try {
       location.hash = `/${route}${s ? '/' + s : ''}`;
@@ -177,6 +181,7 @@ export default function App() {
   const ws = workspaceOf(r);
   const currentEntry = NAV_ENTRIES.find((n) => n.route === r && n.sub === sub) ?? NAV_ENTRIES.find((n) => n.route === r && !n.sub)!;
   const C = SCREENS[r];
+  const resumeId = useResumeRequest();
   const entryByKey = (k: string) => NAV_ENTRIES.find((n) => n.key === k);
   const favs = settings.favorites.map(entryByKey).filter(Boolean) as NavEntry[];
   const recents = settings.recents.map(entryByKey).filter((n): n is NavEntry => !!n && !settings.favorites.includes(n.key)).slice(0, 4);
@@ -330,7 +335,7 @@ export default function App() {
         )}
         <div className="content">
           <Suspense fallback={<div className="route-loading" role="status">{t(L('Loading…', 'Yükleniyor…'))}</div>}>
-            <C go={go} sub={sub} key={`${r}/${sub ?? ''}`} />
+            {resumeId ? <ResumeHost id={resumeId} key={resumeId} /> : <C go={go} sub={sub} key={`${r}/${sub ?? ''}`} />}
           </Suspense>
         </div>
       </main>
@@ -380,8 +385,8 @@ export default function App() {
 
 /** Bottom tabs of the Gambling Math Lab app (phone layout). The fifth button opens the menu. */
 const GAMBLE_TABS: { r: Route; sub?: string; icon: ReactNode; label: L }[] = [
-  { r: 'basics', icon: <GraduationCap size={19} />, label: L('Course', 'Kurs') },
-  { r: 'gamble', icon: <BookOpen size={19} />, label: L('Lessons', 'Dersler') },
+  { r: 'basics', icon: <GraduationCap size={19} />, label: L('Step by step', 'Adım adım') },
+  { r: 'gamble', icon: <BookOpen size={19} />, label: L('Library', 'Kütüphane') },
   { r: 'gamble', sub: 'practice', icon: <Dumbbell size={19} />, label: L('Practice', 'Alıştırma') },
   { r: 'gamble', sub: 'test', icon: <ClipboardCheck size={19} />, label: L('Tests', 'Testler') },
 ];

@@ -1,7 +1,7 @@
 /* Learning-lab screens (Option Structures Lab, Gambling Math Lab): compact, phone-first. */
 
 /* one-line, scrollable segmented tabs */
-.tabbar { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; padding: 3px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg-2, rgba(255,255,255,0.02)); }
+.tabbar { display: flex; flex-wrap: wrap; gap: 4px; overflow-x: auto; scrollbar-width: none; padding: 3px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg-2, rgba(255,255,255,0.02)); }
 .tabbar::-webkit-scrollbar { display: none; }
 .tabbar button { all: unset; flex: 0 0 auto; cursor: pointer; padding: 7px 12px; border-radius: 9px; font-size: 0.88em; font-weight: 600; color: var(--text-2); white-space: nowrap; }
 .tabbar button.on { background: var(--accent); color: #0b0d12; }
@@ -204,3 +204,7 @@ details.about[open] summary { margin-bottom: 4px; }
 @media (prefers-reduced-motion: reduce) { .q-card.ok-anim, .q-card.no-anim { animation: none; } }
 details.custom-mix summary { cursor: pointer; list-style: none; }
 details.custom-mix summary::before { content: '⚙ '; color: var(--text-3); }
+.lab-banner.compact { padding: 8px 12px; }
+.lab-banner.compact .lab-banner-row { align-items: center; gap: 10px; }
+.lab-banner.compact h1 { font-size: 1rem; margin: 0; }
+.lab-banner.compact .lab-banner-ic { width: 30px; height: 30px; }

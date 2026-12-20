@@ -21,3 +21,5 @@
 .hist-items .p { flex: 1 1 200px; min-width: 0; }
 .hist-done { gap: 6px; }
 .hist-drow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 12px; }
+.hist-resume { justify-content: space-between; align-items: center; gap: 10px; padding: 8px 12px 10px 40px; flex-wrap: wrap; }
+.hist-resume .btn { min-height: 40px; }

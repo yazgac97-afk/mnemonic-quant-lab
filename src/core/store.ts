@@ -44,6 +44,32 @@ export interface SessionRecord {
   levels?: number[];
   gameVersion?: string;
   hints?: number;
+  /** How to reopen this session where it stopped (Dec 2026): runner kind, its props and the question that was on screen. */
+  resume?: ResumeInfo;
+}
+
+/** Everything needed to continue an unfinished session: the same runner, the same settings, the question that was showing. */
+export interface ResumeInfo {
+  kind: 'qr' | 'gamble';
+  /** runner props (plain JSON: ids, counts, limits, titles) */
+  props: Record<string, unknown>;
+  /** the question shown when the app closed */
+  pending?: { gen: string; seed: number; level: number };
+  count?: number | null;
+  timeLimitMs?: number | null;
+}
+
+/** Save resume data on a session (the question now on screen, or the runner setup). */
+export function setResume(id: string, patch: Partial<ResumeInfo>): void {
+  setState((s) => {
+    const x = s.sessions.find((y) => y.id === id);
+    if (!x || !x.resume) return;
+    x.resume = { ...x.resume, ...patch };
+  }, { durable: true });
+}
+/** Re-open a session that was left unfinished (it becomes active again; its answers are kept). */
+export function reopenSession(id: string): void {
+  setState((s) => { const x = s.sessions.find((y) => y.id === id); if (x && x.status !== 'completed') x.status = 'active'; }, { durable: true });
 }
 
 export interface SrsCard {
@@ -164,9 +190,14 @@ export interface MistakeRecord {
   ms: number;
   /** Hypothesised classifications (never asserted as certain). */
   tags: string[];
-  attempts: { t: number; correct: boolean; ms: number }[];
+  /** similar: answered on a new question of the same kind (new numbers), not the identical one */
+  attempts: { t: number; correct: boolean; ms: number; similar?: boolean }[];
   note?: string;
   resolved?: boolean;
+  /** answer state when it was recorded: wrong (default), skipped or timed out */
+  kind?: 'wrong' | 'skipped' | 'timeout';
+  /** used AI help / hint on this question */
+  help?: boolean;
 }
 
 /** A binary probabilistic forecast for calibration practice. */
