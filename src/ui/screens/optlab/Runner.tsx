@@ -1,7 +1,7 @@
 /** Question runner for the option-structures module: answer → check → solution / rationale / Ask AI on demand. */
 import { useExamLock } from '../../../core/examLock';
 import { MathText } from '../../mathText';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { L, useLang, useT } from '../../../i18n';
 import { setState, type SessionRecord } from '../../../core/store';
 import { useLiveSession } from '../../../core/liveSession';
@@ -52,12 +52,14 @@ export interface RunnerProps<Q extends RQ = OQ> {
   resume?: SessionRecord;
   /** rebuild a saved question from (topic, seed, level) — needed to continue a session */
   rebuild?: (topic: string, seed: number, level: number) => Q | null;
+  /** replaces the default results screen; gets the answers and the ready-made question-by-question review */
+  renderResult?: (r: { items: { topic: string; ok: boolean; ms: number }[]; review: ReactNode }) => ReactNode;
 }
 
 interface Done { q: RQ; given: string; ok: boolean; ms: number }
 interface Fns { ans: (q: RQ) => string; name: (topic: string) => [string, string] }
 
-export function Runner<Q extends RQ = OQ>({ title, make: make0, count, timed, game, onExit, check, answerOf, topicName, prefix = 'optlab', accent, resumeProps, resume, rebuild }: RunnerProps<Q>) {
+export function Runner<Q extends RQ = OQ>({ title, make: make0, count, timed, game, onExit, check, answerOf, topicName, prefix = 'optlab', accent, resumeProps, resume, rebuild, renderResult }: RunnerProps<Q>) {
   const chk = (check ?? (checkOQ as unknown as (q: Q, g: string | number) => boolean)) as (q: RQ, g: string | number) => boolean;
   const fns: Fns = { ans: (answerOf ?? (answerText as unknown as (q: Q) => string)) as (q: RQ) => string, name: topicName ?? ((x: string) => QTYPE_NAME[x as keyof typeof QTYPE_NAME] ?? [x, x]) };
   const answerText_ = fns.ans;
@@ -122,6 +124,9 @@ export function Runner<Q extends RQ = OQ>({ title, make: make0, count, timed, ga
   };
 
   useReadAloud(q.prompt, q.id, !finished);
+  if (finished && renderResult) {
+    return <div style={accent ? { ['--lab-accent' as string]: accent } : undefined}>{renderResult({ items: log.map((d) => ({ topic: d.q.topic, ok: d.ok, ms: d.ms })), review: <div className="col" style={{ gap: 10 }}>{log.map((d, j) => <ReviewItem key={j} n={j + 1} d={d} fns={fns} />)}</div> })}</div>;
+  }
   if (finished) {
     return (
       <div style={accent ? { ['--lab-accent' as string]: accent } : undefined}>
@@ -216,11 +221,12 @@ function Solution({ q }: { q: RQ }) {
 
 function ReviewItem({ n, d, fns }: { n: number; d: Done; fns: Fns }) {
   const t = useT();
+  const lang = useLang();
   const [open, setOpen] = useState(!d.ok);
   return (
     <div className="panel tight">
       <button className="row between" style={{ width: '100%', background: 'none', border: 0, color: 'inherit', cursor: 'pointer', padding: 0 }} onClick={() => setOpen(!open)}>
-        <span>{n}. {fns.name(d.q.topic)[0]}</span>
+        <span>{n}. {fns.name(d.q.topic)[lang === 'tr' ? 1 : 0]}</span>
         <span style={{ color: d.ok ? 'var(--green)' : 'var(--red)' }}>{d.ok ? '✓' : '✗'} <span className="mono">{d.given}</span>{!d.ok && <> → <span className="mono">{fns.ans(d.q)}</span></>}</span>
       </button>
       {open && (

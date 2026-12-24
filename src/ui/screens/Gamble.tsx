@@ -4,6 +4,18 @@
  * and exact calculators. Every number in questions and tools is computed by the engine in engines/gamble.
  */
 import { ContinueCard } from '../components/ContinueCard';
+import { TM_NAV } from '../tm/mode';
+import { Head } from '../tm/kit';
+const TM_TITLE: Record<'learn' | 'practice' | 'test' | 'tools' | 'sim', L> = {
+  learn: L('Topic library', 'Konu kütüphanesi'), practice: L('Mixed practice', 'Karışık alıştırma'), test: L('Tests', 'Sınavlar'), tools: L('Calculators', 'Hesaplayıcılar'), sim: L('Simulators', 'Simülatörler'),
+};
+const TM_LEAD: Record<'learn' | 'practice' | 'test' | 'tools' | 'sim', L> = {
+  learn: L('Bollman and Dittmar, lesson by lesson, each with its practice.', 'Bollman ve Dittmar, ders ders, her biri alıştırmasıyla.'),
+  practice: L('Pick several topics and practise them together.', 'Birkaç konu seç ve birlikte çalış.'),
+  test: L('Timed tests without hints or pauses; explanations only at the end.', 'İpucu ve duraklatma olmayan süreli sınavlar; açıklamalar yalnızca sonda.'),
+  tools: L('Exact numbers for any bet, computed by the app’s engine.', 'Her bahis için kesin değerler, uygulamanın motoruyla hesaplanır.'),
+  sim: L('Blackjack basic strategy, poker outs and a bankroll simulator.', 'Blackjack temel strateji, poker out’ları ve kasa simülatörü.'),
+};
 import { useMemo, useState, useCallback } from 'react';
 import { L, useLang, useT } from '../../i18n';
 import { LabHero, ChapterCard, SectionHead, GameTile, LessonReader, useRead, readMinutes, DoneTag } from '../components/LabHero';
@@ -115,6 +127,9 @@ export default function Gamble({ go, sub }: ScreenProps) {
   ];
   return (
     <div className="col fade-in">
+      {TM_NAV ? (
+        <Head title={t(TM_TITLE[tab])} lead={t(TM_LEAD[tab])} />
+      ) : (<>
       <LabHero id="gamble" theme="felt" compact={tab !== 'learn'} sub="Bollman · Dittmar" accuracy={answered ? correct / answered : null} stats={[
         { k: t(L('Read', 'Okunan')), v: `${LESSONS.filter((l) => read.has(l.id)).length}/${LESSONS.length}` },
         { k: t(L('Answered', 'Cevap')), v: answered },
@@ -122,8 +137,9 @@ export default function Gamble({ go, sub }: ScreenProps) {
       ]} about={t(L('Built from Bollman, Mathematics of the Big Four Casino Table Games (2021) and Dittmar, Practical Poker Math (2008). Lessons are paraphrased in English (the books’ language), with an app-made Turkish version. Every answer, solution step and calculator value is computed by exact engines (dice and card enumeration, an 8-deck baccarat enumeration, a recursive dealer model); Dittmar’s table drill uses the book’s printed odds.', 'Bollman, Mathematics of the Big Four Casino Table Games (2021) ve Dittmar, Practical Poker Math (2008) kitaplarından. Dersler kitapların İngilizce metninden özetlenmiş, uygulama tarafından Türkçeye aktarılmıştır (yayımlanmış bir çeviri değildir); sayılar ve formüller İngilizce derslerle aynıdır. Her cevap, çözüm adımı ve hesaplayıcı değeri kesin motorlarla hesaplanır; Dittmar tablo alıştırması kitabın basılı oranlarını kullanır.'))} />
       <ContinueCard />
       <div className="tabbar sticky">{tabs.map((x) => <button key={x.v} className={tab === x.v ? 'on' : ''} onClick={() => setTab(x.v)}>{x.label}</button>)}</div>
+      </>)}
 
-      {(tab === 'learn' || tab === 'practice') && (
+      {!TM_NAV && (tab === 'learn' || tab === 'practice') && (
         <button className="bx-home" onClick={() => go('today')}>
           <Sun size={26} color="var(--accent-primary)" />
           <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>

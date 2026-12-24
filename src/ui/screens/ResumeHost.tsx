@@ -20,7 +20,7 @@ export default function ResumeHost({ id }: { id: string }) {
   if (snap.resume.kind === 'gamble') {
     const kind = p.kind === 'test' ? 'test' : 'practice';
     const name = (x: string): [string, string] => { const d = TOPIC_BY_ID[x as GTopic]; return d ? [d.en, d.tr] : [x, x]; };
-    return <Runner<GQ> title={String(p.title ?? '')} make={make} count={kind === 'test' ? 20 : undefined} timed={kind === 'test'} game={kind} prefix="gamble" accent={ACCENT}
+    return <Runner<GQ> title={String(p.title ?? '')} make={make} count={typeof p.count === 'number' ? p.count : kind === 'test' ? 20 : undefined} timed={kind === 'test'} game={typeof p.game === 'string' ? p.game : kind} prefix="gamble" accent={ACCENT}
       check={checkGQ} answerOf={gAnswerText} topicName={name} resumeProps={p} resume={snap} rebuild={rebuildGQ} onExit={exit} />;
   }
   const props = p as unknown as Omit<RunnerProps, 'onExit'>;

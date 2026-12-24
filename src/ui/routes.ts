@@ -7,6 +7,7 @@ import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
 import { L } from '../i18n/core';
 import { MODULES, type ModuleId } from './modules';
 import { IS_GAMBLE_APP } from '../appKind';
+import { TM_NAV } from './tm/mode';
 
 export type Route = ModuleId;
 export interface ScreenProps {
@@ -72,6 +73,9 @@ export const SCREENS: Record<Route, Lazy> = {
   mybooks: lazy(() => import('./screens/MyBooks')),
   social: lazy(() => import('./screens/Social').then((m) => ({ default: m.SocialAcademy }))),
   resilience: lazy(() => import('./screens/Social').then((m) => ({ default: m.ResilienceAcademy }))),
+  ghome: lazy(() => import('./tm/GHome')),
+  gdrills: lazy(() => import('./tm/GDrills')),
+  gcourses: lazy(() => import('./tm/GCourses')),
 };
 
 /** A navigation entry: a route, optionally with a sub-route (e.g. academy/major). */
@@ -156,6 +160,11 @@ const GAMBLE_WORKSPACES: { id: WorkspaceId; label: L }[] = [
   { id: 'personal', label: L('App', 'Uygulama') },
 ];
 const GAMBLE_NAV: NavEntry[] = [
+  ...(TM_NAV ? [
+    e('ghome', 'today', undefined, undefined, 'dashboard home kontrol paneli ana sayfa'),
+    e('gdrills', 'math', undefined, undefined, 'drills practice topics alıştırmalar konular ev expected value beklenen değer zar dice rulet roulette poker blackjack bakara craps'),
+    e('gcourses', 'today', undefined, undefined, 'courses lessons dersler kurs'),
+  ] : []),
   e('today', 'today', undefined, undefined, 'today daily session training plan bugün günlük antrenman seans'),
   e('basics', 'today', undefined, L('Step-by-step course', 'Adım adım kurs'), 'probability basics beginner course step by step olasılık sıfırdan kurs adım adım'),
   e('basics', 'today', 'combi', L('Combinatorics for gambling', 'Kumar için kombinatorik'), 'combinatorics counting permutations combinations lottery keno binomial kombinatorik sayma permütasyon kombinasyon loto'),
@@ -177,8 +186,8 @@ export const NAV_ENTRIES: NavEntry[] = IS_GAMBLE_APP ? GAMBLE_NAV : FULL_NAV;
 /** v0.2 Alt+1…0,−,= order (kept for muscle memory). */
 export const HOTKEY_ORDER: Route[] = IS_GAMBLE_APP ? ['basics', 'gamble', 'settings', 'today'] : ['dashboard', 'academy', 'memory', 'math', 'advmath', 'vault', 'arena', 'lab', 'coach', 'srs', 'analytics', 'settings'];
 
-export const ALL_ROUTES = (IS_GAMBLE_APP ? ['basics', 'gamble', 'settings', 'today', 'mastery', 'mistakes', 'history'] : Object.keys(SCREENS)) as Route[];
-export const HOME_ROUTE: Route = IS_GAMBLE_APP ? 'gamble' : 'dashboard';
+export const ALL_ROUTES = (IS_GAMBLE_APP ? ['basics', 'gamble', 'settings', 'today', 'mastery', 'mistakes', 'history', ...(TM_NAV ? ['ghome', 'gdrills', 'gcourses'] : [])] : Object.keys(SCREENS).filter((k) => !['ghome', 'gdrills', 'gcourses'].includes(k))) as Route[];
+export const HOME_ROUTE: Route = IS_GAMBLE_APP ? (TM_NAV ? 'ghome' : 'gamble') : 'dashboard';
 export function workspaceOf(r: Route): WorkspaceId {
   return NAV_ENTRIES.find((n) => n.route === r && !n.sub)?.ws ?? NAV_ENTRIES.find((n) => n.route === r)?.ws ?? 'today';
 }

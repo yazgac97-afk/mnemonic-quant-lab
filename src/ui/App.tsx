@@ -18,6 +18,9 @@ import { LogoSymbol } from './components/brand';
 import { CommandPalette } from './components/CommandPalette';
 import { lazy } from 'react';
 import { requestResume, useResumeRequest } from '../core/resume';
+import { TM_NAV } from './tm/mode';
+import { TmSide } from './tm/TmSide';
+import './tm/tm.css';
 const ResumeHost = lazy(() => import('./screens/ResumeHost'));
 
 export type { Route, ScreenProps } from './routes';
@@ -227,6 +230,36 @@ export default function App() {
   const matches = (n: NavEntry) => { if (!f) return true; const hay = fold(`${n.label.en} ${n.label.tr} ${n.keywords ?? ''}`); return f.split(/\s+/).every((w) => hay.includes(w)); };
 
   if (settings.langChosen === false) return <FirstRunLanguage current={settings.lang} />;
+
+  // Gambling Math Lab: Trader Math navigation (left menu, hubs, game pages); the previous shell stays one switch away in Settings
+  if (TM_NAV) return (
+    <div className={`tm-shell ${drawer ? 'tm-open' : ''}`}>
+      <TmSide r={r} sub={sub} go={go} drawer={drawer} setDrawer={setDrawer} />
+      <main className="main">
+        <div className="content">
+          <Suspense fallback={<div className="route-loading" role="status">{t(L('Loading…', 'Yükleniyor…'))}</div>}>
+            {resumeId ? <ResumeHost id={resumeId} key={resumeId} /> : <C go={go} sub={sub} key={`${r}/${sub ?? ''}`} />}
+          </Suspense>
+        </div>
+      </main>
+      {daily?.active && daily.day === dayKey(Date.now()) && r !== 'today' && (
+        <div className="daily-bar" role="status">
+          <Sun size={15} color="var(--tm-acc)" />
+          <span>{t(L('Today’s training', 'Bugünün antrenmanı'))}</span>
+          <button className="btn sm primary" onClick={() => { setState((s) => { if (s.daily) { s.daily.done = [...new Set([...s.daily.done, s.daily.active!])]; s.daily.active = undefined; } }); go('today'); }}><Check size={14} />{t(L('Done, back', 'Bitti, dön'))}</button>
+        </div>
+      )}
+      <Copilot />
+      <CommandPalette open={palette} onClose={() => setPalette(false)} go={go} actions={actions} lang={settings.lang} />
+      {updateReady && (
+        <div className="update-toast" role="status">
+          <span>{t(L('A new version has been downloaded.', 'Yeni bir sürüm indirildi.'))}</span>
+          <button className="btn sm primary" onClick={() => location.reload()}>{t(L('Reload now', 'Şimdi yenile'))}</button>
+          <button className="btn sm ghost" onClick={() => setUpdateReady(false)}>{t(L('Later', 'Sonra'))}</button>
+        </div>
+      )}
+    </div>
+  );
 
   return (
     <div className={`shell ${collapsed ? 'rail' : ''} ${focus ? 'focus-mode' : ''}`}>
