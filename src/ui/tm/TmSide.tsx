@@ -68,6 +68,7 @@ export function TmSide({ r, sub, go, drawer, setDrawer }: { r: Route; sub?: stri
       <header className="tm-top">
         <button className="tm-menu" aria-label={t(L('Menu', 'Menü'))} aria-expanded={drawer} onClick={() => setDrawer(!drawer)}><i /><i /><i /></button>
         <button className="tm-logo" onClick={() => go('ghome')}><LogoSymbol size={26} /><span>{APP_NAME}</span></button>
+        <button className="tm-top-ai" onClick={() => window.dispatchEvent(new Event('mql:copilot-toggle'))} aria-label={t(L('AI coach', 'YZ koçu'))}><Sparkles size={15} />{t(L('AI', 'YZ'))}</button>
         {langBtn()}
       </header>
       <nav className={`tm-side ${collapsed ? 'sc' : ''} ${drawer ? 'open' : ''}`} aria-label={t(L('Main menu', 'Ana menü'))}>

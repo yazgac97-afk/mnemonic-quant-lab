@@ -1,12 +1,14 @@
 /**
- * The AI assistant built into every page. A button in the corner opens a panel (docked on the right on
- * wide screens, full-screen on the phone) that stays open while you move between pages. Each question
+ * The AI assistant built into every page. A button in the corner opens a panel that becomes part of the page
+ * (Dec 2026): on wide screens a column on the right and on phones a band at the bottom — the page shrinks
+ * beside it instead of being covered, and the edge can be dragged to resize. Answers stream in as they are
+ * written (Stop, Copy, Regenerate, follow-up chips), like Marginalia's AI. The panel stays open while you move between pages. Each question
  * is sent with the text of the page you are looking at, plus any screenshots you attach (file picker,
  * paste with Ctrl+V, or drag and drop). Numbers in answers go through the [[calc:]] engine.
  */
 import { useExamLocked } from '../../core/examLock';
-import { useCallback, useEffect, useRef, useState, type ClipboardEvent, type DragEvent } from 'react';
-import { ArrowUp, ImagePlus, Loader2, Sparkles, SquarePen, X, Eye, EyeOff, KeyRound, Scale, Zap, Brain, ListChecks, Lightbulb } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState, type ClipboardEvent, type DragEvent } from 'react';
+import { ArrowUp, ImagePlus, Loader2, Sparkles, SquarePen, X, Eye, EyeOff, KeyRound, Scale, Zap, Brain, ListChecks, Lightbulb, Square, Copy, RotateCcw } from 'lucide-react';
 import { courseKnowledge } from '../../ai/knowledge';
 import { L, useT } from '../../i18n';
 import { useAppState } from '../../core/store';
@@ -86,13 +88,31 @@ export function Copilot() {
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const ready = aiConfigured();
+  const abortRef = useRef<AbortController | null>(null);
+  const [copied, setCopied] = useState(-1);
+  const phone = useNarrow();
+  // panel size (drag the edge): width on wide screens, height on phones; kept on this device
+  const [size, setSize] = useState(() => { try { const v = JSON.parse(localStorage.getItem('mql.copilot.size') || '{}'); return { w: +v.w || 400, h: +v.h || 0.5 }; } catch { return { w: 400, h: 0.5 }; } });
+  useEffect(() => {
+    const r = document.documentElement.style;
+    r.setProperty('--cp-w', `${Math.round(Math.min(Math.max(size.w, 300), window.innerWidth * 0.6))}px`);
+    r.setProperty('--cp-h', `${Math.round(Math.min(Math.max(size.h, 0.3), 0.75) * 100)}dvh`);
+    try { localStorage.setItem('mql.copilot.size', JSON.stringify(size)); } catch { /* */ }
+  }, [size]);
+  const startResize = (e: React.PointerEvent) => {
+    e.preventDefault();
+    const move = (ev: PointerEvent) => setSize((z) => (phone ? { ...z, h: 1 - ev.clientY / window.innerHeight } : { ...z, w: window.innerWidth - ev.clientX }));
+    const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); document.documentElement.classList.remove('cp-resizing'); };
+    document.documentElement.classList.add('cp-resizing');
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+  };
 
   useEffect(() => {
     document.documentElement.classList.toggle('copilot-open', open);
     try { sessionStorage.setItem('mql.copilot.open', open ? '1' : '0'); } catch { /* */ }
     if (open) setTimeout(() => inputRef.current?.focus(), 50);
   }, [open]);
-  useEffect(() => { saveMsgs(msgs); listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' }); }, [msgs, busy]);
+  useEffect(() => { saveMsgs(msgs); const el = listRef.current; if (el && (!busy || el.scrollHeight - el.scrollTop - el.clientHeight < 160)) el.scrollTo({ top: el.scrollHeight, behavior: busy ? 'auto' : 'smooth' }); }, [msgs, busy]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'j') { e.preventDefault(); setOpen((o) => !o); } };
     const onOpen = () => setOpen(true);
@@ -100,7 +120,9 @@ export function Copilot() {
     const onClose = () => setOpen(false);
     window.addEventListener('mql:copilot', onOpen);
     window.addEventListener('mql:copilot-close', onClose);
-    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('mql:copilot', onOpen); window.removeEventListener('mql:copilot-close', onClose); };
+    const onToggle = () => setOpen((o) => !o);
+    window.addEventListener('mql:copilot-toggle', onToggle);
+    return () => { window.removeEventListener('mql:copilot-toggle', onToggle); window.removeEventListener('keydown', onKey); window.removeEventListener('mql:copilot', onOpen); window.removeEventListener('mql:copilot-close', onClose); };
   }, []);
 
   const addFiles = useCallback(async (files: Iterable<File | Blob>) => {
@@ -112,23 +134,39 @@ export function Copilot() {
     } catch { setErr(t(L('That image could not be read.', 'Bu görsel okunamadı.'))); }
   }, [t]);
 
-  const send = async (text = draft) => {
+  const send = async (text = draft, base?: Msg[]) => {
     const q = text.trim() || (shots.length ? (lang === 'tr' ? 'Bu ekran görüntüsünü açıkla ve içindeki soruyu adım adım çöz.' : 'Explain this screenshot and solve the question in it step by step.') : '');
     if (!q || busy || !ready) return;
     const page = sharePage ? pageText() : '';
     const mine: Msg = { role: 'user', text: q, shots: shots.map((s) => s.url), page };
-    const next = [...msgs, mine];
-    setMsgs(next); setDraft(''); setErr(''); setBusy(true);
+    const next = [...(base ?? msgs), mine];
+    setMsgs([...next, { role: 'assistant', text: '' }]); setDraft(''); setErr(''); setBusy(true);
     const images = shots.map(({ mediaType, base64 }) => ({ mediaType, base64 }));
     setShots([]);
+    const ac = new AbortController(); abortRef.current = ac;
+    const put = (txt: string) => setMsgs((m) => { const c = m.slice(); c[c.length - 1] = { role: 'assistant', text: txt }; return c; });
     try {
       const history: ChatMsg[] = next.slice(-20).map((m) => ({ role: m.role, content: m.text }));
-      const reply = await askAI('copilot', history, { includeRecentSessions: false, images, page, app: APP_NAME, knowledge: courseKnowledge(lang) });
-      setMsgs((m) => [...m, { role: 'assistant', text: reply }]);
+      const reply = await askAI('copilot', history, { includeRecentSessions: false, images, page, app: APP_NAME, knowledge: courseKnowledge(lang), onDelta: put, signal: ac.signal });
+      put(reply || (ac.signal.aborted ? t(L('(stopped)', '(durduruldu)')) : ''));
     } catch (e) {
+      setMsgs((m) => (m.length && m[m.length - 1].role === 'assistant' && !m[m.length - 1].text ? m.slice(0, -1) : m));
       setErr(e instanceof Error ? e.message : String(e));
-    } finally { setBusy(false); }
+    } finally { setBusy(false); abortRef.current = null; }
   };
+  const stop = () => abortRef.current?.abort();
+  /** ask the last question again (drops the last answer) */
+  const regenerate = () => {
+    if (busy) return;
+    let k = msgs.length - 1; while (k >= 0 && msgs[k].role !== 'user') k--;
+    if (k < 0) return;
+    void send(msgs[k].text, msgs.slice(0, k));
+  };
+  const copy = (i: number, txt: string) => { void navigator.clipboard?.writeText(withCalc(txt)).then(() => { setCopied(i); setTimeout(() => setCopied(-1), 1400); }); };
+  const FOLLOW = [
+    L('Simpler, please', 'Daha basit anlat'), L('Give a numerical example', 'Sayısal bir örnek ver'),
+    L('What is the intuition?', 'Sezgisi ne?'), L('Test me with one question', 'Bana bir soru sor'),
+  ];
 
   const onPaste = (e: ClipboardEvent) => {
     const files = [...e.clipboardData.items].filter((i) => i.type.startsWith('image/')).map((i) => i.getAsFile()).filter((f): f is File => !!f);
@@ -156,6 +194,7 @@ export function Copilot() {
           onDragLeave={(e) => { if (e.currentTarget === e.target) setDrag(false); }}
           onDrop={onDrop}
           onPaste={onPaste}>
+          <div className="cp-resize" onPointerDown={startResize} role="separator" aria-orientation={phone ? 'horizontal' : 'vertical'} aria-label={t(L('Drag to resize', 'Boyutlandırmak için sürükle'))} title={t(L('Drag to resize', 'Boyutlandırmak için sürükle'))} />
           <header className="cp-head">
             <Sparkles size={16} className="cp-spark" />
             <strong>{t(L('AI assistant', 'YZ asistanı'))}</strong>
@@ -187,15 +226,31 @@ export function Copilot() {
                     <div className="cp-sugs">{suggestions.map((s) => <button key={s.en} className="cp-sug" onClick={() => send(t(s))}>{t(s)}</button>)}</div>
                   </div>
                 )}
-                {msgs.map((m, i) => (
-                  <div key={i} className={`cp-msg ${m.role}`}>
-                    {m.shots && m.shots.length > 0 && (
-                      <div className="cp-shots">{m.shots.map((u, j) => (u ? <img key={j} src={u} alt="" /> : <span key={j} className="cp-shot-gone">🖼</span>))}</div>
-                    )}
-                    {m.role === 'user' ? <div className="cp-bubble">{m.text}</div> : <div className="cp-answer"><Markdown text={withCalc(m.text)} /></div>}
-                  </div>
-                ))}
-                {busy && <div className="cp-msg assistant"><div className="cp-thinking"><Loader2 size={15} className="spin" />{t(L('Thinking…', 'Düşünüyor…'))}</div></div>}
+                {msgs.map((m, i) => {
+                  const last = i === msgs.length - 1;
+                  const streaming = busy && last && m.role === 'assistant';
+                  return (
+                    <div key={i} className={`cp-msg ${m.role}`}>
+                      {m.shots && m.shots.length > 0 && (
+                        <div className="cp-shots">{m.shots.map((u, j) => (u ? <img key={j} src={u} alt="" /> : <span key={j} className="cp-shot-gone">🖼</span>))}</div>
+                      )}
+                      {m.role === 'user' ? <div className="cp-bubble">{m.text}</div> : (
+                        streaming && !m.text ? <div className="cp-thinking"><Loader2 size={15} className="spin" />{t(L('Thinking…', 'Düşünüyor…'))}</div> : (
+                          <div className={`cp-answer ${streaming ? 'live' : ''}`}><Markdown text={withCalc(m.text)} /></div>
+                        )
+                      )}
+                      {m.role === 'assistant' && !streaming && m.text && (
+                        <div className="cp-acts">
+                          <button className="cp-act" onClick={() => copy(i, m.text)}><Copy size={13} />{copied === i ? t(L('Copied', 'Kopyalandı')) : t(L('Copy', 'Kopyala'))}</button>
+                          {last && <button className="cp-act" onClick={regenerate}><RotateCcw size={13} />{t(L('Regenerate', 'Yeniden yaz'))}</button>}
+                        </div>
+                      )}
+                      {m.role === 'assistant' && last && !busy && m.text && (
+                        <div className="cp-follow">{FOLLOW.map((f) => <button key={f.en} className="cp-chip" onClick={() => send(t(f))}>{t(f)}</button>)}</div>
+                      )}
+                    </div>
+                  );
+                })}
                 {err && <div className="cp-err">{err}</div>}
               </div>
 
@@ -221,7 +276,8 @@ export function Copilot() {
                   <textarea ref={inputRef} className="input" rows={1} value={draft} placeholder={t(L('Ask about this page…', 'Bu sayfayla ilgili sor…'))}
                     onChange={(e) => { setDraft(e.target.value); e.target.style.height = 'auto'; e.target.style.height = `${Math.min(140, e.target.scrollHeight)}px`; }}
                     onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(); } }} />
-                  <button className="btn primary cp-send" disabled={busy || (!draft.trim() && !shots.length)} aria-label={t(L('Send', 'Gönder'))}>{busy ? <Loader2 size={16} className="spin" /> : <ArrowUp size={18} />}</button>
+                  {busy ? <button type="button" className="btn cp-send cp-stop" onClick={stop} aria-label={t(L('Stop', 'Durdur'))} title={t(L('Stop', 'Durdur'))}><Square size={14} fill="currentColor" /></button>
+                    : <button className="btn primary cp-send" disabled={!draft.trim() && !shots.length} aria-label={t(L('Send', 'Gönder'))}><ArrowUp size={18} /></button>}
                 </div>
                 <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => { if (e.target.files) void addFiles(e.target.files); e.target.value = ''; }} />
               </form>
@@ -232,4 +288,12 @@ export function Copilot() {
       )}
     </>
   );
+}
+
+/** phones (portrait cover screen): the panel docks at the bottom instead of the right */
+function useNarrow(): boolean {
+  const q = '(max-width: 700px)';
+  const [n, setN] = useState(() => typeof matchMedia !== 'undefined' && matchMedia(q).matches);
+  useEffect(() => { const m = matchMedia(q); const f = () => setN(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, []);
+  return n;
 }

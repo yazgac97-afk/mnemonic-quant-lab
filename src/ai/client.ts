@@ -104,7 +104,13 @@ export function performanceContext(): string {
   ].join('\n');
 }
 
-export async function askAI(mode: AiMode, messages: ChatMsg[], opts: { includeRecentSessions?: boolean; attachment?: { name: string; mediaType: string; base64: string }; images?: AiImage[]; page?: string; app?: string; knowledge?: string } = {}): Promise<string> {
+export interface AskOpts { includeRecentSessions?: boolean; attachment?: { name: string; mediaType: string; base64: string }; images?: AiImage[]; page?: string; app?: string; knowledge?: string;
+  /** stream the answer: called with the whole text so far (an unfinished formula is held back until complete) */
+  onDelta?: (textSoFar: string) => void;
+  /** Stop button */
+  signal?: AbortSignal;
+  maxTokens?: number }
+export async function askAI(mode: AiMode, messages: ChatMsg[], opts: AskOpts = {}): Promise<string> {
   if (!aiConfigured()) throw new Error(getState().settings.lang === 'tr' ? 'YZ kurulmadı: Ayarlar → YZ bölümüne Anthropic API anahtarını gir.' : 'AI not set up: add your Anthropic API key in Settings → AI.');
   const lang = getState().settings.lang;
   const context = opts.includeRecentSessions !== false ? performanceContext() : '';
@@ -150,12 +156,107 @@ function networkError(e: unknown): string {
   return tr ? `api.anthropic.com'a ulaşılamadı (${m}). İnternet bağlantını kontrol et.` : `Could not reach api.anthropic.com (${m}). Check the internet connection.`;
 }
 
-async function askDirect(mode: AiMode, lang: string, messages: ChatMsg[], context: string, opts: { attachment?: { mediaType: string; base64: string }; images?: AiImage[]; page?: string; app?: string; knowledge?: string }): Promise<string> {
-  const body = { model: deviceModel(), max_tokens: mode === 'extract' ? 8000 : 2500, system: systemPrompt(mode, lang, context, opts.page, opts.app, opts.knowledge), messages: buildMessages(messages, opts) };
-  let res: { status: number; data: ApiData };
-  try { res = await postMessages(body); } catch (e) { throw new Error(networkError(e)); }
-  if (res.status < 200 || res.status >= 300) throw new Error(apiError(res.status, res.data));
-  return (res.data.content ?? []).filter((b) => b.type === 'text').map((b) => b.text ?? '').join('\n');
+/**
+ * Same behaviour as Marginalia's client (Dec 2026): answers stream in as they are written; a busy or overloaded
+ * service (429 / 5xx / 529) is retried with a short wait; an answer cut off at the length limit is continued;
+ * Stop aborts the request. Streaming uses fetch everywhere (APK WebView, Windows app, browser); if the APK's
+ * WebView cannot reach the API with fetch, the native HTTP request is used instead (whole answer at once).
+ */
+async function askDirect(mode: AiMode, lang: string, messages: ChatMsg[], context: string, opts: AskOpts): Promise<string> {
+  const body = { model: deviceModel(), max_tokens: opts.maxTokens ?? (mode === 'extract' ? 8000 : mode === 'copilot' || mode === 'tutor' ? 4096 : 2500), system: systemPrompt(mode, lang, context, opts.page, opts.app, opts.knowledge), messages: buildMessages(messages, opts) as { role: string; content: unknown }[] };
+  let text = '', stop: string | null = null;
+  for (let part = 0; part < 3; part++) {
+    const base = text;
+    const b = part === 0 ? body : { ...body, messages: [...body.messages, { role: 'assistant', content: base.replace(/\s+$/, '') }, { role: 'user', content: 'Continue exactly where you stopped, with no repetition and no preamble. Keep the same format.' }] };
+    const r = await withRetry(() => sendOnce(b, opts.onDelta ? (t) => opts.onDelta!(holdOpenMath(base + t)) : undefined, opts.signal), opts.signal);
+    text = base + r.text; stop = r.stop;
+    if (stop !== 'max_tokens' || opts.signal?.aborted) break;
+  }
+  opts.onDelta?.(text);
+  return text;
+}
+
+class ApiError extends Error { constructor(public status: number, msg: string) { super(msg); } }
+const RETRY = [429, 500, 502, 503, 504, 529];
+async function withRetry<T>(fn: () => Promise<T>, signal?: AbortSignal): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try { return await fn(); } catch (e) {
+      const st = e instanceof ApiError ? e.status : 0;
+      if (attempt < 2 && RETRY.includes(st) && !signal?.aborted) { await new Promise((r) => setTimeout(r, 2000 * (attempt + 1))); continue; }
+      throw e;
+    }
+  }
+}
+
+/** One request; streamed when onDelta is given. */
+async function sendOnce(body: Record<string, unknown>, onDelta: ((t: string) => void) | undefined, signal?: AbortSignal): Promise<{ text: string; stop: string | null }> {
+  const headers = { 'x-api-key': deviceKey(), 'anthropic-version': '2023-06-01', 'content-type': 'application/json', 'anthropic-dangerous-direct-browser-access': 'true' };
+  let res: Response;
+  try {
+    res = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', signal, headers, body: JSON.stringify({ ...body, stream: true }) });
+  } catch (e) {
+    if (signal?.aborted || (e as Error)?.name === 'AbortError') throw new Error(getState().settings.lang === 'tr' ? 'Durduruldu.' : 'Stopped.');
+    if (isNativeApp()) { // WebView fetch blocked: native HTTP, no streaming
+      let r: { status: number; data: ApiData };
+      try { r = await postMessages(body); } catch (e2) { throw new Error(networkError(e2)); }
+      if (r.status < 200 || r.status >= 300) throw new ApiError(r.status, apiError(r.status, r.data));
+      const t = (r.data.content ?? []).filter((b) => b.type === 'text').map((b) => b.text ?? '').join('\n');
+      onDelta?.(t);
+      return { text: t, stop: (r.data as { stop_reason?: string }).stop_reason ?? null };
+    }
+    throw new Error(networkError(e));
+  }
+  if (!res.ok) { const data = (await res.json().catch(() => ({}))) as ApiData; throw new ApiError(res.status, apiError(res.status, data)); }
+  if (!/event-stream/i.test(res.headers.get('content-type') ?? '') || !res.body) { // answered in one piece
+    const data = (await res.json().catch(() => ({}))) as ApiData & { stop_reason?: string };
+    const t = (data.content ?? []).filter((b) => b.type === 'text').map((b) => b.text ?? '').join('\n');
+    onDelta?.(t);
+    return { text: t, stop: data.stop_reason ?? null };
+  }
+  let text = '', stop: string | null = null;
+  try {
+    await readSSE(res, (data) => {
+      let j: { type?: string; delta?: { type?: string; text?: string; stop_reason?: string }; error?: { message?: string; type?: string } };
+      try { j = JSON.parse(data); } catch { return; }
+      if (j.type === 'content_block_delta' && j.delta?.type === 'text_delta') { text += j.delta.text ?? ''; onDelta?.(text); }
+      else if (j.type === 'message_delta' && j.delta?.stop_reason) stop = j.delta.stop_reason;
+      else if (j.type === 'error') throw new ApiError(/overloaded/i.test(j.error?.type ?? '') ? 529 : 0, j.error?.message ?? 'stream error');
+    });
+  } catch (e) {
+    if (signal?.aborted || (e as Error)?.name === 'AbortError') return { text, stop: 'stopped' };
+    throw e;
+  }
+  return { text, stop };
+}
+
+async function readSSE(res: Response, onData: (data: string) => void): Promise<void> {
+  const reader = res.body!.getReader();
+  const dec = new TextDecoder();
+  let buf = '';
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let i: number;
+    while ((i = buf.search(/\r?\n\r?\n/)) !== -1) {
+      const chunk = buf.slice(0, i);
+      buf = buf.slice(i).replace(/^\r?\n\r?\n/, '');
+      let data = '';
+      for (const line of chunk.split(/\r?\n/)) if (line.startsWith('data:')) data += line.slice(5).trim();
+      if (data) onData(data);
+    }
+  }
+}
+
+/** While streaming, an unfinished $…$ or $$…$$ is held back so formulas don't flicker as raw LaTeX. */
+export function holdOpenMath(t: string): string {
+  const oc = t.lastIndexOf('[[');
+  if (oc !== -1 && t.indexOf(']]', oc) === -1) t = t.slice(0, oc); // unfinished [[calc:…]] tag
+  const dd = t.split('$$').length - 1;
+  if (dd % 2 === 1) return t.slice(0, t.lastIndexOf('$$'));
+  const single = (t.replace(/\$\$/g, '').match(/(?<!\\)\$/g) ?? []).length;
+  if (single % 2 === 1) { const k = t.lastIndexOf('$'); return t.slice(0, k); }
+  return t;
 }
 
 export interface CalcSegment {

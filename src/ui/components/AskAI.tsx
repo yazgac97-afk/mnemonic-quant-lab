@@ -39,10 +39,12 @@ function AskAIInner({ context, suggestions = [], local }: { context: string; sug
   const [showCtx, setShowCtx] = useState(false);
   const [lastQ, setLastQ] = useState('');
   const token = useRef(0);
+  const abort = useRef<AbortController | null>(null);
+  const [live, setLive] = useState('');
   const online = typeof navigator === 'undefined' ? true : navigator.onLine !== false;
   const ready = aiConfigured() && online;
   // a reply belongs to its own question: a new question drops any answer still on its way
-  useEffect(() => { token.current++; setMsgs([]); setBusy(false); setErr(''); setDraft(''); }, [context]);
+  useEffect(() => { abort.current?.abort(); token.current++; setMsgs([]); setLive(''); setBusy(false); setErr(''); setDraft(''); }, [context]);
 
   const send = async (text: string, base = msgs) => {
     const q = text.trim();
@@ -50,9 +52,11 @@ function AskAIInner({ context, suggestions = [], local }: { context: string; sug
     const first: ChatMsg = { role: 'user', content: `Here is the exercise I am studying, with its verified worked solution.\n\n${context}\n\n---\nMy question: ${q}` };
     const next: ChatMsg[] = base.length ? [...base, { role: 'user', content: q }] : [first];
     const my = ++token.current;
-    setMsgs(next); setDraft(''); setBusy(true); setErr(''); setLastQ(q);
+    setMsgs(next); setDraft(''); setBusy(true); setErr(''); setLastQ(q); setLive('');
+    const ac = new AbortController(); abort.current = ac;
     try {
-      const reply = await askAI('tutor', next, { includeRecentSessions: false });
+      // streamed like Marginalia: the answer appears as it is written
+      const reply = await askAI('tutor', next, { includeRecentSessions: false, signal: ac.signal, onDelta: (x) => { if (my === token.current) setLive(x); } });
       if (my !== token.current) return; // cancelled
       setMsgs([...next, { role: 'assistant', content: reply }]);
     } catch (e) {
@@ -60,9 +64,9 @@ function AskAIInner({ context, suggestions = [], local }: { context: string; sug
       setErr(e instanceof Error ? e.message : String(e));
       setMsgs(base); // keep the conversation as it was; the question can be retried
       setDraft(q);
-    } finally { if (my === token.current) setBusy(false); }
+    } finally { if (my === token.current) { setBusy(false); setLive(''); } }
   };
-  const cancel = () => { token.current++; setBusy(false); setMsgs((m) => (m.length && m[m.length - 1].role === 'user' ? m.slice(0, -1) : m)); setDraft(lastQ); };
+  const cancel = () => { abort.current?.abort(); token.current++; setBusy(false); setLive(''); setMsgs((m) => (m.length && m[m.length - 1].role === 'user' ? m.slice(0, -1) : m)); setDraft(lastQ); };
 
   const ctxView = (
     <div className="ai-ctx">
@@ -90,7 +94,8 @@ function AskAIInner({ context, suggestions = [], local }: { context: string; sug
           {m.role === 'user' ? <div className="tag">{m.content}</div> : <Markdown text={m.content} />}
         </div>
       ))}
-      {busy && <div className="row gap-s small muted">{t(L('Thinking…', 'Düşünüyor…'))}<button className="btn sm ghost" onClick={cancel}>{t(L('Cancel', 'İptal'))}</button></div>}
+      {busy && live && <div className="ai-msg assistant"><Markdown text={live} /></div>}
+      {busy && <div className="row gap-s small muted">{live ? '' : t(L('Thinking…', 'Düşünüyor…'))}<button className="btn sm ghost" onClick={cancel}>{t(L('Cancel', 'İptal'))}</button></div>}
       {err && (
         <div className="col gap-s">
           <div className="small" style={{ color: 'var(--red)' }}>{err}</div>
