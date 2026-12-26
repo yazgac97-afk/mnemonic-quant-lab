@@ -268,3 +268,12 @@ button.tm-sx { cursor: pointer; }
 .tm-ex .tm-pill { align-self: flex-start; }
 .tm-exs > .tm-pill { align-self: flex-start; }
 .tm-ex-steps .md-math, .rn .md-math { overflow-x: auto; }
+
+/* Phones and tablets (26 Dec 2026): Android WebView can draw blurred, translucent fixed bars as garbage (smeared
+   copies of the page, invisible buttons). Bars are solid there and nothing uses backdrop blur. */
+@media (max-width: 900px), (pointer: coarse) {
+  .tm-top { background: var(--tm-pn) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; z-index: 70; isolation: isolate; }
+  .tm-top .tm-logo span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .tm-top .tm-logo { min-width: 0; overflow: hidden; }
+  .tm-menu { flex: 0 0 auto; }
+}

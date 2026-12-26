@@ -11,6 +11,8 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        // the app's own theme before anything touches the window (no splash background or title bar left on views)
+        setTheme(R.style.AppTheme_NoActionBar);
         registerPlugin(WidgetBridge.class);
         registerPlugin(SecureKey.class);
         noteWidgetOpen(getIntent());
@@ -21,13 +23,17 @@ public class MainActivity extends BridgeActivity {
             long code = PackageInfoCompat.getLongVersionCode(info);
             SharedPreferences prefs = getSharedPreferences("mql_boot", MODE_PRIVATE);
             if (prefs.getLong("lastVersionCode", -1L) != code) {
-                new WebView(this).clearCache(true);
+                new WebView(getApplicationContext()).clearCache(true); // app context: the activity window is not involved
                 prefs.edit().putLong("lastVersionCode", code).apply();
             }
         } catch (Exception ignored) {
             // never block start-up
         }
         super.onCreate(savedInstanceState);
+        try {
+            if (getSupportActionBar() != null) getSupportActionBar().hide();
+        } catch (Exception ignored) {
+        }
         // Keep the app's own type sizes: do not let the system font scale enlarge the whole web UI
         // (text size is adjustable inside the app, Settings → Text size).
         try {
