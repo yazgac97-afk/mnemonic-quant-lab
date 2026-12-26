@@ -6,18 +6,28 @@ import { createRoot } from 'react-dom/client';
 import { act, createElement } from 'react';
 import { Markdown } from '../src/ui/components/Markdown';
 import { setGLang } from '../src/engines/gamble/lang';
-import { genGQ, checkGQ, TOPICS, V2_SEED, variantCount, variantOf, type GTopic, type GQ } from '../src/engines/gamble/questions';
+import { genGQ, checkGQ, TOPICS, V2_SEED, V3_SEED, variantCount, v2VariantCount, variantOf, type GTopic, type GQ } from '../src/engines/gamble/questions';
 import { varietyMaker, pickSeed, shapeOf } from '../src/engines/gamble/plan';
 import { planExam } from '../src/ui/screens/gamble/Exam';
 import { Rng } from '../src/core/rng';
 
 afterEach(() => setGLang('en'));
-const seedFor = (topic: GTopic, v: number, j: number) => V2_SEED + 7 * (variantCount(topic) * j + v) + (j % 7);
+const seedFor = (topic: GTopic, v: number, j: number) => V3_SEED + 7 * (variantCount(topic) * j + v) + (j % 7);
 const correctOf = (q: GQ) => (q.answer.kind === 'choice' ? q.answer.correct : q.answer.kind === 'num' ? String(q.answer.asPct ? q.answer.value : q.answer.value) : null);
 
 describe('extra gambling question types', () => {
   it('old seeds rebuild exactly as before (variant 0 below V2_SEED)', () => {
     for (const t of TOPICS) for (const s of [1, 7, 123456, 9_999_999, 1_999_999_999]) expect(variantOf(t.id, s)).toBe(0);
+  });
+  it('seeds from the Dec 2026 range keep their question type after new types were added (26 Dec)', () => {
+    // fixed expectations recorded before EXTRA3 existed
+    expect(variantOf('dice-sum', V2_SEED + 7 * 5)).toBe(0); // dice-sum had no extra types then
+    expect(variantOf('addition', V2_SEED + 7 * 1)).toBe(1);
+    expect(variantOf('addition', V2_SEED + 7 * 4)).toBe(1); // (4 % 3)
+    expect(variantOf('cards-draw', V2_SEED + 7 * 6)).toBe(2); // (6 % 4)
+    expect(variantOf('rl-ha', 3_000_000_000)).toBe(0);
+    const vmax = Math.max(...TOPICS.map((t) => v2VariantCount(t.id)));
+    expect(V3_SEED).toBeGreaterThan(V2_SEED + 7 * (vmax * 30_000_000 + vmax) + 6); // above every V2 seed ever dealt
   });
   it('every variant of every topic: finite answer that checks, same numbers in EN and TR', () => {
     let variants = 0;

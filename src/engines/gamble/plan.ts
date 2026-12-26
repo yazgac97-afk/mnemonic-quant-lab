@@ -1,10 +1,10 @@
 /**
  * Question planning for variety (Dec 2026): topics are dealt in shuffled rounds (every topic once before any
  * repeats), each topic rotates through its question types, and a question whose wording pattern was seen recently
- * (this device, last 400) is skipped. Seeds come from the V2 range, so older saved questions are unaffected.
+ * (this device, last 400) is skipped. Seeds come from the V3 range, so older saved questions are unaffected.
  */
 import { Rng } from '../../core/rng';
-import { genGQ, variantCount, V2_SEED, type GQ, type GTopic } from './questions';
+import { genGQ, variantCount, V3_SEED, type GQ, type GTopic } from './questions';
 
 const KEY = 'mql.recentShapes.v1';
 const MAX = 400;
@@ -24,8 +24,9 @@ export function pickSeed(topic: GTopic, variant: number, rng: Rng, avoid: Set<st
   for (let d = 0; d < vc; d++) {
     const v = (v0 + d) % vc;
     for (let k = 0; k < (d ? 4 : 8); k++) {
-      const j = rng.int(0, 30_000_000);
-      const seed = V2_SEED + 7 * (vc * j + v) + rng.int(0, 6);
+      // new seeds come from the V3 range (kept below 2^32)
+      const j = rng.int(0, Math.floor((4_294_967_295 - V3_SEED - 7) / (7 * vc)) - 1);
+      const seed = V3_SEED + 7 * (vc * j + v) + rng.int(0, 6);
       if (!first) first = seed;
       if (!avoid.has(shapeOf(genGQ(topic, seed, level)))) return seed;
     }

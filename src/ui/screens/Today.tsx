@@ -17,6 +17,7 @@ import type { Route, ScreenProps } from '../routes';
 import { IS_GAMBLE_APP } from '../../appKind';
 import { allAnswers, GAMBLE_CANDIDATES, isGambleKey, topicName } from './daily/topics';
 import { buildQueue, MemoryCards, userDeck } from './Basics';
+import { CASINO_CARDS, ARITH_CARDS } from '../../data/course/gambleCards';
 import { CARDS, type MemCard } from '../../data/course/memory';
 import { ALL_BOOK_CARDS, chapterTitle } from '../../data/books';
 import { COURSES } from '../../data/course';
@@ -58,7 +59,7 @@ function makePlan(now: number) {
   const m = mastery(allAnswers(s.sessions), now);
   const dayN = Math.floor(now / 86_400_000);
   // built-in deck + the learner's own cards (+ book-academy cards already started, so the academies decide when new ones begin)
-  const deck: MemCard[] = [...CARDS, ...userDeck(s.userCards), ...(IS_GAMBLE_APP ? [] : ALL_BOOK_CARDS.filter((c) => s.memCards?.[c.id]))];
+  const deck: MemCard[] = [...CARDS, ...(IS_GAMBLE_APP ? [...CASINO_CARDS, ...ARITH_CARDS] : []), ...userDeck(s.userCards), ...(IS_GAMBLE_APP ? [] : ALL_BOOK_CARDS.filter((c) => s.memCards?.[c.id]))];
   const memAll = buildQueue(s.memCards, s.course, false, deck);
   const memQueue = memAll.slice(0, 15);
   const srsDue = s.cards.filter((c) => !c.suspended && c.mem.due <= now).length;
@@ -118,7 +119,7 @@ export default function Today({ go }: ScreenProps) {
   };
 
   // ── a step running inside this screen
-  if (running === 'cards') return <div className="col fade-in basics"><StepBar n={1} title={t(L('Memory cards', 'Hafıza kartları'))} onQuit={() => setRunning(null)} /><MemoryCards limit={plan.memLimit} deck={plan.deck} titleOf={(id) => (id.startsWith('hor-') || id.startsWith('oak-') || id.startsWith('mis-') || id.startsWith('smi-') ? chapterTitle(id) : L(id, id))} onDone={() => finishStep('cards')} /></div>;
+  if (running === 'cards') return <div className="col fade-in basics"><StepBar n={1} title={t(L('Memory cards', 'Hafıza kartları'))} onQuit={() => setRunning(null)} /><MemoryCards limit={plan.memLimit} deck={plan.deck} titleOf={(id) => (id.startsWith('hor-') || id.startsWith('oak-') || id.startsWith('mis-') || id.startsWith('smi-') ? chapterTitle(id) : id.startsWith('gamble:') && TOPIC_BY_ID[id.slice(7) as GTopic] ? L(TOPIC_BY_ID[id.slice(7) as GTopic].en, TOPIC_BY_ID[id.slice(7) as GTopic].tr) : L(id, id))} onDone={() => finishStep('cards')} /></div>;
   if (running === 'retry') {
     if (phase === 0 && plan.dDue.length) return <QuestionRunner module="math" game="today:retry" mode="learn" gens={[...new Set(plan.dDue.map((m) => m.gen!))]} replay={plan.dDue.map((m) => ({ gen: m.gen!, seed: reviewSeed(m), level: m.difficulty! }))} title={L('Mistake retry', 'Hata tekrarı')} onExit={() => (plan.gDue.length ? setPhase(1) : finishStep('retry'))} />;
     const items = plan.gDue;

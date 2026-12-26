@@ -26,6 +26,8 @@ function withHooks(l: CLesson): Step[] {
 }
 import { COURSES, courseById } from '../../data/course';
 import { TOPIC_BY_ID, type GTopic } from '../../engines/gamble/questions';
+import { CASINO_CARDS, ARITH_CARDS } from '../../data/course/gambleCards';
+import { IS_GAMBLE_APP } from '../../appKind';
 import type { ScreenProps } from '../routes';
 import './basics.css';
 
@@ -50,7 +52,7 @@ export default function Basics({ go, sub }: ScreenProps) {
 
   if (sub === 'cards' || sub?.startsWith('cards/')) return (
     <div className="col fade-in basics">
-      <CourseTabs go={go} active="cards" dueCount={dueCount(memDue, [...CARDS, ...userDeck(userCards)])} />
+      <CourseTabs go={go} active="cards" dueCount={dueCount(memDue, [...CARDS, ...(IS_GAMBLE_APP ? [...CASINO_CARDS, ...ARITH_CARDS] : []), ...userDeck(userCards)])} />
       <CardsHub go={go} view={sub.split('/')[1] ?? 'today'} />
     </div>
   );
@@ -568,10 +570,14 @@ function CardsHub({ go, view }: { go: ScreenProps['go']; view: string }) {
   const lang = useLang();
   const mem = useAppState((s) => s.memCards);
   const users = useAppState((s) => s.userCards);
-  const [deck, setDeck] = useState<null | 'course' | 'mine'>(null);
+  const [deck, setDeck] = useState<null | 'course' | 'mine' | 'casino' | 'arith'>(null);
   const [edit, setEdit] = useState<null | { id: string; front: string; back: string }>(null);
   const mine = userDeck(users);
-  const all = [...CARDS, ...mine];
+  // Gambling Math Lab also has a casino-numbers deck and an arithmetic-methods deck (26 Dec 2026)
+  const extra: [('casino' | 'arith'), L, MemCard[]][] = IS_GAMBLE_APP ? [['casino', L('Casino numbers', 'Casino sayıları'), CASINO_CARDS], ['arith', L('Arithmetic methods', 'Aritmetik yöntemleri'), ARITH_CARDS]] : [];
+  const all = [...CARDS, ...extra.flatMap((x) => x[2]), ...mine];
+  const deckOf = (k: string): MemCard[] => (k === 'course' ? CARDS : k === 'mine' ? mine : extra.find((x) => x[0] === k)?.[2] ?? []);
+  const deckName = (k: string): L => (k === 'course' ? L('Course deck', 'Kurs destesi') : k === 'mine' ? L('My cards', 'Kartlarım') : extra.find((x) => x[0] === k)?.[1] ?? L(k, k));
   const tabs: [string, L][] = [['today', L('Today', 'Bugün')], ['decks', L('Decks', 'Desteler')], ['mine', L('My cards', 'Kartlarım')], ['history', L('History', 'Geçmiş')]];
   const when = (d?: number) => (d ? new Date(d).toLocaleDateString(lang === 'tr' ? 'tr-TR' : 'en-GB', { day: 'numeric', month: 'short' }) : '—');
   return (
@@ -583,12 +589,12 @@ function CardsHub({ go, view }: { go: ScreenProps['go']; view: string }) {
       {view === 'decks' && (deck ? (
         <>
           <button className="btn sm ghost" style={{ alignSelf: 'flex-start' }} onClick={() => setDeck(null)}><ArrowLeft size={15} />{t(L('All decks', 'Tüm desteler'))}</button>
-          <MemoryCards key={deck} deck={deck === 'course' ? CARDS : mine} titleOf={titleAny} title={deck === 'course' ? L('Course deck', 'Kurs destesi') : L('My cards', 'Kartlarım')} />
+          <MemoryCards key={deck} deck={deckOf(deck)} titleOf={titleAny} title={deckName(deck)} />
         </>
       ) : (
         <div className="bx-list">
-          {([['course', L('Course deck', 'Kurs destesi'), CARDS], ['mine', L('My cards', 'Kartlarım'), mine]] as const).map(([k, lb, d]) => (
-            <button key={k} className="bx-row" disabled={!d.length} onClick={() => setDeck(k)}>
+          {([['course', L('Course deck', 'Kurs destesi'), CARDS], ...extra, ['mine', L('My cards', 'Kartlarım'), mine]] as [string, L, MemCard[]][]).map(([k, lb, d]) => (
+            <button key={k} className="bx-row" disabled={!d.length} onClick={() => setDeck(k as 'course' | 'mine' | 'casino' | 'arith')}>
               <span className="bx-n"><Brain size={14} /></span>
               <span className="bx-body"><span className="bx-t">{t(lb)}</span><span className="bx-g">{d.length} {t(L('cards', 'kart'))}</span></span>
               <span className="bx-meta mono">{dueCount(mem, d as MemCard[])} {t(L('due', 'vadeli'))}</span>

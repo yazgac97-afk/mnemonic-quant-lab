@@ -8,7 +8,8 @@ import { Play } from 'lucide-react';
 import { L, Lf, useLang, useT } from '../../i18n';
 import { useAppState, type SessionRecord } from '../../core/store';
 import type { ScreenProps } from '../routes';
-import { TOPICS, TOPIC_BY_ID, GROUP_NAME, genGQ, checkGQ, gAnswerText, type GGroup, type GTopic, type GQ } from '../../engines/gamble/questions';
+import { TOPICS, TOPIC_BY_ID, GROUP_NAME, genGQ, checkGQ, gAnswerText, variantCount, V3_SEED, type GGroup, type GTopic, type GQ } from '../../engines/gamble/questions';
+import { TOPIC_GUIDE } from '../../engines/gamble/guides';
 import { varietyMaker } from '../../engines/gamble/plan';
 import { Runner } from '../screens/optlab/Runner';
 import { ACCENT, rebuildGQ } from '../screens/gamble/rebuild';
@@ -17,8 +18,9 @@ import { requestResume, resumableSessions, progressText } from '../../core/resum
 import { registerSessionNames } from '../../core/sessionNames';
 import { Head, Hub, MarkBtn, Segs, ScoreChart, type HubSection } from './kit';
 
-const GROUPS: GGroup[] = ['prob', 'combi', 'roulette', 'craps', 'baccarat', 'blackjack', 'holdem', 'omaha'];
+const GROUPS: GGroup[] = ['arith', 'prob', 'combi', 'roulette', 'craps', 'baccarat', 'blackjack', 'holdem', 'omaha'];
 const GROUP_DESC: Record<GGroup, L> = {
+  arith: L('Addition, subtraction, multiplication, negative numbers, decimals and division with remainder — each answer comes with the full written method.', 'Toplama, çıkarma, çarpma, negatif sayılar, ondalıklar ve kalanlı bölme — her cevabın altında yazılı yöntemi adım adım.'),
   prob: L('Rules, counting, expected value and the binomial — the tools every other topic uses.', 'Kurallar, sayma, beklenen değer ve binom — diğer bütün konuların kullandığı araçlar.'),
   combi: L('Count, choose, lotteries and the binomial, as Bollman uses them.', 'Bollman’ın kullandığı haliyle sayma, seçme, loto ve binom.'),
   roulette: L('House edges, wheels with more zeros, betting systems.', 'Kasa avantajı, daha çok sıfırlı çarklar, bahis sistemleri.'),
@@ -123,6 +125,18 @@ function TopicPage({ id, go }: { id: GTopic; go: ScreenProps['go'] }) {
   const start = () => { setSnap({ avg, best }); setRunKey((k) => k + 1); setPhase(cd ? 'count' : 'play'); };
   const make = useMemo(() => varietyMaker([id], 3), [id, runKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const example = useMemo(() => genGQ(id, 7_771_001), [id, lang]); // eslint-disable-line react-hooks/exhaustive-deps
+  // more worked examples: one of each question type, then fresh ones on request
+  const [exN, setExN] = useState(0);
+  const examples = useMemo(() => {
+    const vc = variantCount(id), out: GQ[] = [], seen = new Set<string>([example.prompt]);
+    for (let k = 0; out.length < 3 + exN && k < 60; k++) {
+      const v = (k + 1) % vc, j = 1009 + 37 * k + 101 * Math.floor(k / vc);
+      const q = genGQ(id, V3_SEED + 7 * (vc * j + v) + (k % 7));
+      if (!seen.has(q.prompt)) { seen.add(q.prompt); out.push(q); }
+    }
+    return out;
+  }, [id, lang, exN, example]); // eslint-disable-line react-hooks/exhaustive-deps
+  const guide = TOPIC_GUIDE[id];
 
   if (phase === 'count') return <Countdown name={title} onDone={() => setPhase('play')} />;
   if (phase === 'play') {
@@ -220,6 +234,12 @@ function TopicPage({ id, go }: { id: GTopic; go: ScreenProps['go'] }) {
           )}
         </div>
       </div>
+      {guide && (
+        <details className="tm-how" open>
+          <summary>{t(L('Method', 'Yöntem'))}</summary>
+          <div className="tm-guide"><Markdown text={lang === 'tr' ? guide.tr : guide.en} /></div>
+        </details>
+      )}
       <details className="tm-how" id="tm-how" open>
         <summary>{t(L('How to play', 'Nasıl oynanır'))}</summary>
         <div>
@@ -236,7 +256,32 @@ function TopicPage({ id, go }: { id: GTopic; go: ScreenProps['go'] }) {
           {example.rationale && <div className="small muted" style={{ marginTop: 10 }}><Markdown text={example.rationale} /></div>}
         </div>
       </details>
+      <details className="tm-how" open>
+        <summary>{t(L('More worked examples', 'Daha fazla çözümlü örnek'))} · {examples.length}</summary>
+        <div className="tm-exs">
+          {examples.map((q, k) => <WorkedExample key={q.id} n={k + 2} q={q} />)}
+          <button className="tm-pill" onClick={() => setExN((x) => x + 3)}>{t(L('Show 3 more examples', '3 örnek daha göster'))}</button>
+        </div>
+      </details>
       <p className="tm-more"><button onClick={() => go('gamble')}>{t(L('Read the lessons in the topic library →', 'Dersleri konu kütüphanesinde oku →'))}</button></p>
+    </div>
+  );
+}
+
+/** a worked example: the question, then (on tap) the answer and every step */
+function WorkedExample({ n, q }: { n: number; q: GQ }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="tm-ex">
+      <div className="tm-ex-q"><b>{t(L('Example', 'Örnek'))} {n}.</b> <Markdown text={q.prompt} /></div>
+      {open ? (
+        <>
+          <div><b>{t(L('Answer', 'Cevap'))}:</b> <Markdown text={gAnswerText(q)} /></div>
+          <ol className="tm-ex-steps">{q.solution.map((s, i) => <li key={i}><Markdown text={s} /></li>)}</ol>
+          {q.rationale && <div className="small muted"><Markdown text={q.rationale} /></div>}
+        </>
+      ) : <button className="tm-pill" onClick={() => setOpen(true)}>{t(L('Try it, then show the solution', 'Önce dene, sonra çözümü göster'))}</button>}
     </div>
   );
 }

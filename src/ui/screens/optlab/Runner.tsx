@@ -59,6 +59,9 @@ export interface RunnerProps<Q extends RQ = OQ> {
 interface Done { q: RQ; given: string; ok: boolean; ms: number }
 interface Fns { ans: (q: RQ) => string; name: (topic: string) => [string, string] }
 
+/** what a skipped question records as the given answer */
+const SKIPPED = '—';
+
 export function Runner<Q extends RQ = OQ>({ title, make: make0, count, timed, game, onExit, check, answerOf, topicName, prefix = 'optlab', accent, resumeProps, resume, rebuild, renderResult }: RunnerProps<Q>) {
   const chk = (check ?? (checkOQ as unknown as (q: Q, g: string | number) => boolean)) as (q: RQ, g: string | number) => boolean;
   const fns: Fns = { ans: (answerOf ?? (answerText as unknown as (q: Q) => string)) as (q: RQ) => string, name: topicName ?? ((x: string) => QTYPE_NAME[x as keyof typeof QTYPE_NAME] ?? [x, x]) };
@@ -97,21 +100,47 @@ export function Runner<Q extends RQ = OQ>({ title, make: make0, count, timed, ga
   const answered = useRef(-1);
   useExamLock(!!timed && !finished);
 
-  const submit = (given?: string | number) => {
+  const submit = (given?: string | number, skipped = false) => {
     if (res || answered.current === i) return; // one record per question (double tap, held Enter)
     const g = given ?? (q.answer.kind === 'choice' ? choice : raw);
-    if (g === null || g === '') return;
+    if (!skipped && (g === null || g === '')) return;
     answered.current = i;
-    const ok = chk(q, g as string | number);
-    const d: Done = { q, given: q.answer.kind === 'choice' ? q.answer.choices[g as number] : String(g), ok, ms: Date.now() - tq.current };
+    const ok = skipped ? false : chk(q, g as string | number);
+    const d: Done = { q, given: skipped ? SKIPPED : q.answer.kind === 'choice' ? q.answer.choices[g as number] : String(g), ok, ms: Date.now() - tq.current };
     setRes(d);
     setLog((x) => [...x, d]);
     live.add({ prompt: q.prompt.slice(0, 400), answer: answerText_(q), given: d.given, correct: ok, ms: d.ms, category: q.topic, difficulty: q.level, gen: `${prefix === 'optlab' ? 'optstruct' : prefix}:${q.topic}`, seed: seedFromId(q.id) ?? undefined, t: Date.now() });
     // gambling questions can be rebuilt from topic + seed + level: misses go to the Mistake Notebook, retries are logged there
     const seed = prefix === 'gamble' ? seedFromId(q.id) : null;
     if (seed != null) setState((s) => noteAnswer(s.mistakes, { module: 'gamble', gen: `gamble:${q.topic}`, seed, level: q.level, prompt: q.prompt, given: d.given, answer: answerText_(q), ok, ms: d.ms, now: Date.now() }));
-    if (!timed) setShow((s) => ({ ...s, sol: !ok }));
+    // practice: the worked solution opens below every gambling/arithmetic answer (right or wrong)
+    if (!timed) setShow((s) => ({ ...s, sol: prefix === 'gamble' ? true : !ok }));
+    return d;
   };
+  /** Enter on an empty answer (or the Skip button): the question counts as missed, its solution waits in the
+   *  end-of-session review and the Mistake Notebook, and the next question comes straight away. */
+  const skip = () => {
+    if (res || answered.current === i) return;
+    const d = submit(undefined, true);
+    if (!d) return;
+    if (count && i + 1 >= count) return finish([...log, d]);
+    setI(i + 1); setRaw(''); setChoice(null); setRes(null); setHint(false); setShow({ sol: false, why: false, ai: false, chart: false });
+    tq.current = Date.now();
+    requestAnimationFrame(() => topRef.current?.scrollIntoView({ block: 'start' }));
+  };
+  // Enter anywhere on the page (not only in the answer box): next question after an answer, skip before one
+  const keyRef = useRef<(e: KeyboardEvent) => void>(() => {});
+  keyRef.current = (e: KeyboardEvent) => {
+    if (e.key !== 'Enter' || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.isComposing || finished) return;
+    const el = e.target as HTMLElement | null;
+    if (el && (el.closest('.cp-panel, .ai-panel, textarea, [contenteditable="true"], .modal, dialog') || (el.tagName === 'INPUT' && !el.classList.contains('rn-answer')) || el.tagName === 'SELECT')) return;
+    if (el && el.tagName === 'BUTTON' && !el.closest('.choices')) return; // Enter on a focused button presses that button
+    e.preventDefault();
+    if (res) next();
+    else if (q.answer.kind === 'choice' ? choice != null : raw.trim() !== '') submit();
+    else skip();
+  };
+  useEffect(() => { const f = (e: KeyboardEvent) => keyRef.current(e); window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f); }, []);
   const next = () => {
     if (count && i + 1 >= count) return finish([...log]);
     setI(i + 1); setRaw(''); setChoice(null); setRes(null); setHint(false); setShow({ sol: false, why: false, ai: false, chart: false });
@@ -166,12 +195,13 @@ export function Runner<Q extends RQ = OQ>({ title, make: make0, count, timed, ga
           </div>
         ) : (
           <div className="answer-row">
-            <input className="input mono" inputMode={q.answer.unit === 'p' ? 'text' : 'decimal'} value={raw} disabled={!!res} placeholder={q.answer.unit === 'p' ? t(L('0.1234, 12.3% or a/b', '0.1234, %12.3 ya da a/b')) : q.answer.unit === '%' ? t(L('percent, e.g. 5.26', 'yüzde, örn. 5.26')) : t(L('your answer', 'cevabınız'))} onChange={(e) => setRaw(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') (res ? next() : submit()); }} autoFocus />
+            <input className="input mono rn-answer" inputMode={q.answer.unit === 'p' ? 'text' : 'decimal'} value={raw} disabled={!!res} placeholder={q.answer.unit === 'p' ? t(L('0.1234, 12.3% or a/b', '0.1234, %12.3 ya da a/b')) : q.answer.unit === '%' ? t(L('percent, e.g. 5.26', 'yüzde, örn. 5.26')) : t(L('your answer', 'cevabınız'))} onChange={(e) => setRaw(e.target.value)} autoFocus />
             <MicButton disabled={!!res} onText={setRaw} />
             {prefix === 'optlab' && !res && <button className="btn ghost sm" onClick={() => submit('unlimited')}>∞</button>}
             {!res && <button className="btn primary" onClick={() => submit()}>{t(L('Check', 'Kontrol'))}</button>}
           </div>
         )}
+        {!res && <button className="btn sm ghost rn-skip" onClick={skip} title={t(L('Enter on an empty answer also skips', 'Boş cevapta Enter da atlar'))}>{t(L('Skip', 'Atla'))} <kbd>Enter</kbd></button>}
         {!res && !timed && prefix === 'gamble' && q.solution.length > 1 && (
           hint ? <div className="ex-fb-note warn small"><b>{t(L('Hint', 'İpucu'))}:</b> <Markdown text={q.solution[0]} /></div>
             : <button className="btn sm ghost" style={{ alignSelf: 'flex-start' }} onClick={() => setHint(true)}>{t(L('Get a hint', 'İpucu al'))}</button>
@@ -179,7 +209,7 @@ export function Runner<Q extends RQ = OQ>({ title, make: make0, count, timed, ga
         {res && (
           <>
             <div className={`verdict ${res.ok ? 'ok' : 'no'}`}>
-              {res.ok ? '✓ ' + t(L('Correct', 'Doğru')) : '✗ ' + t(L('Not quite', 'Olmadı'))} — {t(L('answer', 'cevap'))}: <span className="mono"><MathText text={answerText_(q)} /></span>{!res.ok && q.answer.kind !== 'choice' && <> · {t(L('yours', 'sizin'))}: <span className="mono">{res.given}</span></>}
+              {res.ok ? '✓ ' + t(L('Correct', 'Doğru')) : res.given === SKIPPED ? '↷ ' + t(L('Skipped', 'Atlandı')) : '✗ ' + t(L('Not quite', 'Olmadı'))} — {t(L('answer', 'cevap'))}: <span className="mono"><MathText text={answerText_(q)} /></span>{!res.ok && q.answer.kind !== 'choice' && <> · {t(L('yours', 'sizin'))}: <span className="mono">{res.given}</span></>}
             </div>
             {prefix === 'gamble' && !res.ok && (
               <div className="col" style={{ gap: 8, margin: '8px 0' }}>

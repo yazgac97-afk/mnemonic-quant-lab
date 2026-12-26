@@ -259,3 +259,12 @@ button.tm-sx { cursor: pointer; }
 
 .tm-ctop .tm-sgm button { white-space: nowrap; min-height: 34px; font-size: 13px; padding: 2px 12px; }
 :root .tm-shell .tm-how h3 { font: 600 16px var(--sans); margin: 18px 0 6px; }
+
+/* method guide and extra worked examples (26 Dec 2026) */
+.tm-guide { line-height: 1.6; }
+.tm-guide .md-math { margin: 10px 0; overflow-x: auto; }
+.tm-exs { display: flex; flex-direction: column; gap: 14px; }
+.tm-ex { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: var(--panel); display: flex; flex-direction: column; gap: 8px; }
+.tm-ex .tm-pill { align-self: flex-start; }
+.tm-exs > .tm-pill { align-self: flex-start; }
+.tm-ex-steps .md-math, .rn .md-math { overflow-x: auto; }

@@ -21,7 +21,7 @@ import { L, useLang, useT } from '../../i18n';
 import { LabHero, ChapterCard, SectionHead, GameTile, LessonReader, useRead, readMinutes, DoneTag } from '../components/LabHero';
 import { doneWhere } from '../../core/doneMarks';
 import { varietyMaker } from '../../engines/gamble/plan';
-import { Sigma, CircleDot, Dices, Crown, Spade, Club, Diamond, Shuffle, GraduationCap, ChevronRight, Grid3x3, Sun } from 'lucide-react';
+import { Calculator, Sigma, CircleDot, Dices, Crown, Spade, Club, Diamond, Shuffle, GraduationCap, ChevronRight, Grid3x3, Sun } from 'lucide-react';
 import { COURSES } from '../../data/course';
 import type { ReactNode } from 'react';
 import { useAppState } from '../../core/store';
@@ -43,11 +43,13 @@ type Tab = 'learn' | 'practice' | 'test' | 'tools' | 'sim';
 const secNo = (l: GLesson) => { const m = /^(\d+)\.(\d+)/.exec(l.title); return m ? +m[1] * 100 + +m[2] : 1e9; };
 /** Bollman in section order (overview lessons and the point-by-point variations interleaved), then Dittmar. */
 const LESSONS: GLesson[] = [...[...BOLLMAN.flatMap((l) => [l, ...BOLLMAN_VAR.filter((v) => v.after === l.id)])].sort((a, b) => secNo(a) - secNo(b)), ...DITTMAR];
-const GROUPS: GGroup[] = ['prob', 'combi', 'roulette', 'craps', 'baccarat', 'blackjack', 'holdem', 'omaha'];
-const ALL = TOPICS.map((x) => x.id);
+const GROUPS: GGroup[] = ['arith', 'prob', 'combi', 'roulette', 'craps', 'baccarat', 'blackjack', 'holdem', 'omaha'];
+// “Everything” mixes the casino topics; arithmetic has its own drills
+const ALL = TOPICS.filter((x) => x.group !== 'arith').map((x) => x.id);
 const pc = (x: number, d = 2) => `${(100 * x).toFixed(d)}%`;
 import { ACCENT, rebuildGQ } from './gamble/rebuild';
 const GAME: Record<GGroup, { icon: ReactNode; color: string; sub: [string, string] }> = {
+  arith: { icon: <Calculator size={18} />, color: '#b8c4d6', sub: ['+ − × ÷, integers, decimals', '+ − × ÷, tam sayılar, ondalıklar'] },
   prob: { icon: <Sigma size={18} />, color: '#9db4ff', sub: ['Rules, counting, EV, binomial', 'Kurallar, sayma, BD, binom'] },
   combi: { icon: <Grid3x3 size={18} />, color: '#7fd1b9', sub: ['Count, choose, lotto, binomial', 'Say, seç, loto, binom'] },
   roulette: { icon: <CircleDot size={18} />, color: '#e0676b', sub: ['Edges, zeros, systems', 'Avantaj, sıfırlar, sistemler'] },
