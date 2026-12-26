@@ -19,6 +19,7 @@ import { FocusChip, StrategyPanel } from '../components/StrategyPanel';
 import { STRATEGY_GAME_NAME } from '../../engines/strategies/names';
 import { CandlestickChart, Timer, Dices, Target, GraduationCap, LineChart as LineIco, Globe2, FlaskRound, ClipboardList, Check, type LucideIcon } from 'lucide-react';
 import { getState } from '../../core/store';
+import { formatAiText } from '../../ai/format';
 import { Markdown } from '../components/Markdown';
 import type { ChatMsg } from '../../ai/client';
 
@@ -534,7 +535,7 @@ function FullInterview({ mode, setMode, onExit }: { mode: (typeof INTERVIEW_MODE
         <div><strong>{t(L('What to drill next', 'Sırada neye çalışmalı'))}</strong>
           <ul className="small" style={{ margin: '6px 0 0', paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 4 }}>{todo.map((x, i) => <li key={i}>{t(x)}</li>)}</ul>
         </div>
-        {ai?.text && <details><summary className="small">{t(L('Interviewer’s summary', 'Mülakatçının özeti'))}</summary><div className="mt"><Markdown text={ai.text} /></div></details>}
+        {ai?.text && <details><summary className="small">{t(L('Interviewer’s summary', 'Mülakatçının özeti'))}</summary><div className="mt"><Markdown text={formatAiText(ai.text)} /></div></details>}
         <div className="small faint">{t(L('Math and P&L are scored by the engines; the follow-up score is the AI interviewer’s judgement.', 'Matematik ve K/Z motorlar tarafından puanlanır; takip puanı YZ mülakatçının değerlendirmesidir.'))}</div>
         <button className="btn primary" onClick={() => { saved.current = false; setRes({}); t0.current = Date.now(); setStage('math'); }}><Check size={15} />{t(L('Run it again', 'Tekrar yap'))}</button>
       </div>
@@ -568,7 +569,7 @@ Ask me exactly ${AI_QUESTIONS} follow-up questions, ONE AT A TIME, the way a tra
       <div className="panel col" style={{ gap: 8 }}>
         <h2>{t(L('Follow-up questions', 'Takip soruları'))}</h2>
         {!msgs.length && !busy && <button className="btn primary" onClick={begin}>{t(L('Start the follow-up questions', 'Takip sorularını başlat'))}</button>}
-        {msgs.slice(1).map((m, i) => <div key={i} className={`ai-msg ${m.role}`}>{m.role === 'user' ? <div className="tag" style={{ whiteSpace: 'pre-wrap' }}>{m.content}</div> : <Markdown text={m.content} />}</div>)}
+        {msgs.slice(1).map((m, i) => <div key={i} className={`ai-msg ${m.role}`}>{m.role === 'user' ? <div className="tag" style={{ whiteSpace: 'pre-wrap' }}>{m.content}</div> : <Markdown text={formatAiText(m.content)} />}</div>)}
         {busy && <div className="small muted">{t(L('The interviewer is thinking…', 'Mülakatçı düşünüyor…'))}</div>}
         {err && <div className="small" style={{ color: 'var(--red)' }}>{err} <button className="btn sm ghost" onClick={() => send(msgs.length ? msgs : [{ role: 'user', content: brief }])}>{t(L('Retry', 'Tekrar dene'))}</button></div>}
         {msgs.length > 0 && !busy && asked < AI_QUESTIONS && (

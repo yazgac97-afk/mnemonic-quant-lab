@@ -12,7 +12,8 @@ import { ArrowUp, ImagePlus, Loader2, Sparkles, SquarePen, X, Eye, EyeOff, KeyRo
 import { courseKnowledge } from '../../ai/knowledge';
 import { L, useT } from '../../i18n';
 import { useAppState } from '../../core/store';
-import { askAI, aiConfigured, onAiConfigChange, processCalcTags, setDeviceKey, testDeviceKey, type AiImage, type ChatMsg } from '../../ai/client';
+import { formatAiText } from '../../ai/format';
+import { askAI, aiConfigured, onAiConfigChange, setDeviceKey, testDeviceKey, type AiImage, type ChatMsg } from '../../ai/client';
 import { APP_NAME } from '../../appKind';
 import { Markdown } from './Markdown';
 import './copilot.css';
@@ -62,11 +63,8 @@ function pageText(): string {
   return `${crumb ? `Page: ${crumb}\n` : ''}${body}`.slice(0, 8000);
 }
 
-/** Replace [[calc:]] tags with the engine's value before rendering the Markdown. */
-function withCalc(text: string): string {
-  const nice = (v: number) => (Number.isInteger(v) ? String(v) : String(+v.toPrecision(6)));
-  return processCalcTags(text).map((s) => (s.kind === 'text' ? s.text : s.error || s.value === undefined ? `\`${s.expr}\`` : `**${nice(s.value)}**${s.mismatch ? ' ⚠' : ''}`)).join('');
-}
+/** Calc tags → numbers, LaTeX tidied (shared with every AI panel). */
+const withCalc = formatAiText;
 
 export function Copilot() {
   const examLocked = useExamLocked(); // closed during a test until the answers are submitted
