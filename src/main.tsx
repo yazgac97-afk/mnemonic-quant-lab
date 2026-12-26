@@ -24,11 +24,15 @@ import './ui/tv.css';
 import './ui/tt.css';
 import './ui/desk.css';
 import App from './ui/App';
+import { hydrateDurable } from './core/store';
 import { registerServiceWorker } from './platform';
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>
-);
+// the durable IndexedDB copy is checked before the first render (newest progress always wins)
+void hydrateDurable().finally(() => {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>
+  );
+});
 registerServiceWorker();

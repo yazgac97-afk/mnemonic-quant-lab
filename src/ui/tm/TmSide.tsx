@@ -4,16 +4,19 @@ import { setState, useAppState } from '../../core/store';
 import type { Route } from '../routes';
 import { LogoSymbol } from '../components/brand';
 import { APP_NAME } from '../../appKind';
-import { LayoutDashboard, CalendarCheck, TriangleAlert, Layers, Dumbbell, Gamepad2, Calculator, ClipboardCheck, BookOpen, TrendingUp, History, Settings2, Sparkles, PanelLeft } from 'lucide-react';
+import { LayoutDashboard, CalendarCheck, TriangleAlert, Layers, Dumbbell, Gamepad2, Calculator, ClipboardCheck, BookOpen, TrendingUp, History, Settings2, Sparkles, PanelLeft, Brain, Sigma, Landmark, Swords, Lightbulb, Users, Activity, NotebookPen } from 'lucide-react';
+import { IS_GAMBLE_APP } from '../../appKind';
+import { MQL_NAV } from '../routes';
 import type { ReactNode } from 'react';
 
 type Item = { key: string; r: Route; sub?: string; icon: ReactNode; label: L };
 const I = 18;
-const NAV: [L | null, Item[]][] = [
+const GAMBLE_MENU: [L | null, Item[]][] = [
   [null, [{ key: 'home', r: 'ghome', icon: <LayoutDashboard size={I} />, label: L('Dashboard', 'Kontrol paneli') }]],
   [L('Practice', 'Çalışma'), [
     { key: 'daily', r: 'today', icon: <CalendarCheck size={I} />, label: L('Daily plan', 'Günlük plan') },
     { key: 'mistakes', r: 'mistakes', icon: <TriangleAlert size={I} />, label: L('Mistakes', 'Hatalar') },
+    { key: 'notebook', r: 'notebook', icon: <NotebookPen size={I} />, label: L('Notebook', 'Defter') },
     { key: 'cards', r: 'basics', sub: 'cards', icon: <Layers size={I} />, label: L('Flashcards', 'Kartlar') },
   ]],
   [L('Library', 'Kütüphane'), [
@@ -28,9 +31,50 @@ const NAV: [L | null, Item[]][] = [
     { key: 'history', r: 'history', icon: <History size={I} />, label: L('History', 'Geçmiş') },
   ]],
 ];
+/** Mnemonic Quant Lab (26 Dec 2026): same layout; the library areas open hub pages listing their pages */
+const MQL_MENU: [L | null, Item[]][] = [
+  [null, [{ key: 'home', r: 'dashboard', icon: <LayoutDashboard size={I} />, label: L('Dashboard', 'Kontrol paneli') }]],
+  [L('Practice', 'Çalışma'), [
+    { key: 'daily', r: 'today', icon: <CalendarCheck size={I} />, label: L('Daily plan', 'Günlük plan') },
+    { key: 'mistakes', r: 'mistakes', icon: <TriangleAlert size={I} />, label: L('Mistakes', 'Hatalar') },
+    { key: 'notebook', r: 'notebook', icon: <NotebookPen size={I} />, label: L('Notebook', 'Defter') },
+    { key: 'cards', r: 'srs', sub: 'review', icon: <Layers size={I} />, label: L('Flashcards', 'Kartlar') },
+    { key: 'course', r: 'basics', icon: <BookOpen size={I} />, label: L('Probability course', 'Olasılık kursu') },
+  ]],
+  [L('Library', 'Kütüphane'), [
+    { key: 'ws:memory', r: 'mhub', sub: 'memory', icon: <Brain size={I} />, label: L('Memory', 'Hafıza') },
+    { key: 'ws:math', r: 'mhub', sub: 'math', icon: <Sigma size={I} />, label: L('Mathematics', 'Matematik') },
+    { key: 'ws:finance', r: 'mhub', sub: 'finance', icon: <Landmark size={I} />, label: L('Finance', 'Finans') },
+    { key: 'ws:trading', r: 'mhub', sub: 'trading', icon: <Swords size={I} />, label: L('Trading', 'Trading') },
+    { key: 'ws:intel', r: 'mhub', sub: 'intel', icon: <Lightbulb size={I} />, label: L('Intelligence', 'Zekâ') },
+    { key: 'ws:personal', r: 'mhub', sub: 'personal', icon: <Users size={I} />, label: L('Personal', 'Kişisel') },
+  ]],
+  [L('Progress', 'İlerleme'), [
+    { key: 'mastery', r: 'mastery', icon: <TrendingUp size={I} />, label: L('Mastery', 'Ustalık') },
+    { key: 'performance', r: 'performance', icon: <Activity size={I} />, label: L('Performance', 'Performans') },
+    { key: 'history', r: 'history', icon: <History size={I} />, label: L('History', 'Geçmiş') },
+  ]],
+];
+const NAV = IS_GAMBLE_APP ? GAMBLE_MENU : MQL_MENU;
+
+/** Mnemonic Quant Lab: a page's menu item (its area hub unless it has its own item). */
+function mqlKey(r: Route, sub?: string): string {
+  if (r === 'dashboard') return 'home';
+  if (r === 'today') return 'daily';
+  if (r === 'mistakes') return 'mistakes';
+  if (r === 'notebook') return 'notebook';
+  if (r === 'srs' || (r === 'basics' && sub === 'cards')) return 'cards';
+  if (r === 'basics') return 'course';
+  if (r === 'mhub') return `ws:${sub ?? 'memory'}`;
+  if (r === 'mastery' || r === 'performance' || r === 'history' || r === 'settings') return r;
+  const e = MQL_NAV.find((x) => x.route === r && x.sub === sub) ?? MQL_NAV.find((x) => x.route === r);
+  return e ? `ws:${e.ws === 'today' ? 'personal' : e.ws}` : '';
+}
 
 /** Which menu item a page belongs to (lessons → Courses, a drill page → Drills…). */
 export function activeKey(r: Route, sub?: string): string {
+  if (!IS_GAMBLE_APP) return mqlKey(r, sub);
+  if (r === 'notebook') return 'notebook';
   if (r === 'ghome') return 'home';
   if (r === 'today') return 'daily';
   if (r === 'mistakes') return 'mistakes';

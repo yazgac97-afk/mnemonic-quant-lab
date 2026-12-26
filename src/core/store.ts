@@ -213,6 +213,10 @@ export interface ForecastRecord {
 }
 
 export interface AppState {
+  /** when the document was last written (to pick the newest copy at start-up) */
+  savedAt?: number;
+  /** true for a trimmed localStorage copy (old question texts shortened) */
+  compacted?: boolean;
   version: number;
   createdAt: number;
   settings: Settings;
@@ -291,6 +295,7 @@ export function applyEdition(s: AppState, edition: Lang | null = EDITION_LANG): 
 
 export const SCHEMA_VERSION = 3;
 const KEY = 'mql.state.v1';
+import { idbGet, idbSet, requestPersistence } from './durable';
 
 export function defaultState(): AppState {
   return {
@@ -426,7 +431,8 @@ function load(): AppState {
     // Before any schema upgrade keep an untouched copy of the previous data (rollback point).
     const v = Number(raw?.version ?? 1);
     if (v < SCHEMA_VERSION) {
-      try { localStorage.setItem(`${KEY}.backup.v${v}`, txt); } catch { /* storage full: migration still proceeds in memory */ }
+      // rollback copy goes to IndexedDB: a second full copy in localStorage could fill it up
+      void idbSet(`${KEY}.backup.v${v}`, txt);
     }
     // check before migrate(): it repairs sessions in place
     const repaired = v < SCHEMA_VERSION || (raw.sessions ?? []).some((x: { status?: string }) => x.status === 'active');
@@ -444,13 +450,48 @@ let saveTimer: ReturnType<typeof setTimeout> | null = null;
 export function flushNow(): boolean {
   if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
   if (typeof localStorage === 'undefined') return false;
+  state.savedAt = Date.now();
+  const txt = JSON.stringify(state);
+  void idbSet(KEY, txt); // the durable, roomy copy (survives a full localStorage)
+  if (writeLocal(txt)) return true;
+  // localStorage full: free the old rollback copies (they live in IndexedDB now) and try again
+  try { for (let v = 1; v < SCHEMA_VERSION; v++) localStorage.removeItem(`${KEY}.backup.v${v}`); } catch { /* */ }
+  if (writeLocal(txt)) return true;
+  // still too big: keep a trimmed copy for instant start-up; the full one is in IndexedDB
+  if (writeLocal(JSON.stringify(compact(state)))) return true;
+  console.error('Persist to localStorage failed (storage full); IndexedDB copy kept');
+  return false;
+}
+function writeLocal(txt: string): boolean {
+  try { localStorage.setItem(KEY, txt); return true; } catch { return false; }
+}
+/** Same document without the long question texts of old answers (scores, topics, seeds and times stay). */
+export function compact(s: AppState): AppState {
+  const keepFull = 20; // newest sessions keep everything
+  return {
+    ...s,
+    compacted: true,
+    sessions: s.sessions.map((x, i) => (i >= s.sessions.length - keepFull ? x : { ...x, items: x.items.map((it) => ({ ...it, prompt: it.prompt.slice(0, 60) })) })),
+  };
+}
+
+/**
+ * Start-up: if the IndexedDB copy is newer than what localStorage gave us (or localStorage only had a trimmed
+ * copy), use it. Called before the first render, so nothing the user does can be overwritten.
+ */
+export async function hydrateDurable(timeoutMs = 2500): Promise<void> {
+  requestPersistence();
+  const txt = await Promise.race([idbGet<string>(KEY), new Promise<undefined>((r) => setTimeout(() => r(undefined), timeoutMs))]);
+  if (!txt || typeof txt !== 'string') { void idbSet(KEY, JSON.stringify(state)); return; } // first run with this version: seed IndexedDB
   try {
-    localStorage.setItem(KEY, JSON.stringify(state));
-    return true;
-  } catch (e) {
-    console.error('Persist failed (storage full?)', e);
-    return false;
-  }
+    const raw = JSON.parse(txt);
+    const idbAt = Number(raw.savedAt ?? 0), lsAt = Number(state.savedAt ?? 0);
+    if (idbAt > lsAt || (state.compacted && !raw.compacted && idbAt >= lsAt)) {
+      state = applyEdition(migrate(raw));
+      listeners.forEach((l) => l());
+      writeLocal(JSON.stringify(state)) || writeLocal(JSON.stringify(compact(state)));
+    }
+  } catch { /* keep what we have */ }
 }
 function persist() {
   if (typeof localStorage === 'undefined') return;

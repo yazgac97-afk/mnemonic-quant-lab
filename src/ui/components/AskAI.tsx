@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from 'react';
 import { askAI, aiConfigured, type ChatMsg } from '../../ai/client';
 import { L, useT } from '../../i18n';
 import { formatAiText } from '../../ai/format';
+import { NoteActions } from './NoteActions';
 import { Markdown } from './Markdown';
 
 /** Turn the plain-text context ("Question: … Worked solution: … Rationale: …") into a readable local explanation. */
@@ -93,6 +94,7 @@ function AskAIInner({ context, suggestions = [], local }: { context: string; sug
       {shown.map((m, i) => (
         <div key={i} className={`ai-msg ${m.role}`} style={{ alignSelf: m.role === 'user' ? 'flex-end' : 'stretch', maxWidth: '100%' }}>
           {m.role === 'user' ? <div className="tag">{m.content}</div> : <Markdown text={m.role === 'assistant' ? formatAiText(m.content) : m.content} />}
+          {m.role === 'assistant' && <div className="cp-acts" style={{ marginTop: 4 }}><NoteActions text={formatAiText(m.content)} question={[...shown.slice(0, i)].reverse().find((x) => x.role === 'user')?.content} source="tutor" /></div>}
         </div>
       ))}
       {busy && live && <div className="ai-msg assistant"><Markdown text={formatAiText(live)} /></div>}

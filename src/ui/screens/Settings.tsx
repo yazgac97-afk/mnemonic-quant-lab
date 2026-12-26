@@ -209,16 +209,17 @@ export default function SettingsScreen({ sub }: ScreenProps) {
     for (let i = cats.length - 1; i >= 0; i--) if (cats[i].id === 'math' || cats[i].id === 'finance') cats.splice(i, 1);
     const ai = cats.find((c) => c.id === 'ai'); if (ai) ai.label = L('AI assistant', 'YZ Asistanı');
     const r = cats.find((c) => c.id === 'routine'); if (r) r.label = L('Daily routine', 'Günlük Rutin');
-    cats.push({ id: 'interface', label: L('Interface', 'Arayüz'), keywords: 'navigation menu interface classic trader math sidebar gezinme menü arayüz klasik', render: () => (
-      <>
-        <p className="small muted">{t(L('Trader Math navigation: a left menu (Dashboard · Practice · Library · Progress), hubs with search and bookmarks, topic pages with settings and statistics, a countdown and a result page. The classic interface has the tab bar and bottom tabs. Your progress is the same in both.', 'Trader Math gezinmesi: solda menü (Kontrol paneli · Çalışma · Kütüphane · İlerleme), arama ve yer imli merkez sayfalar, ayar ve istatistikli konu sayfaları, geri sayım ve sonuç sayfası. Klasik arayüzde sekme çubuğu ve alt sekmeler var. İlerlemen ikisinde de aynıdır.'))}</p>
-        <div className="row wrap gap-s">
-          <button className={`btn ${TM_NAV ? 'primary' : ''}`} aria-pressed={TM_NAV} onClick={() => { if (!TM_NAV) setClassicNav(false); }}>{t(L('Trader Math navigation', 'Trader Math gezinmesi'))}</button>
-          <button className={`btn ${!TM_NAV ? 'primary' : ''}`} aria-pressed={!TM_NAV} onClick={() => { if (TM_NAV) setClassicNav(true); }}>{t(L('Classic interface', 'Klasik arayüz'))}</button>
-        </div>
-      </>
-    ) });
   }
+  // both apps (26 Dec 2026): Trader Math navigation or the classic interface
+  cats.push({ id: 'interface', label: L('Interface', 'Arayüz'), keywords: 'navigation menu interface classic trader math sidebar gezinme menü arayüz klasik', render: () => (
+    <>
+      <p className="small muted">{t(L('Trader Math navigation: a left menu (Dashboard · Practice · Library · Progress), hubs with search and bookmarks, topic pages with settings and statistics, a countdown and a result page. The classic interface has the tab bar and bottom tabs. Your progress is the same in both.', 'Trader Math gezinmesi: solda menü (Kontrol paneli · Çalışma · Kütüphane · İlerleme), arama ve yer imli merkez sayfalar, ayar ve istatistikli konu sayfaları, geri sayım ve sonuç sayfası. Klasik arayüzde sekme çubuğu ve alt sekmeler var. İlerlemen ikisinde de aynıdır.'))}</p>
+      <div className="row wrap gap-s">
+        <button className={`btn ${TM_NAV ? 'primary' : ''}`} aria-pressed={TM_NAV} onClick={() => { if (!TM_NAV) setClassicNav(false); }}>{t(L('Trader Math navigation', 'Trader Math gezinmesi'))}</button>
+        <button className={`btn ${!TM_NAV ? 'primary' : ''}`} aria-pressed={!TM_NAV} onClick={() => { if (TM_NAV) setClassicNav(true); }}>{t(L('Classic interface', 'Klasik arayüz'))}</button>
+      </div>
+    </>
+  ) });
   const ql = q.trim().toLocaleLowerCase(s.lang);
   const shown = useMemo(() => (ql ? cats.filter((c) => `${c.label.en} ${c.label.tr} ${c.keywords}`.toLocaleLowerCase(s.lang).includes(ql)) : cats), [ql, s]);
   const active = ql ? shown : shown.filter((c) => c.id === cat);

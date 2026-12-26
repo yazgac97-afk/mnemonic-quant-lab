@@ -6,10 +6,11 @@
  */
 import { IS_GAMBLE_APP } from '../../appKind';
 
-const KEY = 'mql.gamble.classicNav';
+// one switch per app (Mnemonic Quant Lab got the same navigation on 26 Dec 2026)
+const KEY = IS_GAMBLE_APP ? 'mql.gamble.classicNav' : 'mql.classicNav';
 const readClassic = () => { try { return localStorage.getItem(KEY) === '1'; } catch { return false; } };
-/** true = Trader Math navigation (default in Gambling Math Lab) */
-export const TM_NAV: boolean = IS_GAMBLE_APP && !readClassic();
+/** true = Trader Math navigation (default in both apps) */
+export const TM_NAV: boolean = !readClassic();
 export function setClassicNav(on: boolean): void {
   try { if (on) localStorage.setItem(KEY, '1'); else localStorage.removeItem(KEY); } catch { /* storage unavailable */ }
   location.hash = '';

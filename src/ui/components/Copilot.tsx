@@ -13,6 +13,7 @@ import { courseKnowledge } from '../../ai/knowledge';
 import { L, useT } from '../../i18n';
 import { useAppState } from '../../core/store';
 import { formatAiText } from '../../ai/format';
+import { NoteActions } from './NoteActions';
 import { askAI, aiConfigured, onAiConfigChange, setDeviceKey, testDeviceKey, type AiImage, type ChatMsg } from '../../ai/client';
 import { APP_NAME } from '../../appKind';
 import { Markdown } from './Markdown';
@@ -90,7 +91,7 @@ export function Copilot() {
   const [copied, setCopied] = useState(-1);
   const phone = useNarrow();
   // panel size (drag the edge): width on wide screens, height on phones; kept on this device
-  const [size, setSize] = useState(() => { try { const v = JSON.parse(localStorage.getItem('mql.copilot.size') || '{}'); return { w: +v.w || 400, h: +v.h || 0.5 }; } catch { return { w: 400, h: 0.5 }; } });
+  const [size, setSize] = useState(() => { try { const v = JSON.parse(localStorage.getItem('mql.copilot.size') || '{}'); return { w: +v.w || 460, h: +v.h || 0.5 }; } catch { return { w: 460, h: 0.5 }; } });
   useEffect(() => {
     const r = document.documentElement.style;
     r.setProperty('--cp-w', `${Math.round(Math.min(Math.max(size.w, 300), window.innerWidth * 0.6))}px`);
@@ -241,6 +242,7 @@ export function Copilot() {
                         <div className="cp-acts">
                           <button className="cp-act" onClick={() => copy(i, m.text)}><Copy size={13} />{copied === i ? t(L('Copied', 'Kopyalandı')) : t(L('Copy', 'Kopyala'))}</button>
                           {last && <button className="cp-act" onClick={regenerate}><RotateCcw size={13} />{t(L('Regenerate', 'Yeniden yaz'))}</button>}
+                          <NoteActions text={withCalc(m.text)} question={[...msgs.slice(0, i)].reverse().find((x) => x.role === 'user')?.text} source="ai" />
                         </div>
                       )}
                       {m.role === 'assistant' && last && !busy && m.text && (

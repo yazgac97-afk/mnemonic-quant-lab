@@ -96,7 +96,8 @@ html.cp-resizing .shell, html.cp-resizing .tm-shell .main { transition: none !im
 /* streaming answer, per-answer actions and follow-up chips (as in Marginalia) */
 .cp-answer.live > :last-child::after { content: '▍'; margin-left: 2px; color: var(--accent-primary); animation: cp-blink 1s steps(2) infinite; }
 @keyframes cp-blink { 50% { opacity: 0; } }
-.cp-acts { display: flex; gap: 4px; }
+.cp-acts { display: flex; gap: 4px; flex-wrap: wrap; }
+.cp-act.saved { color: var(--status-positive, #3fb68b); }
 .cp-act { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 8px; border-radius: 4px; border: 1px solid transparent; background: transparent; color: var(--foreground-muted); font-size: 12.5px; cursor: pointer; }
 .cp-act:hover { color: var(--foreground-primary); border-color: var(--border-default); }
 .cp-follow { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
@@ -105,3 +106,26 @@ html.cp-resizing .shell, html.cp-resizing .tm-shell .main { transition: none !im
 @media (max-width: 900px) { .tm-shell .cp-fab { display: none; } }
 .tm-top-ai { display: none; }
 @media (max-width: 900px) { .tm-top-ai { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px; border-radius: 17px; border: 1px solid var(--tm-bd, var(--border-default)); background: transparent; color: var(--tm-acc, var(--accent-primary)); font-weight: 600; font-size: 13px; cursor: pointer; } }
+
+/* Readable AI answers (26 Dec 2026): larger text, calm line length, clear headings, roomy formulas, and the
+   same look in the tutor panel under questions (.ai-msg) as in the side panel. */
+:root { --cp-w: 460px; }
+.cp-answer, .ai-msg.assistant { font-size: 16px; line-height: 1.72; color: var(--foreground-primary, var(--text)); letter-spacing: 0.003em; }
+.cp-answer p, .ai-msg.assistant p { margin: 0 0 12px; }
+.cp-answer h1, .cp-answer h2, .cp-answer h3, .cp-answer h4,
+.ai-msg.assistant h1, .ai-msg.assistant h2, .ai-msg.assistant h3, .ai-msg.assistant h4 { font-size: 16.5px; font-weight: 700; line-height: 1.35; margin: 18px 0 8px; padding-bottom: 4px; border-bottom: 1px solid var(--border-subtle, var(--line)); }
+.cp-answer > :first-child, .ai-msg.assistant > :first-child { margin-top: 0; }
+.cp-answer ul, .cp-answer ol, .ai-msg.assistant ul, .ai-msg.assistant ol { margin: 4px 0 12px; padding-left: 22px; }
+.cp-answer li, .ai-msg.assistant li { margin: 4px 0; }
+.cp-answer strong, .ai-msg.assistant strong { font-weight: 700; color: var(--foreground-primary, var(--text)); }
+.cp-answer .katex, .ai-msg.assistant .katex { font-size: 1.12em; }
+.cp-answer .katex-display, .cp-answer .md-math, .ai-msg.assistant .katex-display, .ai-msg.assistant .md-math { margin: 12px 0; padding: 10px 12px; overflow-x: auto; overflow-y: hidden; background: var(--background-canvas, var(--bg)); border: 1px solid var(--border-subtle, var(--line)); border-radius: 6px; }
+.cp-answer .katex-display > .katex, .ai-msg.assistant .katex-display > .katex { font-size: 1.18em; }
+.cp-answer blockquote, .ai-msg.assistant blockquote { margin: 10px 0; padding: 8px 12px; border-left: 3px solid var(--accent-primary, var(--tm-acc)); background: color-mix(in srgb, var(--accent-primary, #4fc3d9) 8%, transparent); border-radius: 0 6px 6px 0; }
+.cp-answer code, .ai-msg.assistant code { font-size: 0.92em; padding: 1px 5px; border-radius: 4px; background: var(--background-canvas, var(--bg)); }
+.cp-answer table, .ai-msg.assistant table { font-size: 14px; border-collapse: collapse; margin: 10px 0; display: block; overflow-x: auto; }
+.cp-answer th, .cp-answer td, .ai-msg.assistant th, .ai-msg.assistant td { padding: 6px 10px; border: 1px solid var(--border-subtle, var(--line)); }
+.cp-bubble { font-size: 15px; line-height: 1.55; }
+.cp-list { padding: 16px 18px; gap: 16px; }
+.cp-msg.assistant { padding: 2px 0 4px; }
+.cp-answer .md-math .katex-display, .ai-msg.assistant .md-math .katex-display { margin: 0; padding: 0; border: 0; background: none; }
