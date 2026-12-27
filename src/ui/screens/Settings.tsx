@@ -1,4 +1,5 @@
 import { IS_GAMBLE_APP } from '../../appKind';
+import { ZoomControl } from '../components/ZoomControl';
 import { TM_NAV, setClassicNav } from '../tm/mode';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { getState, resetAll, setState, useAppState, type DailyBlock, type Settings as S } from '../../core/store';
@@ -99,6 +100,7 @@ export default function SettingsScreen({ sub }: ScreenProps) {
           </select>
         </Row>
         <Row label={L('Serif for long reading', 'Uzun okumada serif')}><input type="checkbox" checked={s.readingSerif} onChange={(e) => set('readingSerif', e.target.checked)} /></Row>
+        <Row label={L('Zoom', 'Yakınlaştırma')} hint={L('Zoom the whole app in or out. Shortcuts: Ctrl + / Ctrl − / Ctrl 0, Ctrl + mouse wheel, or pinch with two fingers on a phone.', 'Tüm uygulamayı yakınlaştır ya da uzaklaştır. Kısayollar: Ctrl + / Ctrl − / Ctrl 0, Ctrl + fare tekerleği, telefonda iki parmakla sıkıştır.')}><ZoomControl /></Row>
         <Scale k="fontScale" label={L('Interface size', 'Arayüz boyutu')} />
         <Scale k="fontScaleQuestion" label={L('Question size', 'Soru boyutu')} />
         <Scale k="fontScaleTable" label={L('Financial tables', 'Finansal tablolar')} />

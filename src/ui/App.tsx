@@ -1,4 +1,5 @@
 import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ZoomControl } from './components/ZoomControl';
 import { ModuleBar } from './components/ModuleBar';
 import { onAppUpdate } from '../platform';
 import { setState, useAppState, type ThemeId } from '../core/store';
@@ -351,6 +352,7 @@ export default function App() {
             <span className="st-text">{t(L('Search', 'Ara'))}</span>
             <span className="kbd">Ctrl K</span>
           </button>
+          <ZoomControl />
           <div className="menu-anchor">
             <button className="btn sm ghost" onClick={() => setThemeMenu(!themeMenu)} aria-haspopup="menu" aria-expanded={themeMenu} aria-label={t(L('Theme', 'Tema'))}><Palette size={16} /></button>
             {themeMenu && (

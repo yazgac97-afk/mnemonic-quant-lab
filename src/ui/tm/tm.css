@@ -16,7 +16,7 @@
 :root[data-theme='desk-light'], :root[data-theme='tt-light'], :root[data-theme='light'], :root[data-theme='hc-light'] { --tm-acc: #9a6f0c; --tm-acc-ink: #ffffff; }
 
 /* ---------- shell ---------- */
-.tm-shell { height: 100dvh; }
+.tm-shell { height: calc(100dvh / var(--z, 1)); }
 .tm-shell .main { position: fixed; top: 0; right: 0; bottom: 0; left: var(--tm-side-w); overflow-y: auto; overflow-x: hidden; display: block; transition: left 0.18s; }
 .tm-shell .content { max-width: 1240px; margin: 0 auto; padding: 34px 32px calc(80px + var(--sab, 0px)); }
 .tm-shell:has(.tm-side.sc) .main { left: 68px; }

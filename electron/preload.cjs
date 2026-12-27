@@ -4,7 +4,7 @@
  * Since 26 Dec 2026 also: write HTML + text to the system clipboard ("Copy for OneNote"), because the page's own
  * clipboard API cleans HTML and drops the MathML equations OneNote needs.
  */
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webFrame } = require('electron');
 
 contextBridge.exposeInMainWorld('mqlSecure', {
   available: () => ipcRenderer.sendSync('mql-secure', 'available') === true,
@@ -17,4 +17,10 @@ contextBridge.exposeInMainWorld('mqlClip', {
   copyRich: (html, text) => ipcRenderer.invoke('mql-copy-rich', String(html ?? ''), String(text ?? '')),
   copyText: (text) => ipcRenderer.invoke('mql-copy-text', String(text ?? '')),
   copyImage: (dataURL) => ipcRenderer.invoke('mql-copy-image', String(dataURL ?? '')),
+});
+
+// zoom in / out (27 Dec 2026): the real page zoom, so the layout reflows like browser zoom
+contextBridge.exposeInMainWorld('mqlZoom', {
+  get: () => webFrame.getZoomFactor(),
+  set: (f) => { const z = Math.min(2, Math.max(0.5, Number(f) || 1)); webFrame.setZoomFactor(z); },
 });

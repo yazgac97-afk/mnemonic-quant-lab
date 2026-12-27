@@ -1,4 +1,5 @@
 /** Left menu of the Trader Math navigation (phone: drawer from a large ☰ button; the back gesture closes it). */
+import { ZoomControl } from '../components/ZoomControl';
 import { L, useT } from '../../i18n';
 import { setState, useAppState } from '../../core/store';
 import type { Route } from '../routes';
@@ -138,7 +139,7 @@ export function TmSide({ r, sub, go, drawer, setDrawer }: { r: Route; sub?: stri
             <span className="tm-ic"><Sparkles size={I} /></span><span className="tm-sl">{t(L('AI coach', 'YZ koçu'))}</span>
           </button>
           {item({ key: 'settings', r: 'settings', icon: <Settings2 size={I} />, label: L('Settings', 'Ayarlar') })}
-          {langBtn('tm-side-l')}
+          <div className="tm-foot-row">{langBtn('tm-side-l')}<ZoomControl /></div>
         </div>
       </nav>
       {drawer && <div className="tm-side-x" onClick={() => setDrawer(false)} aria-hidden="true" />}

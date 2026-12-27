@@ -8,15 +8,15 @@
 
 /* The panel is part of the page (Dec 2026): a column on the right on wide screens and a band at the bottom on
    phones. The page area shrinks beside it, so nothing is covered. Drag the edge (.cp-resize) to resize. */
-:root { --cp-w: 400px; --cp-h: 50dvh; --cp-w-eff: min(var(--cp-w), 60vw); }
-@media (max-width: 1099px) { :root { --cp-w-eff: min(var(--cp-w), 50vw); } }
+:root { --cp-w: 400px; --cp-h: calc(50dvh / var(--z, 1)); --cp-w-eff: min(var(--cp-w), calc(60vw / var(--z, 1))); }
+@media (max-width: 1099px) { :root { --cp-w-eff: min(var(--cp-w), calc(50vw / var(--z, 1))); } }
 .cp-panel { position: fixed; z-index: 56; display: flex; flex-direction: column; background: var(--background-surface); color: var(--foreground-primary); }
 .cp-panel { top: 0; right: 0; bottom: 0; width: var(--cp-w-eff); border-left: 1px solid var(--border-default); padding-top: var(--sat, 0px); }
 html.copilot-open .shell { padding-right: var(--cp-w-eff); }
 html.copilot-open .bottom-nav { right: var(--cp-w-eff); }
 html.copilot-open .tm-shell .main { right: var(--cp-w-eff); }
 html.copilot-open .tm-top { right: var(--cp-w-eff); }
-html.copilot-open .daily-bar, html.copilot-open .update-toast { left: calc((100vw - var(--cp-w-eff)) / 2); }
+html.copilot-open .daily-bar, html.copilot-open .update-toast { left: calc((100vw / var(--z, 1) - var(--cp-w-eff)) / 2); }
 .cp-resize { position: absolute; z-index: 2; left: -4px; top: 0; bottom: 0; width: 8px; cursor: col-resize; touch-action: none; }
 .cp-resize::after { content: ''; position: absolute; left: 3px; top: 0; bottom: 0; width: 2px; background: transparent; transition: background 0.15s; }
 .cp-resize:hover::after, html.cp-resizing .cp-resize::after { background: var(--accent-primary); }
@@ -25,7 +25,7 @@ html.cp-resizing .shell, html.cp-resizing .tm-shell .main { transition: none !im
 /* phones (cover screen): a band at the bottom; the page keeps the top part and stays usable */
 @media (max-width: 700px) {
   .cp-panel { top: auto; left: 0; width: auto; height: var(--cp-h); border-left: 0; border-top: 1px solid var(--border-default); padding-top: 10px; padding-bottom: var(--sab, 0px); box-shadow: 0 -6px 18px rgb(0 0 0 / 0.25); }
-  html.copilot-open .shell { padding-right: 0; height: calc(100dvh - var(--cp-h)); }
+  html.copilot-open .shell { padding-right: 0; height: calc(100dvh / var(--z, 1) - var(--cp-h)); }
   html.copilot-open .shell .main { padding-bottom: 12px; }
   html.copilot-open .bottom-nav { display: none; }
   html.copilot-open .tm-shell .main { right: 0; bottom: var(--cp-h); }

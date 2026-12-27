@@ -2,7 +2,7 @@
    MQL 2.0 application shell: workspace sidebar / icon rail, top bar, command
    palette, focus mode, settings layout, responsive phone + foldable rules.
    ========================================================================== */
-.shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); height: 100dvh; transition: grid-template-columns 0.18s; }
+.shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); height: calc(100dvh / var(--z, 1)); transition: grid-template-columns 0.18s; }
 .shell.rail { grid-template-columns: 64px minmax(0, 1fr); }
 .sidebar { border-right: 1px solid var(--border-subtle); display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
 .brand { padding: 14px 14px 12px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--border-subtle); }
@@ -131,7 +131,7 @@
   background: var(--bg-2, var(--panel)); border: 1px solid var(--line-2); border-radius: 12px; padding: 8px 12px; box-shadow: 0 8px 30px rgba(0,0,0,.35); max-width: calc(100vw - 24px); }
 @media (max-width: 860px) { .update-toast { bottom: calc(76px + env(safe-area-inset-bottom)); } }
 
-.first-run-lang { min-height: 100dvh; display: grid; place-items: center; padding: 24px; }
+.first-run-lang { min-height: calc(100dvh / var(--z, 1)); display: grid; place-items: center; padding: 24px; }
 
 .t-tt { background: linear-gradient(90deg, #1b1d20 0 50%, #2b2e33 50% 72%, #1f6fd1 72% 86%, #d9433b 86%); }
 .t-tt-light { background: linear-gradient(90deg, #eceef1 0 50%, #ffffff 50% 72%, #1f6fd1 72% 86%, #cf3a31 86%); }
@@ -160,3 +160,14 @@
   .bottom-nav { background: var(--bg-2, var(--background-surface)) !important; }
   .tabbar.sticky { background: var(--bg, var(--background-canvas)) !important; }
 }
+
+/* zoom in / zoom out (27 Dec 2026) */
+.zoomc { display: inline-flex; align-items: center; border: 1px solid var(--tm-bd2, var(--border-default)); border-radius: 999px; overflow: hidden; height: 34px; }
+.zoomc button { background: transparent; border: 0; color: var(--text); height: 100%; min-width: 34px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0 8px; }
+.zoomc button:hover:not(:disabled) { background: color-mix(in srgb, var(--text) 8%, transparent); }
+.zoomc button:disabled { opacity: 0.35; cursor: default; }
+.zoomc .zoomc-v { font: 600 12px var(--mono, monospace); min-width: 52px; border-inline: 1px solid var(--tm-bd2, var(--border-default)); }
+.tm-side-f .tm-foot-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.tm-side.sc .tm-side-f .zoomc { display: none; }
+.topbar .zoomc { height: 30px; }
+@media (max-width: 700px) { .topbar .zoomc { display: none; } }

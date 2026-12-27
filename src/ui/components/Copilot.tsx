@@ -95,7 +95,7 @@ export function Copilot() {
   useEffect(() => {
     const r = document.documentElement.style;
     r.setProperty('--cp-w', `${Math.round(Math.min(Math.max(size.w, 300), window.innerWidth * 0.6))}px`);
-    r.setProperty('--cp-h', `${Math.round(Math.min(Math.max(size.h, 0.3), 0.75) * 100)}dvh`);
+    r.setProperty('--cp-h', `calc(${Math.round(Math.min(Math.max(size.h, 0.3), 0.75) * 100)}dvh / var(--z, 1))`);
     try { localStorage.setItem('mql.copilot.size', JSON.stringify(size)); } catch { /* */ }
   }, [size]);
   const startResize = (e: React.PointerEvent) => {

@@ -25,6 +25,8 @@ import './ui/tt.css';
 import './ui/desk.css';
 import App from './ui/App';
 import { hydrateDurable } from './core/store';
+import { initZoom } from './core/zoom';
+initZoom();
 import { registerServiceWorker } from './platform';
 
 // the durable IndexedDB copy is checked before the first render (newest progress always wins)
