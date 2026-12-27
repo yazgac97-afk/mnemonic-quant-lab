@@ -7,7 +7,7 @@
  * locked to the bundled files, only http(s) links leave the app (in the system browser),
  * all permission requests denied except notifications, single instance, window bounds remembered.
  */
-const { app, BrowserWindow, shell, session, ipcMain, safeStorage } = require('electron');
+const { app, BrowserWindow, shell, session, ipcMain, safeStorage, clipboard, nativeImage } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 
@@ -154,3 +154,25 @@ app.whenReady().then(async () => {
   });
   app.on('window-all-closed', () => process.platform !== 'darwin' && app.quit());
 }
+
+// ---- clipboard for "Copy for OneNote" (26 Dec 2026): raw HTML with MathML equations + plain text, written by the
+// main process so nothing is sanitised away (OneNote / Word turn the MathML into native, editable equations).
+async function clipWrite({ text, html, png }) {
+  if (typeof clipboard.writeImage !== 'function') { // Electron 45+: async write([ClipboardItem])
+    const { ClipboardItem } = require('electron');
+    const rec = {};
+    if (text != null) rec['text/plain'] = String(text);
+    if (html != null) rec['text/html'] = String(html);
+    if (png) rec['image/png'] = new Blob([png], { type: 'image/png' });
+    await clipboard.write([new ClipboardItem(rec)]);
+  } else {
+    const data = {};
+    if (text != null) data.text = String(text);
+    if (html != null) data.html = String(html);
+    if (png) data.image = nativeImage.createFromBuffer(png);
+    clipboard.write(data);
+  }
+}
+ipcMain.handle('mql-copy-rich', async (_e, html, text) => { await clipWrite({ html, text }); return true; });
+ipcMain.handle('mql-copy-text', async (_e, text) => { clipboard.writeText(String(text ?? '')); return true; });
+ipcMain.handle('mql-copy-image', async (_e, dataURL) => { await clipWrite({ png: nativeImage.createFromDataURL(String(dataURL)).toPNG() }); return true; });
