@@ -33,6 +33,7 @@ export default function MHub({ go, sub }: ScreenProps) {
     for (const x of s.sessions) m[x.module] = (m[x.module] ?? 0) + 1;
     return JSON.stringify(m);
   });
+  const pagesDone = useAppState((s) => s.pagesDone);
   const sections: HubSection[] = useMemo(() => {
     const n = JSON.parse(counts) as Record<string, number>;
     const card = (x: NavEntry): CardDef => {
@@ -41,11 +42,11 @@ export default function MHub({ go, sub }: ScreenProps) {
       return {
         id: `mql:${x.key}`, art: WS_ART[ws], title: x.label, blurb: mod?.tagline ?? x.label,
         meta: c ? t(L(`${c} sessions`, `${c} oturum`)) : undefined,
-        cta: L('Open', 'Aç'), onOpen: () => go(x.route, x.sub), search: x.keywords,
+        done: !!pagesDone?.[x.sub ? `${x.route}:${x.sub}` : x.route], cta: L('Open', 'Aç'), onOpen: () => go(x.route, x.sub), search: x.keywords,
       };
     };
     const own = MQL_NAV.filter((x) => x.ws === ws && x.route !== 'dashboard');
     return [{ id: ws, title: wsLabel, desc: WS_LEAD[ws] ?? wsLabel, cards: own.map(card) }];
-  }, [ws, wsLabel, counts, go, t]);
+  }, [ws, wsLabel, counts, go, t, pagesDone]);
   return <Hub hubKey={`mhub:${ws}`} sections={sections} placeholder={L('Search this area', 'Bu alanda ara')} top={<Head title={t(wsLabel)} lead={WS_LEAD[ws] ? t(WS_LEAD[ws]!) : undefined} />} />;
 }

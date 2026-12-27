@@ -241,6 +241,10 @@ export interface AppState {
   majorAlt: Record<string, string[]>;
   records: Record<string, number>; // personal bests, key → value
   aiLog: { t: number; role: 'user' | 'assistant'; text: string; mode: string }[];
+  /** AI module summaries, kept so a finished module can be re-read without asking again (27 Dec 2026) */
+  summaries?: Record<string, { t: number; text: string; lang: string }>;
+  /** pages you marked as finished ("Bitirdim"), keyed route or route:sub, with the page name (27 Dec 2026) */
+  pagesDone?: Record<string, { t: number; en: string; tr: string; route: string; sub?: string }>;
   /** "Probability from scratch" course progress per lesson */
   course?: Record<string, { step: number; done?: boolean; right: number; asked: number; t?: number }>;
   /** spaced-repetition state of the course memory cards (box 0–5, next due time) */

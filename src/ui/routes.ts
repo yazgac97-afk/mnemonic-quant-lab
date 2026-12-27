@@ -78,6 +78,7 @@ export const SCREENS: Record<Route, Lazy> = {
   gcourses: lazy(() => import('./tm/GCourses')),
   mhub: lazy(() => import('./tm/MHub')),
   notebook: lazy(() => import('./screens/Notebook')),
+  finished: lazy(() => import('./screens/Finished')),
 };
 
 /** A navigation entry: a route, optionally with a sub-route (e.g. academy/major). */
@@ -147,6 +148,7 @@ const FULL_NAV: NavEntry[] = [
   e('strategies', 'intel', undefined, undefined, 'strategies methods techniques recommendations advanced strateji yöntem öneri teknik'),
   e('mistakes', 'intel', undefined, undefined, 'mistake notebook errors retry wrong answers hata defteri'),
   e('notebook', 'intel', undefined, undefined, 'notebook notes saved methods important onenote defter not kayıt yöntem önemli'),
+  e('finished', 'intel', undefined, undefined, 'finished completed modules done summary bitirdiklerim tamamlanan modül özet'),
   e('coach', 'intel', undefined, L('AI Coach', 'YZ Koçu'), 'ai coach tutor claude professor yz koç profesör yapay zeka'),
   e('social', 'personal', undefined, undefined, 'social intelligence body language observation interpretation scenarios conversation rapport sosyal zeka beden dili senaryo'),
   e('resilience', 'personal', undefined, undefined, 'fear anxiety resilience exposure ladder thought record cognitive distortions korku kaygı dayanıklılık maruz kalma düşünce kaydı'),
@@ -180,6 +182,7 @@ const GAMBLE_NAV: NavEntry[] = [
   e('mastery', 'personal', undefined, undefined, 'mastery map weak topics ustalık haritası zayıf konular'),
   e('mistakes', 'personal', undefined, undefined, 'mistake notebook errors retry wrong answers hata defteri'),
   e('notebook', 'personal', undefined, undefined, 'notebook notes saved methods important onenote defter not kayıt yöntem önemli'),
+  e('finished', 'personal', undefined, undefined, 'finished completed modules done summary bitirdiklerim tamamlanan modül özet'),
   e('history', 'personal', undefined, undefined, 'results history saved sessions done exercises sonuçlar geçmiş yapılanlar kayıt'),
   e('settings', 'personal', undefined, undefined, 'preferences theme language backup'),
 ];
@@ -193,7 +196,7 @@ export const MQL_WORKSPACES = FULL_WORKSPACES;
 /** v0.2 Alt+1…0,−,= order (kept for muscle memory). */
 export const HOTKEY_ORDER: Route[] = IS_GAMBLE_APP ? ['basics', 'gamble', 'settings', 'today'] : ['dashboard', 'academy', 'memory', 'math', 'advmath', 'vault', 'arena', 'lab', 'coach', 'srs', 'analytics', 'settings'];
 
-export const ALL_ROUTES = (IS_GAMBLE_APP ? ['basics', 'gamble', 'settings', 'today', 'mastery', 'mistakes', 'history', 'notebook', ...(TM_NAV ? ['ghome', 'gdrills', 'gcourses'] : [])] : Object.keys(SCREENS).filter((k) => !['ghome', 'gdrills', 'gcourses', ...(TM_NAV ? [] : ['mhub'])].includes(k))) as Route[];
+export const ALL_ROUTES = (IS_GAMBLE_APP ? ['basics', 'gamble', 'settings', 'today', 'mastery', 'mistakes', 'history', 'notebook', 'finished', ...(TM_NAV ? ['ghome', 'gdrills', 'gcourses'] : [])] : Object.keys(SCREENS).filter((k) => !['ghome', 'gdrills', 'gcourses', ...(TM_NAV ? [] : ['mhub'])].includes(k))) as Route[];
 export const HOME_ROUTE: Route = IS_GAMBLE_APP ? (TM_NAV ? 'ghome' : 'gamble') : 'dashboard';
 export function workspaceOf(r: Route): WorkspaceId {
   return NAV_ENTRIES.find((n) => n.route === r && !n.sub)?.ws ?? NAV_ENTRIES.find((n) => n.route === r)?.ws ?? 'today';

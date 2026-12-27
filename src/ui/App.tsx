@@ -1,4 +1,5 @@
 import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ModuleBar } from './components/ModuleBar';
 import { onAppUpdate } from '../platform';
 import { setState, useAppState, type ThemeId } from '../core/store';
 import { L, useT } from '../i18n';
@@ -237,6 +238,7 @@ export default function App() {
       <TmSide r={r} sub={sub} go={go} drawer={drawer} setDrawer={setDrawer} />
       <main className="main">
         <div className="content">
+          {!resumeId && <ModuleBar r={r} sub={sub} key={`mb-${r}/${sub ?? ''}`} />}
           <Suspense fallback={<div className="route-loading" role="status">{t(L('Loading…', 'Yükleniyor…'))}</div>}>
             {resumeId ? <ResumeHost id={resumeId} key={resumeId} /> : <C go={go} sub={sub} key={`${r}/${sub ?? ''}`} />}
           </Suspense>
@@ -371,6 +373,7 @@ export default function App() {
           </button>
         )}
         <div className="content">
+          {!resumeId && <ModuleBar r={r} sub={sub} key={`mb-${r}/${sub ?? ''}`} />}
           <Suspense fallback={<div className="route-loading" role="status">{t(L('Loading…', 'Yükleniyor…'))}</div>}>
             {resumeId ? <ResumeHost id={resumeId} key={resumeId} /> : <C go={go} sub={sub} key={`${r}/${sub ?? ''}`} />}
           </Suspense>

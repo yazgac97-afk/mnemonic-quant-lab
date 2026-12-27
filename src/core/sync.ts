@@ -105,6 +105,8 @@ export function mergeStates(local: AppState, remote: AppState): { state: AppStat
     mistakes: byId(local.mistakes ?? [], remote.mistakes ?? [], mergeMistake),
     forecasts: byId(local.forecasts ?? [], remote.forecasts ?? [], (x, y) => (y.outcome !== undefined ? y : x)),
     notes: byId(local.notes ?? [], remote.notes ?? [], (x, y) => (y.t > x.t ? y : x)),
+    pagesDone: mergeRecord(local.pagesDone, remote.pagesDone, (x, y) => (y.t > x.t ? y : x)),
+    summaries: mergeRecord(local.summaries, remote.summaries, (x, y) => (y.t > x.t ? y : x)),
     records,
     aiLog,
     // learning progress from the course, memory cards, own cards and tests: union, the further-along side wins per item

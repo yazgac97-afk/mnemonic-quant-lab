@@ -1,6 +1,7 @@
 /** Visual identity per module: icon, accent colour and tagline. */
 import {
   LayoutDashboard, History, GraduationCap, Brain, Calculator, Sigma, Library, Swords, FlaskConical, Sparkles, Repeat2, Activity, Lightbulb, Settings2, Shapes, Percent, ArrowLeftRight, CandlestickChart, Layers, Spline, Waves, Landmark, ShieldAlert, NotebookPen, Dices, BookOpenCheck, Gauge, Waypoints, ListOrdered, Gamepad2, Timer, Store, Spade, Sun, Map as MapIcon, BookMarked, Crosshair, FlaskRound, BookPlus, Users, ShieldCheck, Dumbbell, BookOpen, type LucideIcon,
+  CircleCheckBig,
 } from 'lucide-react';
 import { L } from '../i18n/core';
 
@@ -8,7 +9,7 @@ export type ModuleId = 'dashboard' | 'academy' | 'memory' | 'math' | 'advmath' |
   | 'annual' | 'fxcarry' | 'futures' | 'indexlab' | 'options' | 'vol' | 'fixed' | 'risk'
   | 'mistakes' | 'probgym' | 'methods' | 'calibration' | 'stoch' | 'execlab' | 'games' | 'performance' | 'strategies' | 'tmtests' | 'floor' | 'optlab' | 'gamble' | 'basics' | 'today' | 'mastery' | 'books'
   | 'estimation' | 'lsl' | 'curriculum' | 'mybooks' | 'social' | 'resilience' | 'history'
-  | 'ghome' | 'gdrills' | 'gcourses' | 'mhub' | 'notebook';
+  | 'ghome' | 'gdrills' | 'gcourses' | 'mhub' | 'notebook' | 'finished';
 
 export interface ModuleIdentity {
   icon: LucideIcon;
@@ -63,6 +64,7 @@ export const MODULES: Record<ModuleId, ModuleIdentity> = {
   resilience: { icon: ShieldCheck, accent: '#b9a3f5', label: L('Fear & Resilience', 'Korku ve Dayanıklılık'), short: L('Resilience', 'Dayanıklılık'), tagline: L('Exposure ladders, thought records and thinking traps — educational self-training', 'Maruz kalma merdivenleri, düşünce kayıtları ve düşünce tuzakları — eğitsel öz-çalışma') },
   ghome: { icon: LayoutDashboard, accent: '#e8c46a', label: L('Dashboard', 'Kontrol paneli'), short: L('Home', 'Ana'), tagline: L('Pick up where you left off, or choose what to practise', 'Kaldığın yerden devam et ya da ne çalışacağını seç') },
   gdrills: { icon: Dumbbell, accent: '#e8c46a', label: L('Drills', 'Alıştırmalar'), short: L('Drills', 'Alıştırma'), tagline: L('One topic at a time: settings, statistics, a worked example', 'Her seferinde tek konu: ayarlar, istatistik, çözümlü örnek') },
+  finished: { icon: CircleCheckBig, accent: '#6fcf97', label: L('Finished', 'Bitirdiklerim'), short: L('Finished', 'Bitirdiklerim'), tagline: L('Modules you completed, with summaries', 'Tamamladığın modüller ve özetleri') },
   notebook: { icon: NotebookPen, accent: '#e8c46a', label: L('Notebook', 'Defter'), short: L('Notebook', 'Defter'), tagline: L('Methods and important points you saved', 'Kaydettiğin yöntemler ve önemli noktalar') },
   mhub: { icon: LayoutDashboard, accent: '#4fc3d9', label: L('Library', 'Kütüphane'), short: L('Library', 'Kütüphane'), tagline: L('Every page of this area in one place', 'Bu alanın bütün sayfaları tek yerde') },
   gcourses: { icon: BookOpen, accent: '#e8c46a', label: L('Courses', 'Dersler'), short: L('Courses', 'Dersler'), tagline: L('Learn the idea first, then drill it', 'Önce fikri öğren, sonra çalış') },

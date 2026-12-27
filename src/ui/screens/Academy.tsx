@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { ModuleSummary } from '../components/ModuleSummary';
 import { setState, useAppState } from '../../core/store';
 import { addCard } from '../../core/cards';
 import { retrievability } from '../../core/fsrs';
@@ -87,6 +88,7 @@ function LessonView({ l, onBack, go }: { l: Lesson; onBack: () => void; go: Scre
           {mastered ? <span className="tag green">{t(L('MASTERED', 'USTALAŞILDI'))}</span> : done && <span className="tag cyan">{t(L('STUDIED', 'ÇALIŞILDI'))}</span>}
         </div>
         <p className="muted mt">{t(l.tagline)}</p>
+        <ModuleSummary moduleKey={`academy:${l.id}`} title={t(l.title)} />
       </div>
       <div className="grid g2">
         <div className="panel"><div className="tiny cyan">1 · {t(L('The science', 'Bilimsel temel'))}</div><p>{t(l.science)}</p><details><summary className="small">{t(L('Sources', 'Kaynaklar'))}</summary><ul className="small faint">{l.sources.map((s) => <li key={s}>{s}</li>)}</ul></details></div>

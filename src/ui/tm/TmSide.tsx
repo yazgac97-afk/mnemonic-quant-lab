@@ -4,7 +4,7 @@ import { setState, useAppState } from '../../core/store';
 import type { Route } from '../routes';
 import { LogoSymbol } from '../components/brand';
 import { APP_NAME } from '../../appKind';
-import { LayoutDashboard, CalendarCheck, TriangleAlert, Layers, Dumbbell, Gamepad2, Calculator, ClipboardCheck, BookOpen, TrendingUp, History, Settings2, Sparkles, PanelLeft, Brain, Sigma, Landmark, Swords, Lightbulb, Users, Activity, NotebookPen } from 'lucide-react';
+import { LayoutDashboard, CalendarCheck, TriangleAlert, Layers, Dumbbell, Gamepad2, Calculator, ClipboardCheck, BookOpen, TrendingUp, History, Settings2, Sparkles, PanelLeft, Brain, Sigma, Landmark, Swords, Lightbulb, Users, Activity, NotebookPen, CircleCheckBig } from 'lucide-react';
 import { IS_GAMBLE_APP } from '../../appKind';
 import { MQL_NAV } from '../routes';
 import type { ReactNode } from 'react';
@@ -28,6 +28,7 @@ const GAMBLE_MENU: [L | null, Item[]][] = [
   ]],
   [L('Progress', 'İlerleme'), [
     { key: 'mastery', r: 'mastery', icon: <TrendingUp size={I} />, label: L('Mastery', 'Ustalık') },
+    { key: 'finished', r: 'finished', icon: <CircleCheckBig size={I} />, label: L('Finished', 'Bitirdiklerim') },
     { key: 'history', r: 'history', icon: <History size={I} />, label: L('History', 'Geçmiş') },
   ]],
 ];
@@ -52,6 +53,7 @@ const MQL_MENU: [L | null, Item[]][] = [
   [L('Progress', 'İlerleme'), [
     { key: 'mastery', r: 'mastery', icon: <TrendingUp size={I} />, label: L('Mastery', 'Ustalık') },
     { key: 'performance', r: 'performance', icon: <Activity size={I} />, label: L('Performance', 'Performans') },
+    { key: 'finished', r: 'finished', icon: <CircleCheckBig size={I} />, label: L('Finished', 'Bitirdiklerim') },
     { key: 'history', r: 'history', icon: <History size={I} />, label: L('History', 'Geçmiş') },
   ]],
 ];
@@ -63,6 +65,7 @@ function mqlKey(r: Route, sub?: string): string {
   if (r === 'today') return 'daily';
   if (r === 'mistakes') return 'mistakes';
   if (r === 'notebook') return 'notebook';
+  if (r === 'finished') return 'finished';
   if (r === 'srs' || (r === 'basics' && sub === 'cards')) return 'cards';
   if (r === 'basics') return 'course';
   if (r === 'mhub') return `ws:${sub ?? 'memory'}`;
@@ -75,6 +78,7 @@ function mqlKey(r: Route, sub?: string): string {
 export function activeKey(r: Route, sub?: string): string {
   if (!IS_GAMBLE_APP) return mqlKey(r, sub);
   if (r === 'notebook') return 'notebook';
+  if (r === 'finished') return 'finished';
   if (r === 'ghome') return 'home';
   if (r === 'today') return 'daily';
   if (r === 'mistakes') return 'mistakes';

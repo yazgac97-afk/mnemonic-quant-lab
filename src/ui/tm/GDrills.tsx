@@ -3,6 +3,7 @@
  * "How to play" with a worked example below) → 3-2-1 → menu-free round → result page.
  * Rounds are ordinary gambling practice runs: answers save as you play, misses go to the Mistake Notebook.
  */
+import { ModuleSummary } from '../components/ModuleSummary';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Play } from 'lucide-react';
 import { L, Lf, useLang, useT } from '../../i18n';
@@ -46,6 +47,8 @@ function topicRuns(sessions: SessionRecord[], id: string) {
     return { t: s.startedAt, n: xs.length, ok: xs.filter((i) => i.correct).length, ms: xs.map((i) => i.ms).filter((m) => m > 0).sort((a, b) => a - b), mine: s.game === `gamble:topic:${id}` };
   }).filter((r) => r.n > 0).sort((a, b) => a.t - b.t);
 }
+/** a topic counts as finished once one of its own rounds was completed (27 Dec 2026) */
+const topicDone = (sessions: SessionRecord[], id: string) => sessions.some((s) => s.game === `gamble:topic:${id}` && (s.status ?? 'completed') === 'completed' && s.items.length > 0);
 const pct = (ok: number, n: number) => (n ? Math.round((100 * ok) / n) : 0);
 const median = (xs: number[]) => (xs.length ? xs[Math.floor((xs.length - 1) / 2)] : NaN);
 const dt = (t: number, lang: string) => new Date(t).toLocaleString(lang === 'tr' ? 'tr-TR' : 'en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -72,7 +75,7 @@ function DrillHub({ go }: { go: ScreenProps['go'] }) {
       cards: TOPICS.filter((x) => x.group === g).map((x) => {
         const runs = topicRuns(sessions, x.id); const n = runs.reduce((a, r) => a + r.n, 0), ok = runs.reduce((a, r) => a + r.ok, 0);
         const line = sampleLine(x.id);
-        return { id: x.id, art: g, title: L(x.en, x.tr), blurb: L(line, line), search: `${g} ${GROUP_NAME[g].join(' ')}`, meta: n ? t(Lf('{0}% · {1} answers', '%{0} · {1} cevap', pct(ok, n), n)) : '', onOpen: () => go('gdrills', x.id) };
+        return { id: x.id, art: g, title: L(x.en, x.tr), blurb: L(line, line), search: `${g} ${GROUP_NAME[g].join(' ')}`, meta: n ? t(Lf('{0}% · {1} answers', '%{0} · {1} cevap', pct(ok, n), n)) : '', done: topicDone(sessions, x.id), onOpen: () => go('gdrills', x.id) };
       }),
     }))];
   }, [sessions, lang]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -163,6 +166,10 @@ function TopicPage({ id, go }: { id: GTopic; go: ScreenProps['go'] }) {
       <Head crumb={{ label: L('Drills', 'Alıştırmalar'), onClick: () => go('gdrills') }} title={title}
         lead={<><b>{t(gName(def.group))}.</b> {t(GROUP_DESC[def.group])}</>}
         right={<button className="tm-pill" onClick={() => { const el = document.getElementById('tm-how') as HTMLDetailsElement | null; if (el) { el.open = true; el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }}>{t(L('How to play', 'Nasıl oynanır'))} ↓</button>} />
+      <div className="msum-strip">
+        {topicDone(sessions, id) && <span className="msum-done">✓ {t(L('Finished', 'Tamamlandı'))}{last ? ` · ${dt(last.t, lang)}` : ''}</span>}
+        <ModuleSummary moduleKey={`topic:${id}`} title={title} />
+      </div>
       <div className="tm-two">
         <section className="tm-pc">
           <div className="tm-pct"><h2>{t(L('Settings', 'Ayarlar'))}</h2><MarkBtn id={id} /></div>

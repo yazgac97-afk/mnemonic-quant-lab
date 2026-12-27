@@ -3,6 +3,7 @@
  * one question after each idea; a hint after the first wrong answer, the answer after the second.
  * Progress lives in AppState.course so it is exported, synced and survives updates.
  */
+import { ModuleSummary } from '../components/ModuleSummary';
 import { DiceGrid } from '../components/DiceGrid';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Brain, Check, ChevronRight, Lightbulb, RotateCcw } from 'lucide-react';
@@ -135,6 +136,8 @@ export function Player({ lessons: COURSE, index, onExit, onNext }: { lessons: CL
               ? <button className="btn primary" onClick={onNext}>{t(L('Next lesson', 'Sonraki ders'))}<ChevronRight size={16} /></button>
               : <button className="btn primary" onClick={onExit}>{t(L('Finish', 'Bitir'))}</button>}
           </div>
+          <div className="tiny muted">{t(L('Saved as finished — you can find it later under Finished.', 'Bitti olarak kaydedildi — sonra Bitirdiklerim’de bulabilirsin.'))}</div>
+          <ModuleSummary moduleKey={`course:${lesson.id}`} title={t(lesson.title)} />
         </div>
       ) : (
         <StepView key={`${lesson.id}-${i}`} step={step}
