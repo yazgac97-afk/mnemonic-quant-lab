@@ -18,6 +18,7 @@ const GAMBLE_MENU: [L | null, Item[]][] = [
     { key: 'daily', r: 'today', icon: <CalendarCheck size={I} />, label: L('Daily plan', 'Günlük plan') },
     { key: 'mistakes', r: 'mistakes', icon: <TriangleAlert size={I} />, label: L('Mistakes', 'Hatalar') },
     { key: 'notebook', r: 'notebook', icon: <NotebookPen size={I} />, label: L('Notebook', 'Defter') },
+    { key: 'calc', r: 'calc', icon: <Calculator size={I} />, label: L('Calculator', 'Hesap makinesi') },
     { key: 'cards', r: 'basics', sub: 'cards', icon: <Layers size={I} />, label: L('Flashcards', 'Kartlar') },
   ]],
   [L('Library', 'Kütüphane'), [
@@ -40,6 +41,7 @@ const MQL_MENU: [L | null, Item[]][] = [
     { key: 'daily', r: 'today', icon: <CalendarCheck size={I} />, label: L('Daily plan', 'Günlük plan') },
     { key: 'mistakes', r: 'mistakes', icon: <TriangleAlert size={I} />, label: L('Mistakes', 'Hatalar') },
     { key: 'notebook', r: 'notebook', icon: <NotebookPen size={I} />, label: L('Notebook', 'Defter') },
+    { key: 'calc', r: 'calc', icon: <Calculator size={I} />, label: L('Calculator', 'Hesap makinesi') },
     { key: 'cards', r: 'srs', sub: 'review', icon: <Layers size={I} />, label: L('Flashcards', 'Kartlar') },
     { key: 'course', r: 'basics', icon: <BookOpen size={I} />, label: L('Probability course', 'Olasılık kursu') },
   ]],
@@ -67,6 +69,7 @@ function mqlKey(r: Route, sub?: string): string {
   if (r === 'mistakes') return 'mistakes';
   if (r === 'notebook') return 'notebook';
   if (r === 'finished') return 'finished';
+  if (r === 'calc') return 'calc';
   if (r === 'srs' || (r === 'basics' && sub === 'cards')) return 'cards';
   if (r === 'basics') return 'course';
   if (r === 'mhub') return `ws:${sub ?? 'memory'}`;
@@ -80,6 +83,7 @@ export function activeKey(r: Route, sub?: string): string {
   if (!IS_GAMBLE_APP) return mqlKey(r, sub);
   if (r === 'notebook') return 'notebook';
   if (r === 'finished') return 'finished';
+  if (r === 'calc') return 'calc';
   if (r === 'ghome') return 'home';
   if (r === 'today') return 'daily';
   if (r === 'mistakes') return 'mistakes';

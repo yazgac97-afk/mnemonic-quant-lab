@@ -1,4 +1,5 @@
 import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { FloatingCalculator } from './screens/Calculator';
 import { ZoomControl } from './components/ZoomControl';
 import { ModuleBar } from './components/ModuleBar';
 import { onAppUpdate } from '../platform';
@@ -253,6 +254,7 @@ export default function App() {
         </div>
       )}
       <Copilot />
+      <FloatingCalculator />
       <CommandPalette open={palette} onClose={() => setPalette(false)} go={go} actions={actions} lang={settings.lang} />
       {updateReady && (
         <div className="update-toast" role="status">
@@ -413,6 +415,7 @@ export default function App() {
         </div>
       )}
       <Copilot />
+      <FloatingCalculator />
       <CommandPalette open={palette} onClose={() => setPalette(false)} go={go} actions={actions} lang={settings.lang} />
       {updateReady && (
         <div className="update-toast" role="status">

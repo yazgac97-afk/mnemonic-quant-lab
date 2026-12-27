@@ -10,7 +10,7 @@ import { ModuleSummary } from './ModuleSummary';
 import { MODULES } from '../modules';
 import { NAV_ENTRIES as NAV, type Route } from '../routes';
 
-const SKIP = new Set<string>(['dashboard', 'ghome', 'gdrills', 'gcourses', 'mhub', 'settings', 'notebook', 'finished', 'history', 'mastery', 'performance', 'today', 'mistakes', 'basics', 'academy', 'srs', 'copilot']);
+const SKIP = new Set<string>(['dashboard', 'ghome', 'gdrills', 'gcourses', 'mhub', 'settings', 'notebook', 'finished', 'history', 'mastery', 'performance', 'today', 'mistakes', 'basics', 'academy', 'srs', 'copilot', 'calc']);
 
 /** the visible text of the page, without this bar and the AI panel — the material for its summary */
 export function pageText(): string {
