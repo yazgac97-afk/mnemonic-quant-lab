@@ -137,3 +137,4 @@
 }
 /* the dice table sits beside the hint text on wide screens */
 @media (min-width: 760px) { .bx-fb .dice-grid .dg-wrap { flex-wrap: nowrap; } }
+.bx-skip { display: flex; justify-content: flex-end; margin-top: 8px; }

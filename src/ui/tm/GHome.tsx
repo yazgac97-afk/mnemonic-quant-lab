@@ -1,4 +1,5 @@
 /** Dashboard (Trader Math layout): continue, three doors (Courses · Drills · Tests), activity strip, recent topics, bookmarks. */
+import { ResumeCard } from '../components/ModuleStrip';
 import { useMemo } from 'react';
 import { L, Lf, useLang, useT } from '../../i18n';
 import { useAppState } from '../../core/store';
@@ -46,7 +47,8 @@ export default function GHome({ go }: ScreenProps) {
   void lang;
   return (
     <div className="tm-sw">
-      <Head title={t(L('Dashboard', 'Kontrol paneli'))} lead={t(L('Pick up where you left off, or choose what to practise.', 'Kaldığın yerden devam et ya da ne çalışacağını seç.'))} />
+      <Head title={t(L('Today', 'Bugün'))} lead={t(L('Pick up where you left off, or choose what to practise.', 'Kaldığın yerden devam et ya da ne çalışacağını seç.'))} />
+      <ResumeCard go={go} />
       {res.length > 0 && (
         <section className="tm-sec" style={{ marginTop: 0, marginBottom: 22 }}>
           <h2>{t(L('Continue', 'Devam et'))}</h2>

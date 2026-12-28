@@ -41,15 +41,20 @@ export function MarkBtn({ id }: { id: string }) {
   );
 }
 
-export interface CardDef { id: string; art: string; title: LT; blurb: LT; meta?: ReactNode; cta?: LT; onOpen: () => void; done?: boolean; search?: string }
+export interface CardDef {
+  id: string; art: string; title: LT; blurb: LT; meta?: ReactNode; cta?: LT; onOpen: () => void; done?: boolean; search?: string;
+  /** 28 Dec 2026: an icon instead of the shared illustration, the module's progress (0–100) and status */
+  icon?: ReactNode; accent?: string; pct?: number | null; status?: 'new' | 'started' | 'done' | 'skipped';
+}
+export type StatusFilter = 'all' | 'new' | 'started' | 'done' | 'skipped';
 
 export function Card({ c }: { c: CardDef }) {
   const t = useT();
   return (
-    <button className="tm-card" onClick={c.onOpen}>
-      <Art id={c.art} />
+    <button className={`tm-card ${c.status === 'skipped' ? 'is-skipped' : ''}`} onClick={c.onOpen} style={c.accent ? { ['--acc' as string]: c.accent } : undefined}>
+      {c.icon ? <div className="tm-ilu tm-ico" aria-hidden="true">{c.icon}{c.pct != null && <Ring pct={c.pct} />}</div> : <Art id={c.art} />}
       <span className="tm-cb">
-        <b className="tm-ct">{t(c.title)}{c.done && <span className="tm-done" aria-label={t(L('done', 'yapıldı'))}>✓</span>}</b>
+        <b className="tm-ct">{t(c.title)}{(c.done || c.status === 'done') && <span className="tm-done" aria-label={t(L('done', 'yapıldı'))}>✓</span>}{c.status === 'skipped' && <span className="tm-skip">{t(L('skipped', 'atlandı'))}</span>}</b>
         <span className="tm-bl">{t(c.blurb)}</span>
         <span className="tm-cf"><span className="tm-meta">{c.meta}</span><span className="tm-go">{t(c.cta ?? L('Start', 'Başla'))} →</span></span>
       </span>
@@ -57,20 +62,36 @@ export function Card({ c }: { c: CardDef }) {
   );
 }
 
+/** progress ring drawn on module cards */
+export function Ring({ pct, size = 46 }: { pct: number; size?: number }) {
+  const r = size / 2 - 4, c = 2 * Math.PI * r, p = Math.max(0, Math.min(100, pct));
+  return (
+    <svg className="tm-ring" width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-label={`${p}%`}>
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="currentColor" strokeOpacity=".18" strokeWidth="4" />
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--acc, #e2b93b)" strokeWidth="4" strokeLinecap="round" strokeDasharray={`${(c * p) / 100} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+      <text x="50%" y="54%" textAnchor="middle" dominantBaseline="middle" fontSize="11" fontWeight="700" fill="currentColor">{p}%</text>
+    </svg>
+  );
+}
 export interface HubSection { id: string; title: LT; desc: LT; cards: CardDef[] }
 // per-hub view state, kept while the app is open so that Back returns to the same place
-const HUB: Record<string, { cat: string; q: string; fav: boolean; y: number }> = {};
+const HUB: Record<string, { cat: string; q: string; fav: boolean; y: number; sf?: StatusFilter }> = {};
+const OPEN_KEY = (k: string) => `mql.tm.open.${k}`;
 const VIEW_KEY = 'mql.tm.view';
 
-export function Hub({ hubKey, sections, placeholder, top }: { hubKey: string; sections: HubSection[]; placeholder: LT; top?: ReactNode }) {
+export function Hub({ hubKey, sections, placeholder, top, collapsible, statusFilter }: { hubKey: string; sections: HubSection[]; placeholder: LT; top?: ReactNode; collapsible?: boolean; statusFilter?: boolean }) {
   const t = useT();
   const st = (HUB[hubKey] ??= { cat: '', q: '', fav: false, y: 0 });
   const [cat, setCat] = useState(st.cat);
   const [q, setQ] = useState(st.q);
   const [fav, setFav] = useState(st.fav);
+  const [sf, setSf] = useState<StatusFilter>(st.sf ?? 'all');
+  // collapsible hubs: which sections are open (first one by default), kept on this device
+  const [open, setOpen] = useState<Set<string>>(() => { try { const v = JSON.parse(localStorage.getItem(OPEN_KEY(hubKey)) ?? 'null'); if (Array.isArray(v)) return new Set(v); } catch { /* */ } return new Set(sections.slice(0, 1).map((x) => x.id)); });
+  const toggleOpen = (id: string) => setOpen((o) => { const n = new Set(o); if (n.has(id)) n.delete(id); else n.add(id); try { localStorage.setItem(OPEN_KEY(hubKey), JSON.stringify([...n])); } catch { /* */ } return n; });
   const [view, setView] = useState<'grid' | 'list'>(() => { try { return localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'grid'; } catch { return 'grid'; } });
   const marks = useBookmarks();
-  useEffect(() => { Object.assign(st, { cat, q, fav }); }, [cat, q, fav, st]);
+  useEffect(() => { Object.assign(st, { cat, q, fav, sf }); }, [cat, q, fav, sf, st]);
   useEffect(() => {
     const main = document.querySelector('.main');
     if (st.y && main) { const y = st.y; st.y = 0; requestAnimationFrame(() => main.scrollTo?.(0, y)); }
@@ -78,7 +99,7 @@ export function Hub({ hubKey, sections, placeholder, top }: { hubKey: string; se
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const all = sections.reduce((a, s) => a + s.cards.length, 0);
   const needle = fold(q.trim());
-  const shown = useMemo(() => sections.map((s) => ({ ...s, cards: s.cards.filter((c) => (!fav || marks.includes(c.id)) && (!needle || needle.split(/\s+/).every((w) => fold(`${c.title.en} ${c.title.tr} ${c.blurb.en} ${c.blurb.tr} ${c.search ?? ''}`).includes(w)))) })).filter((s) => (!cat || s.id === cat) && s.cards.length), [sections, fav, marks, needle, cat]);
+  const shown = useMemo(() => sections.map((s) => ({ ...s, cards: s.cards.filter((c) => (!fav || marks.includes(c.id)) && (sf === 'all' || (c.status ?? (c.done ? 'done' : 'new')) === sf) && (!needle || needle.split(/\s+/).every((w) => fold(`${c.title.en} ${c.title.tr} ${c.blurb.en} ${c.blurb.tr} ${c.search ?? ''}`).includes(w)))) })).filter((s) => (!cat || s.id === cat) && s.cards.length), [sections, fav, marks, needle, cat, sf]);
   const setV = (v: 'grid' | 'list') => { setView(v); try { localStorage.setItem(VIEW_KEY, v); } catch { /* */ } };
   return (
     <>
@@ -96,13 +117,29 @@ export function Hub({ hubKey, sections, placeholder, top }: { hubKey: string; se
           <button key={c.id} className={`tm-chip ${cat === c.id ? 'on' : ''}`} aria-pressed={cat === c.id} onClick={() => setCat(c.id)}>{t(c.title)}<span> [{c.n}]</span></button>
         ))}
       </div>
-      {shown.map((s) => (
-        <section className="tm-sec" key={s.id}>
-          <h2>{t(s.title)}</h2>
-          <p className="tm-sd">{t(s.desc)}</p>
-          <div className={`tm-grid ${view === 'list' ? 'aslist' : ''}`}>{s.cards.map((c) => <Card key={c.id} c={c} />)}</div>
-        </section>
-      ))}
+      {statusFilter && (
+        <div className="tm-hc tm-sf" role="group" aria-label={t(L('Show', 'Göster'))}>
+          {([['all', L('All', 'Tümü')], ['new', L('Not started', 'Başlanmamış')], ['started', L('In progress', 'Devam eden')], ['done', L('Finished', 'Tamamlanan')], ['skipped', L('Skipped', 'Atlanan')]] as [StatusFilter, LT][]).map(([v, l]) => (
+            <button key={v} className={`tm-chip soft ${sf === v ? 'on' : ''}`} aria-pressed={sf === v} onClick={() => setSf(v)}>{t(l)}</button>
+          ))}
+        </div>
+      )}
+      {shown.map((s) => {
+        const isOpen = !collapsible || !!needle || !!cat || sf !== 'all' || fav || open.has(s.id);
+        const doneN = s.cards.filter((c) => c.done || c.status === 'done').length;
+        return (
+          <section className={`tm-sec ${collapsible ? 'collapsible' : ''} ${isOpen ? 'open' : ''}`} key={s.id}>
+            {collapsible ? (
+              <button className="tm-sec-h" aria-expanded={isOpen} onClick={() => toggleOpen(s.id)}>
+                <span className="tm-sec-t"><h2>{t(s.title)}</h2><span className="tm-sec-n">{doneN}/{s.cards.length}</span></span>
+                <span className="tm-sec-c" aria-hidden="true">{isOpen ? '−' : '+'}</span>
+              </button>
+            ) : <h2>{t(s.title)}</h2>}
+            {isOpen && <p className="tm-sd">{t(s.desc)}</p>}
+            {isOpen && <div className={`tm-grid ${view === 'list' ? 'aslist' : ''}`}>{s.cards.map((c) => <Card key={c.id} c={c} />)}</div>}
+          </section>
+        );
+      })}
       {!shown.length && <p className="tm-empty">{fav && !marks.length ? t(L('No bookmarks yet. Open a topic and press the bookmark icon to keep it here.', 'Henüz yer imi yok. Bir konuyu açıp yer imi simgesine bas, burada dursun.')) : t(L('Nothing matches.', 'Eşleşen bir şey yok.'))}</p>}
     </>
   );

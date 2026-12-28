@@ -151,6 +151,12 @@ export function Player({ lessons: COURSE, index, onExit, onNext }: { lessons: CL
           }}
           onBack={i > 0 ? () => setI(i - 1) : undefined} />
       )}
+      {!finished && (
+        <div className="bx-skip">
+          {/* 28 Dec 2026: "I know this — skip": moves on without counting an answer */}
+          <button className="btn sm ghost" onClick={() => advance()} title={t(L('Moves to the next step without answering; nothing is counted.', 'Cevaplamadan sonraki adıma geçer; hiçbir şey sayılmaz.'))}>{t(L('I know this — skip', 'Bunu biliyorum, geç'))} ›</button>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { ContinueCard } from '../components/ContinueCard';
+import { ResumeCard } from '../components/ModuleStrip';
 import { useState } from 'react';
 import { setState, useAppState } from '../../core/store';
 import { planToday, PROFILES, type ProfileId } from '../../core/planner';
@@ -137,6 +138,7 @@ export default function Dashboard({ go }: ScreenProps) {
           <button onClick={() => go('mistakes')}><span className="k">{t(L('Open mistakes', 'Açık hata'))}</span><span className="v mono">{openMistakes}</span></button>
         </div>
       </header>
+      <ResumeCard go={go} />
       <ContinueCard />
       <button className="bx-home" onClick={() => go('today')}>
         <Sun size={26} color="var(--accent-primary)" />

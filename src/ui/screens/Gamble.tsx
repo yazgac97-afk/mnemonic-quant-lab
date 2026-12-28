@@ -26,9 +26,9 @@ import { COURSES } from '../../data/course';
 import type { ReactNode } from 'react';
 import { useAppState } from '../../core/store';
 import type { ScreenProps } from '../routes';
-import { BOLLMAN, type GLesson } from '../../data/books/gambling/bollman';
-import { DITTMAR, DITTMAR_TABLES } from '../../data/books/gambling/dittmar';
-import { BOLLMAN_VAR } from '../../data/books/gambling/bollmanVar';
+import { type GLesson } from '../../data/books/gambling/bollman';
+import { LIBRARY, LESSON_GAME, uniqueNumbers } from '../../data/books/gambling/library';
+import { DITTMAR_TABLES } from '../../data/books/gambling/dittmar';
 import { localLesson } from '../../data/books/gambling/tr';
 import { TOPICS, TOPIC_BY_ID, GROUP_NAME, genGQ, checkGQ, gAnswerText, type GTopic, type GGroup, type GQ } from '../../engines/gamble/questions';
 import { baccarat, bacEV, dealerDist, pHit, oddsAgainst, ways2d6, passWin, passWithOddsHA, pNatural } from '../../engines/gamble/math';
@@ -40,9 +40,8 @@ import type { ExamRecord } from '../../core/store';
 
 type Tab = 'learn' | 'practice' | 'test' | 'tools' | 'sim';
 /** Bollman's chapter overviews, each followed by its section-by-section variation lessons, then Dittmar. */
-const secNo = (l: GLesson) => { const m = /^(\d+)\.(\d+)/.exec(l.title); return m ? +m[1] * 100 + +m[2] : 1e9; };
 /** Bollman in section order (overview lessons and the point-by-point variations interleaved), then Dittmar. */
-const LESSONS: GLesson[] = [...[...BOLLMAN.flatMap((l) => [l, ...BOLLMAN_VAR.filter((v) => v.after === l.id)])].sort((a, b) => secNo(a) - secNo(b)), ...DITTMAR];
+const LESSONS: GLesson[] = LIBRARY;
 const GROUPS: GGroup[] = ['arith', 'prob', 'combi', 'roulette', 'craps', 'baccarat', 'blackjack', 'holdem', 'omaha'];
 // “Everything” mixes the casino topics; arithmetic has its own drills
 const ALL = TOPICS.filter((x) => x.group !== 'arith').map((x) => x.id);
@@ -59,7 +58,6 @@ const GAME: Record<GGroup, { icon: ReactNode; color: string; sub: [string, strin
   holdem: { icon: <Club size={18} />, color: '#4fc3d9', sub: ['Outs, pot odds, flops', 'Out, pot oranı, flop'] },
   omaha: { icon: <Diamond size={18} />, color: '#e8c46a', sub: ['Hi-Lo hands and draws', 'Hi-Lo eller ve çekişler'] },
 };
-const LESSON_GAME = (l: GLesson): GGroup => (/probability/.test(l.group) ? 'prob' : /roulette/.test(l.group) ? 'roulette' : /craps/.test(l.group) ? 'craps' : /baccarat/.test(l.group) ? 'baccarat' : /blackjack/.test(l.group) ? 'blackjack' : l.id === 'd4' ? 'omaha' : 'holdem');
 
 export default function Gamble({ go, sub }: ScreenProps) {
   const t = useT();
@@ -69,7 +67,10 @@ export default function Gamble({ go, sub }: ScreenProps) {
   const course = useAppState((s) => s.course);
   // the first course with an unfinished lesson (probability first, then combinatorics)
   const nextC = COURSES.map((c) => ({ c, i: c.lessons.findIndex((l) => !course?.[l.id]?.done) })).find((x) => x.i >= 0);
-  const [lesson, setLesson] = useState<GLesson | null>(null);
+  const [lesson, setLesson0] = useState<GLesson | null>(() => (sub?.startsWith('lesson:') ? LESSONS.find((l) => l.id === sub.slice(7)) ?? null : null));
+  // opened from a module page: Back returns there
+  const fromModule = sub?.startsWith('lesson:');
+  const setLesson = (l: GLesson | null) => { if (!l && fromModule) { go('gmodule', LESSON_GAME(lesson ?? LESSONS[0])); return; } setLesson0(l); };
   const [topics, setTopics] = useState<GTopic[]>([...ALL]);
   const [run, setRun] = useState<null | { kind: 'practice' | 'test'; topics: GTopic[]; title: string }>(null);
   const activeExam = useAppState((s) => s.gexam?.active);
@@ -168,11 +169,10 @@ export default function Gamble({ go, sub }: ScreenProps) {
           <div key={g} className="col" style={{ gap: 7, ['--lab-accent' as string]: GAME[g].color }}>
             <SectionHead icon={GAME[g].icon} color={GAME[g].color} title={GROUP_NAME[g][lang === 'tr' ? 1 : 0]} right={<span className="small muted">{ls.filter((l) => read.has(l.id)).length}/{ls.length}</span>} />
             <div className="chaps">
-              {ls.map((l0) => {
+              {ls.map((l0, li) => {
                 const l = localLesson(l0, lang);
-                const m = /^([\d.–]+|\d+ ·)/.exec(l.title);
-                const num = m ? m[1].replace(' ·', '') : '•';
-                return <ChapterCard key={l.id} n={num.length > 4 ? num.split('–')[0] : num} title={l.title.replace(/^([\d.–]+\s|\d+ · )/, '')} meta={`${l.group.split(' — ')[0]} · ${readMinutes(l.md)} ${t(L('min', 'dk'))}${l.practice?.length ? ` · ${l.practice.length} ${t(L('drills', 'alıştırma'))}` : ''}`} done={read.has(l.id)} onClick={() => setLesson(l0)} />;
+                const num = uniqueNumbers(ls.map((x) => x.title))[li];
+                return <ChapterCard key={l.id} n={num} title={l.title.replace(/^([\d.–]+\s|\d+ · )/, '')} meta={`${l.group.split(' — ')[0]} · ${readMinutes(l.md)} ${t(L('min', 'dk'))}${l.practice?.length ? ` · ${l.practice.length} ${t(L('drills', 'alıştırma'))}` : ''}`} done={read.has(l.id)} onClick={() => setLesson(l0)} />;
               })}
             </div>
           </div>

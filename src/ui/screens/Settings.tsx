@@ -1,4 +1,6 @@
 import { IS_GAMBLE_APP } from '../../appKind';
+import { catalog, MQL_AREAS } from '../../core/curriculum';
+import { setSkipped, setAreaHidden } from '../../core/modprogress';
 import { ZoomControl } from '../components/ZoomControl';
 import { TM_NAV, setClassicNav } from '../tm/mode';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -101,6 +103,8 @@ export default function SettingsScreen({ sub }: ScreenProps) {
         </Row>
         <Row label={L('Serif for long reading', 'Uzun okumada serif')}><input type="checkbox" checked={s.readingSerif} onChange={(e) => set('readingSerif', e.target.checked)} /></Row>
         <Row label={L('Zoom', 'Yakınlaştırma')} hint={L('Zoom the whole app in or out. Shortcuts: Ctrl + / Ctrl − / Ctrl 0, Ctrl + mouse wheel, or pinch with two fingers on a phone.', 'Tüm uygulamayı yakınlaştır ya da uzaklaştır. Kısayollar: Ctrl + / Ctrl − / Ctrl 0, Ctrl + fare tekerleği, telefonda iki parmakla sıkıştır.')}><ZoomControl /></Row>
+        <Row label={L('Continue card on the dashboard', 'Kontrol panelinde “Kaldığın yerden devam” kartı')}><ResumeToggle /></Row>
+        <Row label={IS_GAMBLE_APP ? L('Modules I don’t want to see', 'Görmek istemediğim modüller') : L('Areas I don’t want to see', 'Göstermek istemediğim bölümler')} hint={IS_GAMBLE_APP ? L('Ticked modules are skipped: out of the plan and suggestions. Nothing is deleted; untick to bring them back.', 'İşaretli modüller atlanır: plana ve önerilere girmez. Hiçbir şey silinmez; işareti kaldırınca geri gelir.') : L('Ticked areas leave the menu, the hubs and the plan. Nothing is deleted; untick to bring them back.', 'İşaretli alanlar menüden, merkezlerden ve plandan çıkar. Hiçbir şey silinmez; işareti kaldırınca geri gelir.')}><HideList /></Row>
         <Scale k="fontScale" label={L('Interface size', 'Arayüz boyutu')} />
         <Scale k="fontScaleQuestion" label={L('Question size', 'Soru boyutu')} />
         <Scale k="fontScaleTable" label={L('Financial tables', 'Finansal tablolar')} />
@@ -290,4 +294,23 @@ function AiSettings({ testBackend, health, msg, setMsg }: { testBackend: () => v
       {msg && <div className="small mt red">{msg}</div>}
     </>
   );
+}
+
+/** 28 Dec 2026: hide areas (MQL) / skip modules (gambling app) */
+function HideList() {
+  const t = useT();
+  const hidden = useAppState((s) => s.hiddenAreas ?? []);
+  const skipped = useAppState((s) => s.skipped ?? {});
+  if (IS_GAMBLE_APP) {
+    return <div className="col" style={{ gap: 4 }}>{catalog().map((m) => (
+      <label key={m.id} className="row gap-s small"><input type="checkbox" checked={!!skipped[m.id]} onChange={(e) => setSkipped(m.id, e.target.checked)} />{t(m.title)}</label>
+    ))}</div>;
+  }
+  return <div className="col" style={{ gap: 4 }}>{MQL_AREAS.map((a) => (
+    <label key={a.id} className="row gap-s small"><input type="checkbox" checked={hidden.includes(a.id)} onChange={(e) => setAreaHidden(a.id, e.target.checked)} />{t(a.label)}</label>
+  ))}</div>;
+}
+function ResumeToggle() {
+  const [on, setOn] = useState(() => { try { return localStorage.getItem('mql.resume.hide') !== '1'; } catch { return true; } });
+  return <input type="checkbox" checked={on} onChange={(e) => { setOn(e.target.checked); try { localStorage.setItem('mql.resume.hide', e.target.checked ? '0' : '1'); } catch { /* */ } }} />;
 }

@@ -1,5 +1,5 @@
 /** "What is this game?" panel shown at the start of a game, and the automatic next-round countdown. */
-import { useAppState } from '../../core/store';
+import { setState, useAppState } from '../../core/store';
 import { useEffect, useState } from 'react';
 import { L, Lf, useT, type L as LT } from '../../i18n';
 import { RichText } from './kit';
@@ -17,9 +17,13 @@ export function GameExplainer({ info, open }: { info: GameInfo; open?: boolean }
   const t = useT();
   // first visits open the full explanation; returning players see one line and start right away
   const returning = useAppState((s) => s.sessions.length >= 3);
+  // 28 Dec 2026: "don't open this automatically again" (kept per game, synced)
+  const key = `ex:${info.what.en.slice(0, 40)}`;
+  const hiddenIntro = useAppState((s) => !!s.hideIntro?.[key]);
   return (
-    <details className="game-explainer" open={open ?? !returning}>
+    <details className="game-explainer" open={hiddenIntro ? false : open ?? !returning}>
       <summary><strong>{t(L('What is this game and how is it played?', 'Bu oyun nedir, nasıl oynanır?'))}</strong></summary>
+      <label className="tiny muted row gap-s" style={{ marginTop: 6 }}><input type="checkbox" checked={hiddenIntro} onChange={(e) => setState((s) => { const m = { ...(s.hideIntro ?? {}) }; if (e.target.checked) m[key] = Date.now(); else delete m[key]; s.hideIntro = m; })} />{t(L('Don’t open this automatically again', 'Bunu bir daha otomatik açma'))}</label>
       <p className="mt">{t(info.what)}</p>
       <div className="grid g2">
         <div>

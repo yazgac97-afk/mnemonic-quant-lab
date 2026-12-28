@@ -106,6 +106,10 @@ export function mergeStates(local: AppState, remote: AppState): { state: AppStat
     forecasts: byId(local.forecasts ?? [], remote.forecasts ?? [], (x, y) => (y.outcome !== undefined ? y : x)),
     notes: byId(local.notes ?? [], remote.notes ?? [], (x, y) => (y.t > x.t ? y : x)),
     pagesDone: mergeRecord(local.pagesDone, remote.pagesDone, (x, y) => (y.t > x.t ? y : x)),
+    skipped: mergeRecord(local.skipped, remote.skipped, (x, y) => Math.max(x, y)),
+    hideIntro: mergeRecord(local.hideIntro, remote.hideIntro, (x, y) => Math.max(x, y)),
+    hiddenAreas: [...new Set([...(local.hiddenAreas ?? []), ...(remote.hiddenAreas ?? [])])],
+    progress: mergeProgress(local.progress, remote.progress),
     summaries: mergeRecord(local.summaries, remote.summaries, (x, y) => (y.t > x.t ? y : x)),
     records,
     aiLog,
@@ -167,4 +171,17 @@ export async function pushV2(endpoint: string, token: string, baseRev: number, b
   if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
   const j = await r.json();
   return { ok: true, rev: j.rev };
+}
+
+/** progress: visits keep the larger count and latest time, last opened = the newer one, sheets/done/known = latest time (28 Dec 2026) */
+function mergeProgress(a: AppState['progress'], b: AppState['progress']): AppState['progress'] {
+  if (!a) return b; if (!b) return a;
+  const latest = (x: number, y: number) => Math.max(x, y);
+  return {
+    visits: mergeRecord(a.visits, b.visits, (x, y) => ({ first: Math.min(x.first, y.first), last: Math.max(x.last, y.last), n: Math.max(x.n, y.n) })),
+    last: !a.last ? b.last : !b.last ? a.last : (b.last.t > a.last.t ? b.last : a.last),
+    sheetSeen: mergeRecord(a.sheetSeen, b.sheetSeen, latest),
+    done: mergeRecord(a.done, b.done, latest),
+    known: mergeRecord(a.known, b.known, latest),
+  };
 }

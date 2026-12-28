@@ -5,47 +5,34 @@ import { setState, useAppState } from '../../core/store';
 import type { Route } from '../routes';
 import { LogoSymbol } from '../components/brand';
 import { APP_NAME } from '../../appKind';
-import { LayoutDashboard, CalendarCheck, TriangleAlert, Layers, Dumbbell, Gamepad2, Calculator, ClipboardCheck, BookOpen, TrendingUp, History, Settings2, Sparkles, PanelLeft, Brain, Sigma, Landmark, Swords, Lightbulb, Users, Activity, NotebookPen, CircleCheckBig } from 'lucide-react';
+import { LayoutDashboard, Layers, Dumbbell, ClipboardCheck, BookOpen, TrendingUp, Settings2, Sparkles, PanelLeft, Brain, Sigma, Landmark, Swords, Lightbulb, Users, Wrench } from 'lucide-react';
 import { IS_GAMBLE_APP } from '../../appKind';
 import { MQL_NAV } from '../routes';
+import { moduleFor, moduleById } from '../../core/curriculum';
 import type { ReactNode } from 'react';
 
 type Item = { key: string; r: Route; sub?: string; icon: ReactNode; label: L };
 const I = 18;
+/** 28 Dec 2026: simplified menus (≤ 10 items). Everything that left the menu is still reachable — from Tools,
+ *  Progress, the dashboard, the area hubs or the search (Ctrl+K). */
 const GAMBLE_MENU: [L | null, Item[]][] = [
-  [null, [{ key: 'home', r: 'ghome', icon: <LayoutDashboard size={I} />, label: L('Dashboard', 'Kontrol paneli') }]],
-  [L('Practice', 'Çalışma'), [
-    { key: 'daily', r: 'today', icon: <CalendarCheck size={I} />, label: L('Daily plan', 'Günlük plan') },
-    { key: 'mistakes', r: 'mistakes', icon: <TriangleAlert size={I} />, label: L('Mistakes', 'Hatalar') },
-    { key: 'notebook', r: 'notebook', icon: <NotebookPen size={I} />, label: L('Notebook', 'Defter') },
-    { key: 'calc', r: 'calc', icon: <Calculator size={I} />, label: L('Calculator', 'Hesap makinesi') },
+  [null, [{ key: 'home', r: 'ghome', icon: <LayoutDashboard size={I} />, label: L('Today', 'Bugün') }]],
+  [L('Learn', 'Öğren'), [
+    { key: 'courses', r: 'gcourses', icon: <BookOpen size={I} />, label: L('Lessons', 'Dersler') },
+  ]],
+  [L('Practice', 'Pratik'), [
+    { key: 'drills', r: 'gdrills', icon: <Dumbbell size={I} />, label: L('Drills', 'Alıştırmalar') },
+    { key: 'tests', r: 'gamble', sub: 'test', icon: <ClipboardCheck size={I} />, label: L('Tests', 'Sınavlar') },
     { key: 'cards', r: 'basics', sub: 'cards', icon: <Layers size={I} />, label: L('Flashcards', 'Kartlar') },
   ]],
-  [L('Library', 'Kütüphane'), [
-    { key: 'drills', r: 'gdrills', icon: <Dumbbell size={I} />, label: L('Drills', 'Alıştırmalar') },
-    { key: 'sims', r: 'gamble', sub: 'sim', icon: <Gamepad2 size={I} />, label: L('Simulators', 'Simülatörler') },
-    { key: 'tools', r: 'gamble', sub: 'tools', icon: <Calculator size={I} />, label: L('Calculators', 'Hesaplayıcılar') },
-    { key: 'tests', r: 'gamble', sub: 'test', icon: <ClipboardCheck size={I} />, label: L('Tests', 'Sınavlar') },
-    { key: 'courses', r: 'gcourses', icon: <BookOpen size={I} />, label: L('Courses', 'Dersler') },
-  ]],
-  [L('Progress', 'İlerleme'), [
-    { key: 'mastery', r: 'mastery', icon: <TrendingUp size={I} />, label: L('Mastery', 'Ustalık') },
-    { key: 'finished', r: 'finished', icon: <CircleCheckBig size={I} />, label: L('Finished', 'Bitirdiklerim') },
-    { key: 'history', r: 'history', icon: <History size={I} />, label: L('History', 'Geçmiş') },
+  [L('More', 'Diğer'), [
+    { key: 'tools', r: 'tools', icon: <Wrench size={I} />, label: L('Tools', 'Araçlar') },
+    { key: 'progress', r: 'progress', icon: <TrendingUp size={I} />, label: L('Progress', 'İlerleme') },
   ]],
 ];
-/** Mnemonic Quant Lab (26 Dec 2026): same layout; the library areas open hub pages listing their pages */
 const MQL_MENU: [L | null, Item[]][] = [
-  [null, [{ key: 'home', r: 'dashboard', icon: <LayoutDashboard size={I} />, label: L('Dashboard', 'Kontrol paneli') }]],
-  [L('Practice', 'Çalışma'), [
-    { key: 'daily', r: 'today', icon: <CalendarCheck size={I} />, label: L('Daily plan', 'Günlük plan') },
-    { key: 'mistakes', r: 'mistakes', icon: <TriangleAlert size={I} />, label: L('Mistakes', 'Hatalar') },
-    { key: 'notebook', r: 'notebook', icon: <NotebookPen size={I} />, label: L('Notebook', 'Defter') },
-    { key: 'calc', r: 'calc', icon: <Calculator size={I} />, label: L('Calculator', 'Hesap makinesi') },
-    { key: 'cards', r: 'srs', sub: 'review', icon: <Layers size={I} />, label: L('Flashcards', 'Kartlar') },
-    { key: 'course', r: 'basics', icon: <BookOpen size={I} />, label: L('Probability course', 'Olasılık kursu') },
-  ]],
-  [L('Library', 'Kütüphane'), [
+  [null, [{ key: 'home', r: 'dashboard', icon: <LayoutDashboard size={I} />, label: L('Today', 'Bugün') }]],
+  [L('Learn', 'Öğren'), [
     { key: 'ws:memory', r: 'mhub', sub: 'memory', icon: <Brain size={I} />, label: L('Memory', 'Hafıza') },
     { key: 'ws:math', r: 'mhub', sub: 'math', icon: <Sigma size={I} />, label: L('Mathematics', 'Matematik') },
     { key: 'ws:finance', r: 'mhub', sub: 'finance', icon: <Landmark size={I} />, label: L('Finance', 'Finans') },
@@ -53,51 +40,47 @@ const MQL_MENU: [L | null, Item[]][] = [
     { key: 'ws:intel', r: 'mhub', sub: 'intel', icon: <Lightbulb size={I} />, label: L('Intelligence', 'Zekâ') },
     { key: 'ws:personal', r: 'mhub', sub: 'personal', icon: <Users size={I} />, label: L('Personal', 'Kişisel') },
   ]],
-  [L('Progress', 'İlerleme'), [
-    { key: 'mastery', r: 'mastery', icon: <TrendingUp size={I} />, label: L('Mastery', 'Ustalık') },
-    { key: 'performance', r: 'performance', icon: <Activity size={I} />, label: L('Performance', 'Performans') },
-    { key: 'finished', r: 'finished', icon: <CircleCheckBig size={I} />, label: L('Finished', 'Bitirdiklerim') },
-    { key: 'history', r: 'history', icon: <History size={I} />, label: L('History', 'Geçmiş') },
+  [L('More', 'Diğer'), [
+    { key: 'cards', r: 'srs', sub: 'review', icon: <Layers size={I} />, label: L('Flashcards', 'Kartlar') },
+    { key: 'tools', r: 'tools', icon: <Wrench size={I} />, label: L('Tools', 'Araçlar') },
+    { key: 'progress', r: 'progress', icon: <TrendingUp size={I} />, label: L('Progress', 'İlerleme') },
   ]],
 ];
 const NAV = IS_GAMBLE_APP ? GAMBLE_MENU : MQL_MENU;
+const PROGRESS_ROUTES = new Set(['progress', 'mastery', 'performance', 'history', 'finished', 'mistakes', 'analytics']);
+const TOOL_PAGES = new Set(['tools', 'calc', 'notebook', 'vault', 'lab', 'mybooks', 'coach']);
 
 /** Mnemonic Quant Lab: a page's menu item (its area hub unless it has its own item). */
 function mqlKey(r: Route, sub?: string): string {
-  if (r === 'dashboard') return 'home';
-  if (r === 'today') return 'daily';
-  if (r === 'mistakes') return 'mistakes';
-  if (r === 'notebook') return 'notebook';
-  if (r === 'finished') return 'finished';
-  if (r === 'calc') return 'calc';
+  if (r === 'dashboard' || r === 'today') return 'home';
+  if (PROGRESS_ROUTES.has(r)) return 'progress';
+  if (TOOL_PAGES.has(r) || (r === 'books' && sub === 'compare')) return 'tools';
   if (r === 'srs' || (r === 'basics' && sub === 'cards')) return 'cards';
-  if (r === 'basics') return 'course';
+  if (r === 'settings') return 'settings';
   if (r === 'mhub') return `ws:${sub ?? 'memory'}`;
-  if (r === 'mastery' || r === 'performance' || r === 'history' || r === 'settings') return r;
+  if (r === 'sheet' && sub) { const m = moduleById(sub); if (m) return `ws:${m.area}`; }
+  const hit = moduleFor(r, sub);
+  if (hit) return `ws:${hit.mod.area}`;
   const e = MQL_NAV.find((x) => x.route === r && x.sub === sub) ?? MQL_NAV.find((x) => x.route === r);
   return e ? `ws:${e.ws === 'today' ? 'personal' : e.ws}` : '';
 }
 
-/** Which menu item a page belongs to (lessons → Courses, a drill page → Drills…). */
+/** Which menu item a page belongs to (lessons → Lessons, a drill page → Drills…). */
 export function activeKey(r: Route, sub?: string): string {
   if (!IS_GAMBLE_APP) return mqlKey(r, sub);
-  if (r === 'notebook') return 'notebook';
-  if (r === 'finished') return 'finished';
-  if (r === 'calc') return 'calc';
-  if (r === 'ghome') return 'home';
-  if (r === 'today') return 'daily';
-  if (r === 'mistakes') return 'mistakes';
+  if (r === 'ghome' || r === 'today') return 'home';
+  if (PROGRESS_ROUTES.has(r)) return 'progress';
+  if (TOOL_PAGES.has(r) || (r === 'gamble' && (sub === 'sim' || sub === 'tools'))) return 'tools';
   if (r === 'basics') return sub === 'cards' ? 'cards' : 'courses';
   if (r === 'gdrills') return 'drills';
-  if (r === 'gamble') return sub === 'sim' ? 'sims' : sub === 'tools' ? 'tools' : sub === 'test' ? 'tests' : sub === 'practice' ? 'drills' : 'courses';
-  if (r === 'gcourses') return 'courses';
-  if (r === 'mastery') return 'mastery';
-  if (r === 'history') return 'history';
+  if (r === 'gamble') return sub === 'test' ? 'tests' : sub === 'practice' ? 'drills' : 'courses';
+  if (r === 'gcourses' || r === 'gmodule' || r === 'sheet') return 'courses';
   if (r === 'settings') return 'settings';
   return '';
 }
 
 export function TmSide({ r, sub, go, drawer, setDrawer }: { r: Route; sub?: string; go: (r: Route, sub?: string) => void; drawer: boolean; setDrawer: (v: boolean) => void }) {
+  const hiddenAreas = useAppState((s) => s.hiddenAreas);
   const t = useT();
   const lang = useAppState((s) => s.settings.lang);
   const collapsed = useAppState((s) => s.settings.sidebarCollapsed) && !drawer;
@@ -134,7 +117,7 @@ export function TmSide({ r, sub, go, drawer, setDrawer }: { r: Route; sub?: stri
           {NAV.map(([title, items], i) => (
             <div className="tm-sg" key={i}>
               {title && <div className="tm-sgt">{t(title)}</div>}
-              {items.map(item)}
+              {items.filter((x) => !(hiddenAreas ?? []).includes(x.key.startsWith('ws:') ? x.key.slice(3) : '')).map(item)}
             </div>
           ))}
         </div>

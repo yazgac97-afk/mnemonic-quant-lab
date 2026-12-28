@@ -18,6 +18,7 @@ import { Markdown } from '../components/Markdown';
 import { requestResume, resumableSessions, progressText } from '../../core/resume';
 import { registerSessionNames } from '../../core/sessionNames';
 import { Head, Hub, MarkBtn, Segs, ScoreChart, type HubSection } from './kit';
+import { topicStats } from '../../core/modprogress';
 
 const GROUPS: GGroup[] = ['arith', 'prob', 'combi', 'roulette', 'craps', 'baccarat', 'blackjack', 'holdem', 'omaha'];
 const GROUP_DESC: Record<GGroup, L> = {
@@ -62,6 +63,7 @@ function DrillHub({ go }: { go: ScreenProps['go'] }) {
   const t = useT();
   const lang = useLang();
   const sessions = useAppState((s) => s.sessions);
+  const skipped = useAppState((s) => s.skipped);
   const sections: HubSection[] = useMemo(() => {
     const mix: HubSection = {
       id: 'mix', title: L('Mixed', 'Karışık'), desc: L('Several topics in one round.', 'Tek turda birden çok konu.'),
@@ -75,14 +77,38 @@ function DrillHub({ go }: { go: ScreenProps['go'] }) {
       cards: TOPICS.filter((x) => x.group === g).map((x) => {
         const runs = topicRuns(sessions, x.id); const n = runs.reduce((a, r) => a + r.n, 0), ok = runs.reduce((a, r) => a + r.ok, 0);
         const line = sampleLine(x.id);
-        return { id: x.id, art: g, title: L(x.en, x.tr), blurb: L(line, line), search: `${g} ${GROUP_NAME[g].join(' ')}`, meta: n ? t(Lf('{0}% · {1} answers', '%{0} · {1} cevap', pct(ok, n), n)) : '', done: topicDone(sessions, x.id), onOpen: () => go('gdrills', x.id) };
+        const dn = topicDone(sessions, x.id);
+        return { id: x.id, art: g, title: L(x.en, x.tr), blurb: L(line, line), search: `${g} ${GROUP_NAME[g].join(' ')}`, meta: n ? t(Lf('{0}% · {1} answers', '%{0} · {1} cevap', pct(ok, n), n)) : '', done: dn, status: skipped?.[`mod:g-${g}`] ? 'skipped' as const : dn ? 'done' as const : n ? 'started' as const : 'new' as const, onOpen: () => go('gdrills', x.id) };
       }),
     }))];
-  }, [sessions, lang]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [sessions, lang, skipped]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="tm-sw">
       <Head title={t(L('Drills', 'Alıştırmalar'))} lead={t(L('Every topic from Bollman and Dittmar as a short, repeatable round. Open one to choose the length, see your statistics and a worked example.', 'Bollman ve Dittmar’daki her konu kısa, tekrarlanabilir bir tur olarak. Birini aç: uzunluğu seç, istatistiklerini ve çözümlü bir örneği gör.'))} />
-      <Hub hubKey="drills" sections={sections} placeholder={L('Search topics (e.g. outs, roulette, EV)', 'Konu ara (ör. out, rulet, beklenen değer)')} />
+      <DrillShortcuts go={go} sessions={sessions} />
+      <Hub hubKey="drills" sections={sections} placeholder={L('Search topics (e.g. outs, roulette, EV)', 'Konu ara (ör. out, rulet, beklenen değer)')} collapsible statusFilter />
+    </div>
+  );
+}
+
+/** 28 Dec 2026: three short rows on top — continue, suggested (weakest), new */
+function DrillShortcuts({ go, sessions }: { go: ScreenProps['go']; sessions: SessionRecord[] }) {
+  const t = useT();
+  const skipped = useAppState((s) => s.skipped);
+  const stats = useMemo(() => topicStats(sessions), [sessions]);
+  const live = TOPICS.filter((x) => !skipped?.[`mod:g-${x.group}`]);
+  const last = [...stats.entries()].filter(([id]) => TOPIC_BY_ID[id as GTopic]).sort((a, b) => b[1].last - a[1].last).slice(0, 3);
+  const weak = [...stats.entries()].filter(([id, x]) => TOPIC_BY_ID[id as GTopic] && x.n >= 3 && live.some((y) => y.id === id)).sort((a, b) => a[1].ok / a[1].n - b[1].ok / b[1].n).slice(0, 3);
+  const fresh = live.filter((x) => !stats.get(x.id)?.n).slice(0, 3);
+  const row = (label: L, ids: string[], extra?: (id: string) => string) => ids.length ? (
+    <div className="dsc-row"><span className="dsc-l">{t(label)}</span>{ids.map((id) => <button key={id} className="chip" onClick={() => go('gdrills', id)}>{t(tName(id))}{extra ? <span className="tiny muted"> · {extra(id)}</span> : null}</button>)}</div>
+  ) : null;
+  if (!last.length && !fresh.length) return null;
+  return (
+    <div className="dsc">
+      {row(L('Continue', 'Devam et'), last.map(([id]) => id))}
+      {row(L('Suggested (weakest)', 'Önerilen (en zayıf)'), weak.map(([id]) => id), (id) => { const x = stats.get(id)!; return `${pct(x.ok, x.n)}%`; })}
+      {row(L('New', 'Yeni'), fresh.map((x) => x.id))}
     </div>
   );
 }

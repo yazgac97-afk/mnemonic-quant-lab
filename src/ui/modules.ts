@@ -3,6 +3,10 @@ import {
   LayoutDashboard, History, GraduationCap, Brain, Calculator, Sigma, Library, Swords, FlaskConical, Sparkles, Repeat2, Activity, Lightbulb, Settings2, Shapes, Percent, ArrowLeftRight, CandlestickChart, Layers, Spline, Waves, Landmark, ShieldAlert, NotebookPen, Dices, BookOpenCheck, Gauge, Waypoints, ListOrdered, Gamepad2, Timer, Store, Spade, Sun, Map as MapIcon, BookMarked, Crosshair, FlaskRound, BookPlus, Users, ShieldCheck, Dumbbell, BookOpen, type LucideIcon,
   CircleCheckBig,
   Calculator as CalculatorIcon,
+  Layers3,
+  ScrollText,
+  Wrench,
+  ChartNoAxesCombined,
 } from 'lucide-react';
 import { L } from '../i18n/core';
 
@@ -10,7 +14,7 @@ export type ModuleId = 'dashboard' | 'academy' | 'memory' | 'math' | 'advmath' |
   | 'annual' | 'fxcarry' | 'futures' | 'indexlab' | 'options' | 'vol' | 'fixed' | 'risk'
   | 'mistakes' | 'probgym' | 'methods' | 'calibration' | 'stoch' | 'execlab' | 'games' | 'performance' | 'strategies' | 'tmtests' | 'floor' | 'optlab' | 'gamble' | 'basics' | 'today' | 'mastery' | 'books'
   | 'estimation' | 'lsl' | 'curriculum' | 'mybooks' | 'social' | 'resilience' | 'history'
-  | 'ghome' | 'gdrills' | 'gcourses' | 'mhub' | 'notebook' | 'finished' | 'calc';
+  | 'ghome' | 'gdrills' | 'gcourses' | 'mhub' | 'notebook' | 'finished' | 'calc' | 'gmodule' | 'sheet' | 'tools' | 'progress';
 
 export interface ModuleIdentity {
   icon: LucideIcon;
@@ -65,6 +69,10 @@ export const MODULES: Record<ModuleId, ModuleIdentity> = {
   resilience: { icon: ShieldCheck, accent: '#b9a3f5', label: L('Fear & Resilience', 'Korku ve Dayanıklılık'), short: L('Resilience', 'Dayanıklılık'), tagline: L('Exposure ladders, thought records and thinking traps — educational self-training', 'Maruz kalma merdivenleri, düşünce kayıtları ve düşünce tuzakları — eğitsel öz-çalışma') },
   ghome: { icon: LayoutDashboard, accent: '#e8c46a', label: L('Dashboard', 'Kontrol paneli'), short: L('Home', 'Ana'), tagline: L('Pick up where you left off, or choose what to practise', 'Kaldığın yerden devam et ya da ne çalışacağını seç') },
   gdrills: { icon: Dumbbell, accent: '#e8c46a', label: L('Drills', 'Alıştırmalar'), short: L('Drills', 'Alıştırma'), tagline: L('One topic at a time: settings, statistics, a worked example', 'Her seferinde tek konu: ayarlar, istatistik, çözümlü örnek') },
+  gmodule: { icon: Layers3, accent: '#e2b93b', label: L('Module', 'Modül'), short: L('Module', 'Modül'), tagline: L('A game module: its lessons, drills and test', 'Bir oyun modülü: dersleri, alıştırmaları ve sınavı') },
+  sheet: { icon: ScrollText, accent: '#e2b93b', label: L('What you must know', 'Bilmen gerekenler'), short: L('Must know', 'Bilmen gerekenler'), tagline: L('Tricks, mental formulas, formulas and worked examples of a module', 'Bir modülün trickleri, zihinden formülleri, formülleri ve çözümlü örnekleri') },
+  tools: { icon: Wrench, accent: '#b8c4d6', label: L('Tools', 'Araçlar'), short: L('Tools', 'Araçlar'), tagline: L('Calculator, calculators, simulators and notebook', 'Hesap makinesi, hesaplayıcılar, simülatörler ve defter') },
+  progress: { icon: ChartNoAxesCombined, accent: '#6fcf97', label: L('Progress', 'İlerleme'), short: L('Progress', 'İlerleme'), tagline: L('Modules, finished, skipped, mastery, mistakes and history', 'Modüller, bitenler, atlananlar, ustalık, hatalar ve geçmiş') },
   calc: { icon: CalculatorIcon, accent: '#e2b93b', label: L('Calculator', 'Hesap makinesi'), short: L('Calculator', 'Hesap mak.'), tagline: L('Scientific, probability, statistics and finance calculator', 'Bilimsel, olasılık, istatistik ve finans hesap makinesi') },
   finished: { icon: CircleCheckBig, accent: '#6fcf97', label: L('Finished', 'Bitirdiklerim'), short: L('Finished', 'Bitirdiklerim'), tagline: L('Modules you completed, with summaries', 'Tamamladığın modüller ve özetleri') },
   notebook: { icon: NotebookPen, accent: '#e8c46a', label: L('Notebook', 'Defter'), short: L('Notebook', 'Defter'), tagline: L('Methods and important points you saved', 'Kaydettiğin yöntemler ve önemli noktalar') },

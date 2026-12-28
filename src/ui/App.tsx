@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { FloatingCalculator } from './screens/Calculator';
 import { ZoomControl } from './components/ZoomControl';
-import { ModuleBar } from './components/ModuleBar';
+import { ModuleStrip, ModuleFooter } from './components/ModuleStrip';
 import { onAppUpdate } from '../platform';
 import { setState, useAppState, type ThemeId } from '../core/store';
 import { L, useT } from '../i18n';
@@ -240,10 +240,11 @@ export default function App() {
       <TmSide r={r} sub={sub} go={go} drawer={drawer} setDrawer={setDrawer} />
       <main className="main">
         <div className="content">
-          {!resumeId && <ModuleBar r={r} sub={sub} key={`mb-${r}/${sub ?? ''}`} />}
+          {!resumeId && <ModuleStrip r={r} sub={sub} go={go} key={`ms-${r}/${sub ?? ''}`} />}
           <Suspense fallback={<div className="route-loading" role="status">{t(L('Loading…', 'Yükleniyor…'))}</div>}>
             {resumeId ? <ResumeHost id={resumeId} key={resumeId} /> : <C go={go} sub={sub} key={`${r}/${sub ?? ''}`} />}
           </Suspense>
+          {!resumeId && <ModuleFooter r={r} sub={sub} go={go} />}
         </div>
       </main>
       {daily?.active && daily.day === dayKey(Date.now()) && r !== 'today' && (
@@ -377,10 +378,11 @@ export default function App() {
           </button>
         )}
         <div className="content">
-          {!resumeId && <ModuleBar r={r} sub={sub} key={`mb-${r}/${sub ?? ''}`} />}
+          {!resumeId && <ModuleStrip r={r} sub={sub} go={go} key={`ms-${r}/${sub ?? ''}`} />}
           <Suspense fallback={<div className="route-loading" role="status">{t(L('Loading…', 'Yükleniyor…'))}</div>}>
             {resumeId ? <ResumeHost id={resumeId} key={resumeId} /> : <C go={go} sub={sub} key={`${r}/${sub ?? ''}`} />}
           </Suspense>
+          {!resumeId && <ModuleFooter r={r} sub={sub} go={go} />}
         </div>
       </main>
       <nav className="bottom-nav" aria-label="primary">

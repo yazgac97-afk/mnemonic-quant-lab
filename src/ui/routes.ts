@@ -8,6 +8,8 @@ import { L } from '../i18n/core';
 import { MODULES, type ModuleId } from './modules';
 import { IS_GAMBLE_APP } from '../appKind';
 import { TM_NAV } from './tm/mode';
+import { initCatalog } from '../core/curriculum';
+import { GROUP_NAME } from '../engines/gamble/questions';
 
 export type Route = ModuleId;
 export interface ScreenProps {
@@ -80,6 +82,10 @@ export const SCREENS: Record<Route, Lazy> = {
   notebook: lazy(() => import('./screens/Notebook')),
   finished: lazy(() => import('./screens/Finished')),
   calc: lazy(() => import('./screens/Calculator')),
+  gmodule: lazy(() => import('./tm/GModule')),
+  sheet: lazy(() => import('./screens/SheetPage')),
+  tools: lazy(() => import('./screens/Tools')),
+  progress: lazy(() => import('./screens/ProgressHub')),
 };
 
 /** A navigation entry: a route, optionally with a sub-route (e.g. academy/major). */
@@ -151,6 +157,8 @@ const FULL_NAV: NavEntry[] = [
   e('notebook', 'intel', undefined, undefined, 'notebook notes saved methods important onenote defter not kayıt yöntem önemli'),
   e('finished', 'intel', undefined, undefined, 'finished completed modules done summary bitirdiklerim tamamlanan modül özet'),
   e('calc', 'math', undefined, undefined, 'calculator scientific probability statistics finance odds kelly binomial normal hesap makinesi bilimsel olasılık istatistik finans oran'),
+  e('progress', 'intel', undefined, undefined, 'progress modules finished skipped mastery mistakes history ilerleme modüller bitirdiklerim atlananlar ustalık hatalar geçmiş'),
+  e('tools', 'intel', undefined, undefined, 'tools calculator notebook simulators calculators araçlar hesap makinesi defter simülatör hesaplayıcı'),
   e('coach', 'intel', undefined, L('AI Coach', 'YZ Koçu'), 'ai coach tutor claude professor yz koç profesör yapay zeka'),
   e('social', 'personal', undefined, undefined, 'social intelligence body language observation interpretation scenarios conversation rapport sosyal zeka beden dili senaryo'),
   e('resilience', 'personal', undefined, undefined, 'fear anxiety resilience exposure ladder thought record cognitive distortions korku kaygı dayanıklılık maruz kalma düşünce kaydı'),
@@ -187,6 +195,9 @@ const GAMBLE_NAV: NavEntry[] = [
   e('finished', 'personal', undefined, undefined, 'finished completed modules done summary bitirdiklerim tamamlanan modül özet'),
   e('calc', 'math', undefined, undefined, 'calculator scientific probability statistics finance odds kelly binomial normal hesap makinesi bilimsel olasılık istatistik finans oran'),
   e('history', 'personal', undefined, undefined, 'results history saved sessions done exercises sonuçlar geçmiş yapılanlar kayıt'),
+  e('progress', 'personal', undefined, undefined, 'progress modules finished skipped mastery mistakes history ilerleme modüller bitirdiklerim atlananlar ustalık hatalar geçmiş'),
+  e('tools', 'personal', undefined, undefined, 'tools calculator notebook simulators calculators araçlar hesap makinesi defter simülatör hesaplayıcı'),
+  ...(['arith', 'prob', 'combi', 'roulette', 'craps', 'baccarat', 'blackjack', 'holdem', 'omaha'] as const).map((g) => e('gmodule', 'math', g, L(GROUP_NAME[g][0], GROUP_NAME[g][1]), `module modül ${GROUP_NAME[g][0]} ${GROUP_NAME[g][1]}`)),
   e('settings', 'personal', undefined, undefined, 'preferences theme language backup'),
 ];
 
@@ -195,11 +206,13 @@ export const NAV_ENTRIES: NavEntry[] = IS_GAMBLE_APP ? GAMBLE_NAV : FULL_NAV;
 /** Mnemonic Quant Lab pages grouped by area (the Trader Math library hubs read this) */
 export const MQL_NAV: NavEntry[] = FULL_NAV;
 export const MQL_WORKSPACES = FULL_WORKSPACES;
+/** the module catalog (core/curriculum) reads the MQL page labels from here */
+initCatalog(FULL_NAV);
 
 /** v0.2 Alt+1…0,−,= order (kept for muscle memory). */
 export const HOTKEY_ORDER: Route[] = IS_GAMBLE_APP ? ['basics', 'gamble', 'settings', 'today'] : ['dashboard', 'academy', 'memory', 'math', 'advmath', 'vault', 'arena', 'lab', 'coach', 'srs', 'analytics', 'settings'];
 
-export const ALL_ROUTES = (IS_GAMBLE_APP ? ['basics', 'gamble', 'settings', 'today', 'mastery', 'mistakes', 'history', 'notebook', 'finished', 'calc', ...(TM_NAV ? ['ghome', 'gdrills', 'gcourses'] : [])] : Object.keys(SCREENS).filter((k) => !['ghome', 'gdrills', 'gcourses', ...(TM_NAV ? [] : ['mhub'])].includes(k))) as Route[];
+export const ALL_ROUTES = (IS_GAMBLE_APP ? ['basics', 'gamble', 'settings', 'today', 'mastery', 'mistakes', 'history', 'notebook', 'finished', 'calc', 'sheet', 'tools', 'progress', ...(TM_NAV ? ['ghome', 'gdrills', 'gcourses', 'gmodule'] : [])] : Object.keys(SCREENS).filter((k) => !['ghome', 'gdrills', 'gcourses', 'gmodule', ...(TM_NAV ? [] : ['mhub'])].includes(k))) as Route[];
 export const HOME_ROUTE: Route = IS_GAMBLE_APP ? (TM_NAV ? 'ghome' : 'gamble') : 'dashboard';
 export function workspaceOf(r: Route): WorkspaceId {
   return NAV_ENTRIES.find((n) => n.route === r && !n.sub)?.ws ?? NAV_ENTRIES.find((n) => n.route === r)?.ws ?? 'today';

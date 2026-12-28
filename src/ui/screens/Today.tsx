@@ -6,6 +6,7 @@
  *  4. one game (gambling app: blackjack or poker trainer, alternating by day; main app: a game screen).
  * Steps with nothing to do are shown as such and skipped. Progress is kept for the day.
  */
+import { excludedKey } from '../../core/modprogress';
 import { ContinueCard } from '../components/ContinueCard';
 import { resumableSessions } from '../../core/resume';
 import { useMemo, useState, type ReactNode } from 'react';
@@ -63,16 +64,20 @@ function makePlan(now: number) {
   const memAll = buildQueue(s.memCards, s.course, false, deck);
   const memQueue = memAll.slice(0, 15);
   const srsDue = s.cards.filter((c) => !c.suspended && c.mem.due <= now).length;
-  const gDue = dueMistakes(s.mistakes, now, isG).slice(0, 10);
-  const dDue = IS_GAMBLE_APP ? [] : dueMistakes(s.mistakes, now, isDrill).slice(0, 10);
+  // 28 Dec 2026: skipped modules and hidden areas stay out of the plan
+  const out = (k: string) => excludedKey(s, k);
+  const gDue = dueMistakes(s.mistakes, now, (m) => isG(m) && !out(m.gen!)).slice(0, 10);
+  const dDue = IS_GAMBLE_APP ? [] : dueMistakes(s.mistakes, now, (m) => isDrill(m) && !out(m.gen!)).slice(0, 10);
 
   let weak: { key: string; why: WeakReason }[];
-  if (IS_GAMBLE_APP) weak = pickWeak(m, GAMBLE_CANDIDATES, 2);
+  if (IS_GAMBLE_APP) weak = pickWeak(m, GAMBLE_CANDIDATES.filter((k) => !out(k)), 2);
   else {
-    const practised = [...m.keys()].filter((k) => ANY_GEN[k]);
+    const practised = [...m.keys()].filter((k) => ANY_GEN[k] && !out(k));
     weak = pickWeak(m, practised.length >= 2 ? practised : [...practised, ...STARTER_DRILLS.filter((x) => ANY_GEN[x] && !practised.includes(x))], 2);
   }
-  const game = IS_GAMBLE_APP ? (dayN % 2 === 0 ? 'bj' : 'poker') : GAME_ROUTES[dayN % GAME_ROUTES.length].r;
+  const games = GAME_ROUTES.filter((g) => !out(g.r));
+  const gamb = (['bj', 'poker'] as const).filter((g) => !out(g === 'bj' ? 'trainer:bj-hard' : 'trainer:poker-outs'));
+  const game = IS_GAMBLE_APP ? (gamb.length ? gamb[dayN % gamb.length] : (dayN % 2 === 0 ? 'bj' : 'poker')) : (games.length ? games[dayN % games.length] : GAME_ROUTES[dayN % GAME_ROUTES.length]).r;
 
   const steps: Step[] = [];
   if (!IS_GAMBLE_APP && srsDue > 0) steps.push({ id: 'cards', title: L('Due reviews', 'Vadesi gelen tekrarlar'), detail: Lf('{0} cards are due in Spaced Repetition.', 'Aralıklı Tekrar’da {0} kartın vadesi geldi.', srsDue), minutes: Math.max(2, Math.round(srsDue * 0.15)), route: { r: 'srs', sub: 'review' } });

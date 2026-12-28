@@ -243,6 +243,14 @@ export interface AppState {
   aiLog: { t: number; role: 'user' | 'assistant'; text: string; mode: string }[];
   /** AI module summaries, kept so a finished module can be re-read without asking again (27 Dec 2026) */
   summaries?: Record<string, { t: number; text: string; lang: string }>;
+  /** module progress (28 Dec 2026): visits, last opened module (resume), "must know" sheets opened, modules marked done */
+  progress?: { visits?: Record<string, { first: number; last: number; n: number }>; last?: { id: string; route: string; sub?: string; t: number }; sheetSeen?: Record<string, number>; done?: Record<string, number>; known?: Record<string, number> };
+  /** modules the learner chose to skip (not in the plan or suggestions; undo any time) */
+  skipped?: Record<string, number>;
+  /** areas hidden from the menu, hubs and the plan (no data is removed) */
+  hiddenAreas?: string[];
+  /** intro / how-to panels the learner chose not to open automatically again */
+  hideIntro?: Record<string, number>;
   /** pages you marked as finished ("Bitirdim"), keyed route or route:sub, with the page name (27 Dec 2026) */
   pagesDone?: Record<string, { t: number; en: string; tr: string; route: string; sub?: string }>;
   /** "Probability from scratch" course progress per lesson */
