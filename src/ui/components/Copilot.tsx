@@ -8,7 +8,8 @@
  */
 import { useExamLocked } from '../../core/examLock';
 import React, { useCallback, useEffect, useRef, useState, type ClipboardEvent, type DragEvent } from 'react';
-import { ArrowUp, ImagePlus, Loader2, Sparkles, SquarePen, X, Eye, EyeOff, KeyRound, Scale, Zap, Brain, ListChecks, Lightbulb, Square, Copy, RotateCcw } from 'lucide-react';
+import { ArrowUp, ImagePlus, Loader2, Sparkles, SquarePen, X, Eye, EyeOff, KeyRound, Scale, Zap, Brain, ListChecks, Lightbulb, Square, Copy, RotateCcw, Crop, Quote } from 'lucide-react';
+import { toShot, startSnip, ASK_EVENT, type AskDetail } from './aiBus';
 import { moduleKnowledge, cleanPageText } from '../../ai/knowledge';
 import { L, useT } from '../../i18n';
 import { useAppState } from '../../core/store';
@@ -40,22 +41,6 @@ function saveMsgs(m: Msg[]) {
   try { localStorage.setItem(STORE, JSON.stringify(m.slice(-40).map((x) => ({ ...x, shots: x.shots?.length ? x.shots.map(() => '') : undefined, page: undefined })))); } catch { /* full or unavailable */ }
 }
 
-/** Shrink a picked/pasted image so it is quick to send (long side ≤ 1568 px, JPEG). */
-async function toShot(file: Blob): Promise<Shot> {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = await new Promise<HTMLImageElement>((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = url; });
-    const k = Math.min(1, 1568 / Math.max(img.naturalWidth, img.naturalHeight));
-    const c = document.createElement('canvas');
-    c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
-    const g = c.getContext('2d')!;
-    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
-    g.drawImage(img, 0, 0, c.width, c.height);
-    const data = c.toDataURL('image/jpeg', 0.88);
-    return { mediaType: 'image/jpeg', base64: data.split(',')[1], url: data };
-  } finally { URL.revokeObjectURL(url); }
-}
-
 /** Visible text of the current page (28 Dec 2026: cleaned — no menus, buttons, inputs or panels; short). */
 function pageText(): string {
   const crumb = ((document.querySelector('.mstrip-crumb') as HTMLElement | null)?.innerText ?? '').replace(/\s*\n\s*/g, ' ').trim();
@@ -77,6 +62,8 @@ export function Copilot() {
   const [msgs, setMsgs] = useState<Msg[]>(loadMsgs);
   const [draft, setDraft] = useState('');
   const [shots, setShots] = useState<Shot[]>([]);
+  // 28 Dec 2026: a passage selected on the page or inside an answer, asked about with the next question
+  const [quote, setQuote] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [sharePage, setSharePage] = useState(true);
@@ -123,6 +110,26 @@ export function Copilot() {
     return () => { window.removeEventListener('mql:copilot-toggle', onToggle); window.removeEventListener('keydown', onKey); window.removeEventListener('mql:copilot', onOpen); window.removeEventListener('mql:copilot-close', onClose); };
   }, []);
 
+  // asks from the page: selected text, a screen snip, preset questions — open, and send straight away when asked
+  const sendRef = useRef<(text?: string, base?: Msg[], opt?: { images?: Shot[]; quote?: string }) => Promise<void>>(async () => undefined);
+  useEffect(() => {
+    const onAsk = (e: Event) => {
+      const d = (e as CustomEvent<AskDetail>).detail ?? {};
+      setOpen(true); setErr('');
+      if (d.send && (d.prompt || d.image || d.quote)) {
+        // wait one frame so the panel is mounted, then send with exactly this image / quote
+        setTimeout(() => void sendRef.current(d.prompt ?? '', undefined, { images: d.image ? [d.image] : [], quote: d.quote ?? '' }), 30);
+      } else {
+        if (d.quote) setQuote(d.quote);
+        if (d.image) setShots((x) => [...x, d.image!].slice(0, MAX_SHOTS));
+        if (d.prompt) setDraft(d.prompt);
+        setTimeout(() => inputRef.current?.focus(), 60);
+      }
+    };
+    window.addEventListener(ASK_EVENT, onAsk);
+    return () => window.removeEventListener(ASK_EVENT, onAsk);
+  }, []);
+
   const addFiles = useCallback(async (files: Iterable<File | Blob>) => {
     const imgs = [...files].filter((f) => f.type.startsWith('image/'));
     if (!imgs.length) return;
@@ -132,15 +139,20 @@ export function Copilot() {
     } catch { setErr(t(L('That image could not be read.', 'Bu görsel okunamadı.'))); }
   }, [t]);
 
-  const send = async (text = draft, base?: Msg[]) => {
-    const q = text.trim() || (shots.length ? (lang === 'tr' ? 'Bu ekran görüntüsünü açıkla ve içindeki soruyu adım adım çöz.' : 'Explain this screenshot and solve the question in it step by step.') : '');
+  const send = async (text = draft, base?: Msg[], opt?: { images?: Shot[]; quote?: string }) => {
+    const useShots = opt?.images ?? shots;
+    const useQuote = (opt?.quote ?? quote).trim();
+    const q0 = text.trim() || (useShots.length ? (lang === 'tr' ? 'Bu ekran görüntüsünü açıkla ve içindeki soruyu adım adım çöz.' : 'Explain this screenshot and solve the question in it step by step.') : '');
+    if (!q0 && !useQuote) return;
+    // a selected passage goes in front of the question as a quote
+    const q = useQuote ? `> ${useQuote.slice(0, 4000).replace(/\n/g, '\n> ')}\n\n${q0 || (lang === 'tr' ? 'Bu seçili kısmı açıkla.' : 'Explain this selected part.')}` : q0;
     if (!q || busy || !ready) return;
     const page = sharePage ? pageText() : '';
-    const mine: Msg = { role: 'user', text: q, shots: shots.map((s) => s.url), page };
+    const mine: Msg = { role: 'user', text: q, shots: useShots.map((s) => s.url), page };
     const next = [...(base ?? msgs), mine];
     setMsgs([...next, { role: 'assistant', text: '' }]); setDraft(''); setErr(''); setBusy(true);
-    const images = shots.map(({ mediaType, base64 }) => ({ mediaType, base64 }));
-    setShots([]);
+    const images = useShots.map(({ mediaType, base64 }) => ({ mediaType, base64 }));
+    setShots([]); setQuote('');
     const ac = new AbortController(); abortRef.current = ac;
     const put = (txt: string) => setMsgs((m) => { const c = m.slice(); c[c.length - 1] = { role: 'assistant', text: txt }; return c; });
     try {
@@ -152,6 +164,7 @@ export function Copilot() {
       setErr(e instanceof Error ? e.message : String(e));
     } finally { setBusy(false); abortRef.current = null; }
   };
+  sendRef.current = send;
   const stop = () => abortRef.current?.abort();
   /** ask the last question again (drops the last answer) */
   const regenerate = () => {
@@ -234,7 +247,7 @@ export function Copilot() {
                       {m.shots && m.shots.length > 0 && (
                         <div className="cp-shots">{m.shots.map((u, j) => (u ? <img key={j} src={u} alt="" /> : <span key={j} className="cp-shot-gone">🖼</span>))}</div>
                       )}
-                      {m.role === 'user' ? <div className="cp-bubble">{m.text}</div> : (
+                      {m.role === 'user' ? <div className="cp-bubble">{m.text.startsWith('> ') ? <Markdown text={m.text} /> : m.text}</div> : (
                         streaming && !m.text ? <div className="cp-thinking"><Loader2 size={15} className="spin" />{t(L('Thinking…', 'Düşünüyor…'))}</div> : (
                           <div className={`cp-answer ${streaming ? 'live' : ''}`}><Markdown text={withCalc(m.text)} /></div>
                         )
@@ -265,6 +278,9 @@ export function Copilot() {
                     </button>
                   ))}
                 </div>
+                {quote && (
+                  <div className="cp-quote"><Quote size={13} /><span>{quote.length > 220 ? `${quote.slice(0, 220)}…` : quote}</span><button type="button" onClick={() => setQuote('')} aria-label={t(L('Remove the quote', 'Alıntıyı kaldır'))}><X size={12} /></button></div>
+                )}
                 {shots.length > 0 && (
                   <div className="cp-pending">
                     {shots.map((s, i) => (
@@ -273,12 +289,13 @@ export function Copilot() {
                   </div>
                 )}
                 <div className="cp-row">
+                  <button type="button" className="btn ghost cp-attach" onClick={() => startSnip()} disabled={busy} aria-label={t(L('Select a part of the screen (S)', 'Ekrandan bölüm seç (S)'))} title={t(L('Select a part of the screen and ask about it (S)', 'Ekrandan bir bölüm seç ve onu sor (S)'))}><Crop size={18} /></button>
                   <button type="button" className="btn ghost cp-attach" onClick={() => fileRef.current?.click()} disabled={shots.length >= MAX_SHOTS} aria-label={t(L('Attach a screenshot', 'Ekran görüntüsü ekle'))} title={t(L('Attach a screenshot', 'Ekran görüntüsü ekle'))}><ImagePlus size={18} /></button>
                   <textarea ref={inputRef} className="input" rows={1} value={draft} placeholder={t(L('Ask about this page…', 'Bu sayfayla ilgili sor…'))}
                     onChange={(e) => { setDraft(e.target.value); e.target.style.height = 'auto'; e.target.style.height = `${Math.min(140, e.target.scrollHeight)}px`; }}
                     onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(); } }} />
                   {busy ? <button type="button" className="btn cp-send cp-stop" onClick={stop} aria-label={t(L('Stop', 'Durdur'))} title={t(L('Stop', 'Durdur'))}><Square size={14} fill="currentColor" /></button>
-                    : <button className="btn primary cp-send" disabled={!draft.trim() && !shots.length} aria-label={t(L('Send', 'Gönder'))}><ArrowUp size={18} /></button>}
+                    : <button className="btn primary cp-send" disabled={!draft.trim() && !shots.length && !quote} aria-label={t(L('Send', 'Gönder'))}><ArrowUp size={18} /></button>}
                 </div>
                 <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => { if (e.target.files) void addFiles(e.target.files); e.target.value = ''; }} />
               </form>

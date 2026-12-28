@@ -152,3 +152,20 @@ html.cp-resizing .shell, html.cp-resizing .tm-shell .main { transition: none !im
 .bx-end .msum { width: 100%; }
 .fin-row .tm-done { color: #6fcf97; }
 .fin-row .msum-panel { margin-top: 12px; }
+
+/* 28 Dec 2026: selection toolbar, screen snip, quoted passage */
+.sel-ask { position: fixed; z-index: 70; transform: translateX(-50%); display: flex; gap: 2px; padding: 4px; border-radius: 12px; background: var(--tm-bg, #14161c); border: 1px solid var(--tm-bd2, var(--border-default)); box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+.sel-ask button { display: inline-flex; align-items: center; gap: 5px; background: none; border: 0; color: var(--text); font-size: 13px; padding: 6px 9px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+.sel-ask button:hover { background: color-mix(in srgb, var(--tm-acc, #e2b93b) 16%, transparent); }
+.sel-ask button.x { color: var(--text-muted, #999); padding: 6px; }
+@media (pointer: coarse) { .sel-ask button { padding: 9px 10px; font-size: 14px; } }
+.snip-layer { position: fixed; inset: 0; z-index: 9990; cursor: crosshair; background: rgba(0,0,0,.28); touch-action: none; }
+.snip-box { position: fixed; border: 2px solid var(--tm-acc, #e2b93b); background: rgba(226,185,59,.10); box-shadow: 0 0 0 9999px rgba(0,0,0,.35); pointer-events: none; }
+.snip-hint { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; padding: 8px 12px; border-radius: 10px; background: var(--tm-bg, #14161c); border: 1px solid var(--tm-bd2, var(--border-default)); color: var(--text); font-size: 13px; }
+.snip-hint button { background: none; border: 1px solid var(--tm-bd2, var(--border-default)); color: var(--text); border-radius: 8px; padding: 3px 10px; cursor: pointer; }
+.snip-busy { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 9990; padding: 8px 14px; border-radius: 10px; background: var(--tm-bg, #14161c); border: 1px solid var(--tm-bd2, var(--border-default)); font-size: 13px; }
+.cp-quote { display: flex; gap: 8px; align-items: flex-start; padding: 7px 10px; margin-bottom: 6px; border-left: 3px solid var(--tm-acc, #e2b93b); background: color-mix(in srgb, var(--tm-acc, #e2b93b) 8%, transparent); border-radius: 6px; font-size: 13px; }
+.cp-quote span { flex: 1; white-space: pre-wrap; max-height: 5.5em; overflow: hidden; }
+.cp-quote button { background: none; border: 0; color: var(--text-muted, #999); cursor: pointer; }
+.cp-bubble blockquote { margin: 0 0 6px; padding-left: 8px; border-left: 3px solid var(--tm-acc, #e2b93b); opacity: .85; font-size: 13px; }
+.cp-bubble p { margin: 0; }

@@ -19,6 +19,11 @@ contextBridge.exposeInMainWorld('mqlClip', {
   copyImage: (dataURL) => ipcRenderer.invoke('mql-copy-image', String(dataURL ?? '')),
 });
 
+// screen snip (28 Dec 2026): the window's own pixels for a box in page coordinates (zoom taken into account)
+contextBridge.exposeInMainWorld('mqlCapture', {
+  rect: (r) => { const z = webFrame.getZoomFactor(); return ipcRenderer.invoke('mql-capture-rect', { x: r.x * z, y: r.y * z, width: r.width * z, height: r.height * z }); },
+});
+
 // zoom in / out (27 Dec 2026): the real page zoom, so the layout reflows like browser zoom
 contextBridge.exposeInMainWorld('mqlZoom', {
   get: () => webFrame.getZoomFactor(),

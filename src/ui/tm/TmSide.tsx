@@ -1,11 +1,12 @@
 /** Left menu of the Trader Math navigation (phone: drawer from a large ☰ button; the back gesture closes it). */
+import { startSnip } from '../components/aiBus';
 import { ZoomControl } from '../components/ZoomControl';
 import { L, useT } from '../../i18n';
 import { setState, useAppState } from '../../core/store';
 import type { Route } from '../routes';
 import { LogoSymbol } from '../components/brand';
 import { APP_NAME } from '../../appKind';
-import { LayoutDashboard, Layers, Dumbbell, ClipboardCheck, BookOpen, TrendingUp, Settings2, Sparkles, PanelLeft, Brain, Sigma, Landmark, Swords, Lightbulb, Users, Wrench } from 'lucide-react';
+import { LayoutDashboard, Layers, Dumbbell, ClipboardCheck, BookOpen, TrendingUp, Settings2, Sparkles, PanelLeft, Brain, Sigma, Landmark, Swords, Lightbulb, Users, Wrench, Crop } from 'lucide-react';
 import { IS_GAMBLE_APP } from '../../appKind';
 import { MQL_NAV } from '../routes';
 import { moduleFor, moduleById } from '../../core/curriculum';
@@ -104,6 +105,7 @@ export function TmSide({ r, sub, go, drawer, setDrawer }: { r: Route; sub?: stri
       <header className="tm-top">
         <button className="tm-menu" aria-label={t(L('Menu', 'Menü'))} aria-expanded={drawer} onClick={() => setDrawer(!drawer)}><i /><i /><i /></button>
         <button className="tm-logo" onClick={() => go('ghome')}><LogoSymbol size={26} /><span>{APP_NAME}</span></button>
+        <button className="tm-top-ai" onClick={() => startSnip()} aria-label={t(L('Select a part of the screen and ask the AI', 'Ekrandan bölüm seç, YZ’ye sor'))} title={t(L('Select a part of the screen (S)', 'Ekrandan bölüm seç (S)'))}><Crop size={15} /></button>
         <button className="tm-top-ai" onClick={() => window.dispatchEvent(new Event('mql:copilot-toggle'))} aria-label={t(L('AI coach', 'YZ koçu'))}><Sparkles size={15} />{t(L('AI', 'YZ'))}</button>
         {langBtn()}
       </header>

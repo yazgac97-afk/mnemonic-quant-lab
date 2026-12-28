@@ -175,4 +175,11 @@ async function clipWrite({ text, html, png }) {
 }
 ipcMain.handle('mql-copy-rich', async (_e, html, text) => { await clipWrite({ html, text }); return true; });
 ipcMain.handle('mql-copy-text', async (_e, text) => { clipboard.writeText(String(text ?? '')); return true; });
+ipcMain.handle('mql-capture-rect', async (e, r) => {
+  const win = BrowserWindow.fromWebContents(e.sender);
+  if (!win) return '';
+  const rect = { x: Math.max(0, Math.round(r.x)), y: Math.max(0, Math.round(r.y)), width: Math.max(1, Math.round(r.width)), height: Math.max(1, Math.round(r.height)) };
+  const img = await win.webContents.capturePage(rect);
+  return img.toDataURL();
+});
 ipcMain.handle('mql-copy-image', async (_e, dataURL) => { await clipWrite({ png: nativeImage.createFromDataURL(String(dataURL)).toPNG() }); return true; });

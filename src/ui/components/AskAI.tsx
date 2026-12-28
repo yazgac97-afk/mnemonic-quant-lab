@@ -27,12 +27,12 @@ export function localExplanation(context: string): string {
 }
 
 /** Closed during a running test (opens again after the answers are submitted). */
-export function AskAI(props: { context: string; suggestions?: string[]; local?: string }) {
+export function AskAI(props: { context: string; suggestions?: string[]; local?: string; autoAsk?: string }) {
   const t = useT();
   if (useExamLocked()) return <div className="small faint">{t(L('AI help opens after you submit the test.', 'YZ yardımı testi teslim edince açılır.'))}</div>;
   return <AskAIInner {...props} />;
 }
-function AskAIInner({ context, suggestions = [], local }: { context: string; suggestions?: string[]; local?: string }) {
+function AskAIInner({ context, suggestions = [], local, autoAsk }: { context: string; suggestions?: string[]; local?: string; autoAsk?: string }) {
   const t = useT();
   const [msgs, setMsgs] = useState<ChatMsg[]>([]);
   const [draft, setDraft] = useState('');
@@ -68,6 +68,14 @@ function AskAIInner({ context, suggestions = [], local }: { context: string; sug
       setDraft(q);
     } finally { if (my === token.current) { setBusy(false); setLive(''); } }
   };
+  // 28 Dec 2026: buttons like "Explain the intuition" ask at once when the panel opens (they used to wait for a click)
+  const asked = useRef('');
+  useEffect(() => {
+    if (!autoAsk || !ready || asked.current === `${context}|${autoAsk}`) return;
+    asked.current = `${context}|${autoAsk}`;
+    const id = setTimeout(() => void send(autoAsk, []), 0);
+    return () => clearTimeout(id);
+  }, [autoAsk, context, ready]); // eslint-disable-line react-hooks/exhaustive-deps
   const cancel = () => { abort.current?.abort(); token.current++; setBusy(false); setLive(''); setMsgs((m) => (m.length && m[m.length - 1].role === 'user' ? m.slice(0, -1) : m)); setDraft(lastQ); };
 
   const ctxView = (
@@ -104,6 +112,13 @@ function AskAIInner({ context, suggestions = [], local }: { context: string; sug
           <div className="small" style={{ color: 'var(--red)' }}>{err}</div>
           <div className="row gap-s"><button className="btn sm" onClick={() => send(lastQ)}>{t(L('Try again', 'Tekrar dene'))}</button></div>
           <details className="small"><summary>{t(L('Local explanation meanwhile', 'Bu arada yerel açıklama'))}</summary><Markdown text={local ?? localExplanation(context)} /></details>
+        </div>
+      )}
+      {!busy && msgs.length > 0 && msgs[msgs.length - 1].role === 'assistant' && (
+        <div className="row wrap gap-s">
+          {[L('Shorter', 'Daha kısa'), L('More detail', 'Daha detaylı'), L('What is the intuition?', 'Sezgisi ne?'), L('Give a numerical example', 'Sayısal bir örnek ver')].map((f) => (
+            <button key={f.en} className="btn ghost small" onClick={() => send(t(f))}>{t(f)}</button>
+          ))}
         </div>
       )}
       {!msgs.length && suggestions.length > 0 && (

@@ -1,4 +1,6 @@
 import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { SelectionAsk } from './components/SelectionAsk';
+import { Snip } from './components/Snip';
 import { FloatingCalculator } from './screens/Calculator';
 import { ZoomControl } from './components/ZoomControl';
 import { ModuleStrip, ModuleFooter } from './components/ModuleStrip';
@@ -256,6 +258,8 @@ export default function App() {
       )}
       <Copilot />
       <FloatingCalculator />
+      <SelectionAsk />
+      <Snip />
       <CommandPalette open={palette} onClose={() => setPalette(false)} go={go} actions={actions} lang={settings.lang} />
       {updateReady && (
         <div className="update-toast" role="status">
@@ -418,6 +422,8 @@ export default function App() {
       )}
       <Copilot />
       <FloatingCalculator />
+      <SelectionAsk />
+      <Snip />
       <CommandPalette open={palette} onClose={() => setPalette(false)} go={go} actions={actions} lang={settings.lang} />
       {updateReady && (
         <div className="update-toast" role="status">
