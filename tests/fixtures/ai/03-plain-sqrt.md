@@ -1,0 +1,1 @@
+Volatility scales with sqrt(T), so over 4 days sigma becomes 2 times larger. Daily vol is annual / sqrt(252).

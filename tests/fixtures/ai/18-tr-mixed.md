@@ -1,0 +1,1 @@
+Kasa avantajı $HA = -E$ olur. Örnek: \(E = -\frac{1}{37}\) ise $HA \approx 2.70\%$.

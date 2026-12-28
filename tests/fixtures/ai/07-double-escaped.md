@@ -1,0 +1,1 @@
+The forward is $F = S \\frac{1 + r_d \\tau}{1 + r_f \\tau}$ and the delta is $\\Delta = N(d_1)$.

@@ -1,0 +1,1 @@
+The probability of no six in four rolls is (5/6)^4 which is about 0.48, and 2^10 = 1024.

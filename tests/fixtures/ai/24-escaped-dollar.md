@@ -1,0 +1,1 @@
+A price of \$5 is not maths, but $x^2$ is.

@@ -31,8 +31,8 @@ describe('formatAiText', () => {
     expect(formatAiText('$$\\frac{a}{b}$$')).toBe('$$\\frac{a}{b}$$');
   });
   it('tutor and copilot prompts carry the formatting rule, JSON modes do not', () => {
-    expect(systemPrompt('tutor', 'en')).toContain('FORMAT (mandatory)');
-    expect(systemPrompt('copilot', 'tr')).toContain('FORMAT (mandatory)');
-    expect(systemPrompt('exercise', 'en')).not.toContain('FORMAT (mandatory)');
+    expect(systemPrompt('tutor', 'en')).toContain('ANSWER SHAPE (mandatory');
+    expect(systemPrompt('copilot', 'tr')).toContain('ANSWER SHAPE (mandatory');
+    expect(systemPrompt('exercise', 'en')).not.toContain('ANSWER SHAPE (mandatory');
   });
 });

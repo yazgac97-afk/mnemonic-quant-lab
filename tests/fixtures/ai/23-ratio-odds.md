@@ -1,0 +1,1 @@
+True odds of 4 against 7 are 2:1, written $2:1$ or 2 to 1.

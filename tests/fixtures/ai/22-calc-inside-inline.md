@@ -1,0 +1,1 @@
+Implied repo: $r = \left(\frac{105}{100} - 1\right)\frac{365}{60} = [[calc: (105/100-1)*365/60]]$.

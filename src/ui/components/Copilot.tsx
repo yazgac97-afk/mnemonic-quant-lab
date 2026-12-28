@@ -9,7 +9,7 @@
 import { useExamLocked } from '../../core/examLock';
 import React, { useCallback, useEffect, useRef, useState, type ClipboardEvent, type DragEvent } from 'react';
 import { ArrowUp, ImagePlus, Loader2, Sparkles, SquarePen, X, Eye, EyeOff, KeyRound, Scale, Zap, Brain, ListChecks, Lightbulb, Square, Copy, RotateCcw } from 'lucide-react';
-import { courseKnowledge } from '../../ai/knowledge';
+import { moduleKnowledge, cleanPageText } from '../../ai/knowledge';
 import { L, useT } from '../../i18n';
 import { useAppState } from '../../core/store';
 import { formatAiText } from '../../ai/format';
@@ -56,12 +56,11 @@ async function toShot(file: Blob): Promise<Shot> {
   } finally { URL.revokeObjectURL(url); }
 }
 
-/** Visible text of the current page (the screen content only, not menus). */
+/** Visible text of the current page (28 Dec 2026: cleaned — no menus, buttons, inputs or panels; short). */
 function pageText(): string {
-  const el = document.querySelector('.main .content') as HTMLElement | null;
-  const crumb = ((document.querySelector('.topbar .crumb') as HTMLElement | null)?.innerText ?? '').replace(/\s*\n\s*/g, ' › ').trim();
-  const body = (el?.innerText ?? '').replace(/\n{3,}/g, '\n\n').trim();
-  return `${crumb ? `Page: ${crumb}\n` : ''}${body}`.slice(0, 8000);
+  const crumb = ((document.querySelector('.mstrip-crumb') as HTMLElement | null)?.innerText ?? '').replace(/\s*\n\s*/g, ' ').trim();
+  const body = cleanPageText();
+  return `${crumb ? `Page: ${crumb}\n` : ''}${body}`;
 }
 
 /** Calc tags → numbers, LaTeX tidied (shared with every AI panel). */
@@ -146,7 +145,7 @@ export function Copilot() {
     const put = (txt: string) => setMsgs((m) => { const c = m.slice(); c[c.length - 1] = { role: 'assistant', text: txt }; return c; });
     try {
       const history: ChatMsg[] = next.slice(-20).map((m) => ({ role: m.role, content: m.text }));
-      const reply = await askAI('copilot', history, { includeRecentSessions: false, images, page, app: APP_NAME, knowledge: courseKnowledge(lang), onDelta: put, signal: ac.signal });
+      const reply = await askAI('copilot', history, { includeRecentSessions: false, images, page, app: APP_NAME, knowledge: moduleKnowledge(lang), onDelta: put, signal: ac.signal });
       put(reply || (ac.signal.aborted ? t(L('(stopped)', '(durduruldu)')) : ''));
     } catch (e) {
       setMsgs((m) => (m.length && m[m.length - 1].role === 'assistant' && !m[m.length - 1].text ? m.slice(0, -1) : m));
@@ -162,7 +161,9 @@ export function Copilot() {
     void send(msgs[k].text, msgs.slice(0, k));
   };
   const copy = (i: number, txt: string) => { void navigator.clipboard?.writeText(withCalc(txt)).then(() => { setCopied(i); setTimeout(() => setCopied(-1), 1400); }); };
+  // 28 Dec 2026: "Shorter" / "More detail" first — they change the answer length without retyping
   const FOLLOW = [
+    L('Shorter, please — key result and steps only', 'Daha kısa — sadece sonuç ve adımlar'), L('More detail, step by step', 'Daha detaylı, adım adım'),
     L('Simpler, please', 'Daha basit anlat'), L('Give a numerical example', 'Sayısal bir örnek ver'),
     L('What is the intuition?', 'Sezgisi ne?'), L('Test me with one question', 'Bana bir soru sor'),
   ];

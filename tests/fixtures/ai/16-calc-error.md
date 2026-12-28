@@ -1,0 +1,1 @@
+The value is [[calc: foo(3)]] and the rest is fine: $x = 2$.

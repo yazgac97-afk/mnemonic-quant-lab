@@ -1,0 +1,1 @@
+If you bet $10 and lose, you lose 10 units.

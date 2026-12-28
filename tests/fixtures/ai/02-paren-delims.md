@@ -1,0 +1,1 @@
+The pass line wins with probability \(\frac{244}{495}\) so the edge is \[ HA = 1 - 2\cdot\frac{244}{495} \]

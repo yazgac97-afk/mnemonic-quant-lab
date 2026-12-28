@@ -1,0 +1,1 @@
+The edge is $5.26\%$ and the tie bet $14.36\%$ in an 8-deck shoe.

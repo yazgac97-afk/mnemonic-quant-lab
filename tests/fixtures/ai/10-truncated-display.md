@@ -1,0 +1,3 @@
+The binomial probability is
+
+$$P(X=k) = \binom{n}{k} p^k (1-p)^{n-k}

@@ -1,0 +1,1 @@
+So the house advantage is $\frac{2}{38} \approx 5.26\%$ and for the five-number bet it is $\frac{3}{38
