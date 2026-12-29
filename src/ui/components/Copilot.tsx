@@ -1,58 +1,70 @@
 /**
- * The AI assistant built into every page. A button in the corner opens a panel that becomes part of the page
- * (Dec 2026): on wide screens a column on the right and on phones a band at the bottom — the page shrinks
- * beside it instead of being covered, and the edge can be dragged to resize. Answers stream in as they are
- * written (Stop, Copy, Regenerate, follow-up chips), like Marginalia's AI. The panel stays open while you move between pages. Each question
- * is sent with the text of the page you are looking at, plus any screenshots you attach (file picker,
- * paste with Ctrl+V, or drag and drop). Numbers in answers go through the [[calc:]] engine.
+ * The AI assistant built into every page — the app's only AI conversation (29 Dec 2026).
+ * Every entry point opens this one panel and writes into this one history: the corner button / top bar, text
+ * selected on a page or in an answer, a screen snip, the AI buttons of lessons and exercises ("Explain the
+ * intuition", "Ask about this question"), and the AI coach's modes (chosen in the panel header).
+ * The panel becomes part of the page (a column on the right, a band at the bottom on phones); the page shrinks
+ * beside it instead of being covered, and the edge can be dragged to resize. Answers stream in (Stop, Copy,
+ * Regenerate, three follow-ups). Above the input the panel shows exactly what goes with the question (page text,
+ * the module's sheet, an exercise, a quote, images); the key is never part of it. Numbers in answers go through
+ * the [[calc:]] engine.
  */
 import { useExamLocked } from '../../core/examLock';
 import React, { useCallback, useEffect, useRef, useState, type ClipboardEvent, type DragEvent } from 'react';
-import { ArrowUp, ImagePlus, Loader2, Sparkles, SquarePen, X, Eye, EyeOff, KeyRound, Scale, Zap, Brain, ListChecks, Lightbulb, Square, Copy, RotateCcw, Crop, Quote } from 'lucide-react';
+import { ArrowUp, ImagePlus, Loader2, Sparkles, SquarePen, X, KeyRound, Square, Copy, RotateCcw, Crop, Quote, Check, Paperclip } from 'lucide-react';
 import { toShot, startSnip, ASK_EVENT, type AskDetail } from './aiBus';
 import { moduleKnowledge, cleanPageText } from '../../ai/knowledge';
-import { L, useT } from '../../i18n';
+import { L, Lf, useT } from '../../i18n';
 import { useAppState } from '../../core/store';
 import { formatAiText } from '../../ai/format';
 import { NoteActions } from './NoteActions';
-import { askAI, aiConfigured, onAiConfigChange, setDeviceKey, testDeviceKey, type AiImage, type ChatMsg } from '../../ai/client';
+import { askAI, aiConfigured, onAiConfigChange, setDeviceKey, testDeviceKey, type AiImage, type AiMode, type ChatMsg } from '../../ai/client';
+import { PANEL_MODES, NEEDS_PERFORMANCE, STYLES, withMaterial } from '../../ai/modes';
 import { APP_NAME } from '../../appKind';
 import { Markdown } from './Markdown';
+import { fitMath } from './fitMath';
 import './copilot.css';
 
 type Shot = AiImage & { url: string };
-type Msg = { role: 'user' | 'assistant'; text: string; shots?: string[]; page?: string };
+type Msg = {
+  role: 'user' | 'assistant'; text: string; shots?: string[];
+  /** what the model received for this turn when it differs from what is shown (exercise / lesson material) */
+  model?: string; mode?: AiMode;
+  /** labels of what went with the question (shown under it) */
+  sent?: string[]; ctxLabel?: string;
+};
 const STORE = 'mql.copilot.v1';
-/** One-tap questions: the topic is what you typed, or the page you are on. */
-const QUICK = [
-  { id: 'rules', icon: <Scale size={14} />, label: L('Rules', 'Kurallar'), ask: L('RULES — {t}: give me the rules and formulas, precisely, and when each one applies.', 'KURALLAR — {t}: kuralları ve formülleri net biçimde ver, hangisi ne zaman geçerli söyle.') },
-  { id: 'shortcuts', icon: <Zap size={14} />, label: L('Shortcuts', 'Kısayollar'), ask: L('SHORTCUTS — {t}: quick mental tricks and approximations I can use at the table, and when they are exact or only approximate.', 'KISAYOLLAR — {t}: masada kullanabileceğim hızlı akıl yolları ve yaklaşık hesaplar; hangisi kesin, hangisi yaklaşık söyle.') },
-  { id: 'memory', icon: <Brain size={14} />, label: L('Memory techniques', 'Hafıza teknikleri'), ask: L('MEMORY TECHNIQUES — {t}: how do I remember this for good? Use the app’s memory methods (image, story, contrast, chunking, pattern, rhyme, anchor, memory palace).', 'HAFIZA TEKNİKLERİ — {t}: bunu kalıcı olarak nasıl hatırlarım? Uygulamanın hafıza yöntemlerini kullan (imge, hikâye, karşıtlık, parçalama, örüntü, kafiye, çapa, hafıza sarayı).') },
-  { id: 'examples', icon: <ListChecks size={14} />, label: L('Examples', 'Örnekler'), ask: L('EXAMPLES — {t}: two or three worked casino or poker examples, step by step, with the numbers.', 'ÖRNEKLER — {t}: kumarhane veya pokerden iki-üç çözümlü örnek, adım adım ve sayılarıyla.') },
-  { id: 'intuition', icon: <Lightbulb size={14} />, label: L('Intuition', 'Sezgi'), ask: L('INTUITION — {t}: why is it true? Explain the intuition in plain words with a picture or a tiny case I can count by hand, before any formula.', 'SEZGİ — {t}: bu neden doğru? Formülden önce, sade kelimelerle, bir resim ya da elle sayabileceğim küçük bir örnekle sezgisini anlat.') },
-];
 const MAX_SHOTS = 5;
 
 function loadMsgs(): Msg[] {
   try { return (JSON.parse(localStorage.getItem(STORE) || '[]') as Msg[]).slice(-40); } catch { return []; }
 }
 function saveMsgs(m: Msg[]) {
-  // screenshots are not kept between sessions (size); only a marker that there were some
-  try { localStorage.setItem(STORE, JSON.stringify(m.slice(-40).map((x) => ({ ...x, shots: x.shots?.length ? x.shots.map(() => '') : undefined, page: undefined })))); } catch { /* full or unavailable */ }
+  // screenshots and attached material are not kept between sessions (size); only markers that there were some
+  try { localStorage.setItem(STORE, JSON.stringify(m.slice(-40).map((x) => ({ ...x, shots: x.shots?.length ? x.shots.map(() => '') : undefined, model: undefined })))); } catch { /* full or unavailable */ }
 }
 
-/** Visible text of the current page (28 Dec 2026: cleaned — no menus, buttons, inputs or panels; short). */
+/** Visible text of the current page (cleaned — no menus, buttons, inputs or panels; short). */
 function pageText(): string {
   const crumb = ((document.querySelector('.mstrip-crumb') as HTMLElement | null)?.innerText ?? '').replace(/\s*\n\s*/g, ' ').trim();
   const body = cleanPageText();
   return `${crumb ? `Page: ${crumb}\n` : ''}${body}`;
 }
 
-/** Calc tags → numbers, LaTeX tidied (shared with every AI panel). */
 const withCalc = formatAiText;
+
+/** a friendlier line for the errors people actually meet, plus what to do */
+function errorKind(msg: string): 'key' | 'net' | 'busy' | 'other' {
+  if (/401|anahtar|api key|not set up|kurulmadı/i.test(msg)) return 'key';
+  if (/ulaşılamadı|could not reach|network|bağlantı/i.test(msg)) return 'net';
+  if (/429|529|overloaded|5\d\d|kota|quota|rate/i.test(msg)) return 'busy';
+  return 'other';
+}
 
 export function Copilot() {
   const examLocked = useExamLocked(); // closed during a test until the answers are submitted
+  const lockedRef = useRef(examLocked);
+  lockedRef.current = examLocked;
   useEffect(() => { if (examLocked) setOpen(false); }, [examLocked]);
   const t = useT();
   const lang = useAppState((s) => s.settings.lang);
@@ -62,11 +74,13 @@ export function Copilot() {
   const [msgs, setMsgs] = useState<Msg[]>(loadMsgs);
   const [draft, setDraft] = useState('');
   const [shots, setShots] = useState<Shot[]>([]);
-  // 28 Dec 2026: a passage selected on the page or inside an answer, asked about with the next question
   const [quote, setQuote] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [sharePage, setSharePage] = useState(true);
+  const [shareSheet, setShareSheet] = useState(true);
+  const [mode, setMode] = useState<AiMode>('copilot');
+  const [style, setStyle] = useState('');
   const [drag, setDrag] = useState(false);
   const [keyDraft, setKeyDraft] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
@@ -97,28 +111,36 @@ export function Copilot() {
     try { sessionStorage.setItem('mql.copilot.open', open ? '1' : '0'); } catch { /* */ }
     if (open) setTimeout(() => inputRef.current?.focus(), 50);
   }, [open]);
-  useEffect(() => { saveMsgs(msgs); const el = listRef.current; if (el && (!busy || el.scrollHeight - el.scrollTop - el.clientHeight < 160)) el.scrollTo({ top: el.scrollHeight, behavior: busy ? 'auto' : 'smooth' }); }, [msgs, busy]);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'j') { e.preventDefault(); setOpen((o) => !o); } };
-    const onOpen = () => setOpen(true);
-    window.addEventListener('keydown', onKey);
+    saveMsgs(msgs);
+    const el = listRef.current;
+    if (el && (!busy || el.scrollHeight - el.scrollTop - el.clientHeight < 160)) el.scrollTo({ top: el.scrollHeight, behavior: busy ? 'auto' : 'smooth' });
+    const id = requestAnimationFrame(() => fitMath(listRef.current));
+    return () => cancelAnimationFrame(id);
+  }, [msgs, busy, size]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'j') { e.preventDefault(); if (!lockedRef.current) setOpen((o) => !o); } };
+    const onOpen = () => { if (!lockedRef.current) setOpen(true); };
     const onClose = () => setOpen(false);
+    const onToggle = () => { if (!lockedRef.current) setOpen((o) => !o); };
+    window.addEventListener('keydown', onKey);
     window.addEventListener('mql:copilot', onOpen);
     window.addEventListener('mql:copilot-close', onClose);
-    const onToggle = () => setOpen((o) => !o);
     window.addEventListener('mql:copilot-toggle', onToggle);
     return () => { window.removeEventListener('mql:copilot-toggle', onToggle); window.removeEventListener('keydown', onKey); window.removeEventListener('mql:copilot', onOpen); window.removeEventListener('mql:copilot-close', onClose); };
   }, []);
 
-  // asks from the page: selected text, a screen snip, preset questions — open, and send straight away when asked
-  const sendRef = useRef<(text?: string, base?: Msg[], opt?: { images?: Shot[]; quote?: string }) => Promise<void>>(async () => undefined);
+  type SendOpt = { images?: Shot[]; quote?: string; context?: string; contextLabel?: string; mode?: AiMode };
+  const sendRef = useRef<(text?: string, base?: Msg[], opt?: SendOpt) => Promise<void>>(async () => undefined);
   useEffect(() => {
     const onAsk = (e: Event) => {
+      if (lockedRef.current) return;
       const d = (e as CustomEvent<AskDetail>).detail ?? {};
       setOpen(true); setErr('');
+      if (d.mode && !d.context) setMode(d.mode);
       if (d.send && (d.prompt || d.image || d.quote)) {
-        // wait one frame so the panel is mounted, then send with exactly this image / quote
-        setTimeout(() => void sendRef.current(d.prompt ?? '', undefined, { images: d.image ? [d.image] : [], quote: d.quote ?? '' }), 30);
+        // wait one frame so the panel is mounted, then send with exactly this image / quote / material
+        setTimeout(() => void sendRef.current(d.prompt ?? '', undefined, { images: d.image ? [d.image] : [], quote: d.quote ?? '', context: d.context, contextLabel: d.contextLabel, mode: d.mode }), 30);
       } else {
         if (d.quote) setQuote(d.quote);
         if (d.image) setShots((x) => [...x, d.image!].slice(0, MAX_SHOTS));
@@ -139,59 +161,74 @@ export function Copilot() {
     } catch { setErr(t(L('That image could not be read.', 'Bu görsel okunamadı.'))); }
   }, [t]);
 
-  const send = async (text = draft, base?: Msg[], opt?: { images?: Shot[]; quote?: string }) => {
+  const send = async (text = draft, base?: Msg[], opt?: SendOpt) => {
     const useShots = opt?.images ?? shots;
     const useQuote = (opt?.quote ?? quote).trim();
-    const q0 = text.trim() || (useShots.length ? (lang === 'tr' ? 'Bu ekran görüntüsünü açıkla ve içindeki soruyu adım adım çöz.' : 'Explain this screenshot and solve the question in it step by step.') : '');
+    // an answer style turns the typed topic (or this page) into the style's request
+    const st = !opt && style ? STYLES.find((x) => x.id === style) : undefined;
+    const typed = text.trim();
+    const q0 = st ? t(st.ask).replace('{t}', typed || t(L('the topic on this page', 'bu sayfadaki konu')))
+      : typed || (useShots.length ? (lang === 'tr' ? 'Bu ekran görüntüsünü açıkla ve içindeki soruyu adım adım çöz.' : 'Explain this screenshot and solve the question in it step by step.') : '');
     if (!q0 && !useQuote) return;
-    // a selected passage goes in front of the question as a quote
     const q = useQuote ? `> ${useQuote.slice(0, 4000).replace(/\n/g, '\n> ')}\n\n${q0 || (lang === 'tr' ? 'Bu seçili kısmı açıkla.' : 'Explain this selected part.')}` : q0;
     if (!q || busy || !ready) return;
+    const m: AiMode = opt?.mode ?? (opt?.context ? 'tutor' : mode);
     const page = sharePage ? pageText() : '';
-    const mine: Msg = { role: 'user', text: q, shots: useShots.map((s) => s.url), page };
+    const knowledge = shareSheet ? moduleKnowledge(lang) : '';
+    const sent: string[] = [];
+    if (opt?.contextLabel || opt?.context) sent.push(opt?.contextLabel ?? t(L('this exercise', 'bu alıştırma')));
+    if (page.trim()) sent.push(t(L('page', 'sayfa')));
+    if (knowledge.trim()) sent.push(t(L('module sheet', 'modül kartı')));
+    if (useQuote) sent.push(t(L('quote', 'alıntı')));
+    if (useShots.length) sent.push(t(Lf('{0} image(s)', '{0} görsel', useShots.length)));
+    if (NEEDS_PERFORMANCE.has(m)) sent.push(t(L('your statistics', 'istatistiklerin')));
+    const mine: Msg = { role: 'user', text: q, shots: useShots.map((s) => s.url), model: opt?.context ? withMaterial(opt.contextLabel ?? 'exercise', opt.context, q) : undefined, mode: m, sent, ctxLabel: opt?.contextLabel };
     const next = [...(base ?? msgs), mine];
-    setMsgs([...next, { role: 'assistant', text: '' }]); setDraft(''); setErr(''); setBusy(true);
+    setMsgs([...next, { role: 'assistant', text: '' }]); setDraft(''); setErr(''); setBusy(true); setStyle('');
+    if (inputRef.current) inputRef.current.style.height = 'auto';
     const images = useShots.map(({ mediaType, base64 }) => ({ mediaType, base64 }));
     setShots([]); setQuote('');
     const ac = new AbortController(); abortRef.current = ac;
-    const put = (txt: string) => setMsgs((m) => { const c = m.slice(); c[c.length - 1] = { role: 'assistant', text: txt }; return c; });
+    const put = (txt: string) => setMsgs((mm) => { const c = mm.slice(); c[c.length - 1] = { role: 'assistant', text: txt }; return c; });
     try {
-      const history: ChatMsg[] = next.slice(-20).map((m) => ({ role: m.role, content: m.text }));
-      const reply = await askAI('copilot', history, { includeRecentSessions: false, images, page, app: APP_NAME, knowledge: moduleKnowledge(lang), onDelta: put, signal: ac.signal });
+      const history: ChatMsg[] = next.slice(-20).map((x) => ({ role: x.role, content: x.model ?? x.text }));
+      const reply = await askAI(m, history, { includeRecentSessions: NEEDS_PERFORMANCE.has(m), images, page, app: APP_NAME, knowledge, onDelta: put, signal: ac.signal });
       put(reply || (ac.signal.aborted ? t(L('(stopped)', '(durduruldu)')) : ''));
     } catch (e) {
-      setMsgs((m) => (m.length && m[m.length - 1].role === 'assistant' && !m[m.length - 1].text ? m.slice(0, -1) : m));
+      setMsgs((mm) => (mm.length && mm[mm.length - 1].role === 'assistant' && !mm[mm.length - 1].text ? mm.slice(0, -1) : mm));
       setErr(e instanceof Error ? e.message : String(e));
     } finally { setBusy(false); abortRef.current = null; }
   };
   sendRef.current = send;
   const stop = () => abortRef.current?.abort();
-  /** ask the last question again (drops the last answer) */
+  /** ask the last question again (drops the last answer; also "Try again" after an error) */
   const regenerate = () => {
     if (busy) return;
     let k = msgs.length - 1; while (k >= 0 && msgs[k].role !== 'user') k--;
     if (k < 0) return;
-    void send(msgs[k].text, msgs.slice(0, k));
+    const u = msgs[k];
+    const material = u.model?.match(/^Here is the material I am studying \((.*?)\), with its verified worked solution where there is one\.\n\n([\s\S]*)\n\n---\nMy question: /);
+    void send(u.text, msgs.slice(0, k), { images: [], quote: '', mode: u.mode, context: material?.[2], contextLabel: material?.[1] ?? u.ctxLabel });
   };
   const copy = (i: number, txt: string) => { void navigator.clipboard?.writeText(withCalc(txt)).then(() => { setCopied(i); setTimeout(() => setCopied(-1), 1400); }); };
-  // 28 Dec 2026: "Shorter" / "More detail" first — they change the answer length without retyping
+  // 29 Dec 2026: three follow-ups (shorter / more detail / an example); the answer styles moved next to the input
   const FOLLOW = [
-    L('Shorter, please — key result and steps only', 'Daha kısa — sadece sonuç ve adımlar'), L('More detail, step by step', 'Daha detaylı, adım adım'),
-    L('Simpler, please', 'Daha basit anlat'), L('Give a numerical example', 'Sayısal bir örnek ver'),
-    L('What is the intuition?', 'Sezgisi ne?'), L('Test me with one question', 'Bana bir soru sor'),
+    L('Shorter, please — key result and steps only', 'Daha kısa — sadece sonuç ve adımlar'),
+    L('More detail, step by step', 'Daha detaylı, adım adım'),
+    L('Give a numerical example', 'Sayısal bir örnek ver'),
   ];
-
   const onPaste = (e: ClipboardEvent) => {
     const files = [...e.clipboardData.items].filter((i) => i.type.startsWith('image/')).map((i) => i.getAsFile()).filter((f): f is File => !!f);
     if (files.length) { e.preventDefault(); void addFiles(files); }
   };
   const onDrop = (e: DragEvent) => { e.preventDefault(); setDrag(false); void addFiles(e.dataTransfer.files); };
-
   const suggestions = [
     L('Explain this page to me simply', 'Bu sayfayı bana basitçe anlat'),
     L('Solve the question on this page step by step', 'Bu sayfadaki soruyu adım adım çöz'),
     L('I don’t understand — start from zero', 'Anlamadım, sıfırdan anlat'),
   ];
+  const kind = err ? errorKind(err) : null;
+  const modeInfo = PANEL_MODES.find((x) => x.id === mode) ?? PANEL_MODES[0];
 
   return (
     <>
@@ -211,11 +248,11 @@ export function Copilot() {
           <header className="cp-head">
             <Sparkles size={16} className="cp-spark" />
             <strong>{t(L('AI assistant', 'YZ asistanı'))}</strong>
+            <select className="cp-mode" value={mode} onChange={(e) => setMode(e.target.value as AiMode)} aria-label={t(L('Mode', 'Mod'))} title={t(modeInfo.desc)}>
+              {PANEL_MODES.map((x) => <option key={x.id} value={x.id}>{t(x.name)}</option>)}
+            </select>
             <span className="cp-sp" />
-            <button className={`btn sm ghost ${sharePage ? 'on' : ''}`} onClick={() => setSharePage((v) => !v)} title={t(sharePage ? L('The AI sees this page. Click to stop.', 'YZ bu sayfayı görüyor. Kapatmak için tıkla.') : L('The AI does not see this page. Click to share it.', 'YZ bu sayfayı görmüyor. Paylaşmak için tıkla.'))} aria-pressed={sharePage}>
-              {sharePage ? <Eye size={15} /> : <EyeOff size={15} />}<span className="cp-hide-s">{t(L('Page', 'Sayfa'))}</span>
-            </button>
-            <button className="btn sm ghost" onClick={() => { setMsgs([]); setErr(''); setShots([]); }} title={t(L('New chat', 'Yeni sohbet'))} aria-label={t(L('New chat', 'Yeni sohbet'))}><SquarePen size={15} /></button>
+            <button className="btn sm ghost" onClick={() => { setMsgs([]); setErr(''); setShots([]); setQuote(''); }} title={t(L('New chat', 'Yeni sohbet'))} aria-label={t(L('New chat', 'Yeni sohbet'))}><SquarePen size={15} /></button>
             <button className="btn sm ghost" onClick={() => setOpen(false)} aria-label={t(L('Close', 'Kapat'))} title="Ctrl+J"><X size={16} /></button>
           </header>
 
@@ -235,8 +272,10 @@ export function Copilot() {
               <div className="cp-list" ref={listRef}>
                 {msgs.length === 0 && (
                   <div className="cp-empty">
-                    <p>{t(L('Ask anything about the page you are on — the assistant sees it and knows the courses. Tap Rules, Shortcuts, Memory techniques, Examples or Intuition below (type a topic first, or leave it empty for this page). You can also add a screenshot with the picture button, paste one with Ctrl+V, or drag it here.', 'Bulunduğun sayfayla ilgili her şeyi sor; asistan sayfayı görüyor ve kursları biliyor. Alttaki Kurallar, Kısayollar, Hafıza teknikleri, Örnekler ya da Sezgi düğmelerine dokun (önce bir konu yaz ya da boş bırakırsan bu sayfa için sorar). Ekran görüntüsü de ekleyebilirsin: resim düğmesiyle seç, Ctrl+V ile yapıştır ya da buraya sürükle.'))}</p>
-                    <div className="cp-sugs">{suggestions.map((s) => <button key={s.en} className="cp-sug" onClick={() => send(t(s))}>{t(s)}</button>)}</div>
+                    <p>{mode === 'copilot'
+                      ? t(L('Ask about the page you are on — the assistant sees it and knows this module. Select text on the page, press S to cut out part of the screen, or add a picture.', 'Bulunduğun sayfayla ilgili sor — asistan sayfayı görüyor ve bu modülü biliyor. Sayfada bir metni seçebilir, S ile ekrandan bir bölüm kesebilir ya da resim ekleyebilirsin.'))
+                      : `${t(modeInfo.name)}: ${t(modeInfo.desc)}`}</p>
+                    {mode === 'copilot' && <div className="cp-sugs">{suggestions.map((s) => <button key={s.en} className="cp-sug" onClick={() => send(t(s))}>{t(s)}</button>)}</div>}
                   </div>
                 )}
                 {msgs.map((m, i) => {
@@ -247,16 +286,21 @@ export function Copilot() {
                       {m.shots && m.shots.length > 0 && (
                         <div className="cp-shots">{m.shots.map((u, j) => (u ? <img key={j} src={u} alt="" /> : <span key={j} className="cp-shot-gone">🖼</span>))}</div>
                       )}
-                      {m.role === 'user' ? <div className="cp-bubble">{m.text.startsWith('> ') ? <Markdown text={m.text} /> : m.text}</div> : (
+                      {m.role === 'user' ? (
+                        <>
+                          <div className="cp-bubble">{m.text.startsWith('> ') ? <Markdown text={m.text} /> : m.text}</div>
+                          {m.sent && m.sent.length > 0 && <div className="cp-sent" title={t(L('Sent with this question', 'Bu soruyla gönderilenler'))}><Paperclip size={11} />{m.sent.join(' · ')}{m.mode && m.mode !== 'copilot' ? ` · ${t((PANEL_MODES.find((x) => x.id === m.mode) ?? PANEL_MODES[0]).name)}` : ''}</div>}
+                        </>
+                      ) : (
                         streaming && !m.text ? <div className="cp-thinking"><Loader2 size={15} className="spin" />{t(L('Thinking…', 'Düşünüyor…'))}</div> : (
                           <div className={`cp-answer ${streaming ? 'live' : ''}`}><Markdown text={withCalc(m.text)} /></div>
                         )
                       )}
                       {m.role === 'assistant' && !streaming && m.text && (
                         <div className="cp-acts">
-                          <button className="cp-act" onClick={() => copy(i, m.text)}><Copy size={13} />{copied === i ? t(L('Copied', 'Kopyalandı')) : t(L('Copy', 'Kopyala'))}</button>
-                          {last && <button className="cp-act" onClick={regenerate}><RotateCcw size={13} />{t(L('Regenerate', 'Yeniden yaz'))}</button>}
+                          <button className="cp-act" onClick={() => copy(i, m.text)} title={t(L('Copy', 'Kopyala'))}>{copied === i ? <Check size={13} /> : <Copy size={13} />}{copied === i ? t(L('Copied', 'Kopyalandı')) : t(L('Copy', 'Kopyala'))}</button>
                           <NoteActions text={withCalc(m.text)} question={[...msgs.slice(0, i)].reverse().find((x) => x.role === 'user')?.text} source="ai" />
+                          {last && <button className="cp-act" onClick={regenerate} title={t(L('Regenerate', 'Yeniden yaz'))} aria-label={t(L('Regenerate', 'Yeniden yaz'))}><RotateCcw size={13} /></button>}
                         </div>
                       )}
                       {m.role === 'assistant' && last && !busy && m.text && (
@@ -265,18 +309,27 @@ export function Copilot() {
                     </div>
                   );
                 })}
-                {err && <div className="cp-err">{err}</div>}
+                {err && (
+                  <div className="cp-err">
+                    <div>{kind === 'key' ? t(L('The key did not work.', 'Anahtar çalışmadı.')) : kind === 'net' ? t(L('No connection to Anthropic.', 'Anthropic’e bağlanılamadı.')) : kind === 'busy' ? t(L('The service is busy right now.', 'Servis şu an yoğun.')) : t(L('Something went wrong.', 'Bir şey ters gitti.'))}</div>
+                    <div className="tiny">{err}</div>
+                    <div className="row gap-s">
+                      {msgs.some((x) => x.role === 'user') && kind !== 'key' && <button className="btn sm" onClick={regenerate}><RotateCcw size={13} />{t(L('Try again', 'Tekrar dene'))}</button>}
+                      {kind === 'key' && <button className="btn sm" onClick={() => { location.hash = '/settings/ai'; }}>{t(L('Open Settings → AI', 'Ayarlar → YZ’yi aç'))}</button>}
+                    </div>
+                  </div>
+                )}
               </div>
 
               <form className="cp-compose" onSubmit={(e) => { e.preventDefault(); void send(); }}>
-                <div className="cp-quick" role="group" aria-label={t(L('Quick questions', 'Hızlı sorular'))}>
-                  {QUICK.map((q) => (
-                    <button key={q.id} type="button" className="cp-chip" disabled={busy}
-                      title={t(L('About what you typed, or about this page', 'Yazdığın konu ya da bu sayfa hakkında'))}
-                      onClick={() => send(t(q.ask).replace('{t}', draft.trim() || t(L('the topic on this page', 'bu sayfadaki konu'))))}>
-                      {q.icon}{t(q.label)}
-                    </button>
-                  ))}
+                <div className="cp-ctx" role="group" aria-label={t(L('Sent with your question', 'Sorunla birlikte gidenler'))}>
+                  <span className="tiny muted">{t(L('Sent:', 'Gider:'))}</span>
+                  <button type="button" className={`cp-tog ${sharePage ? 'on' : ''}`} aria-pressed={sharePage} onClick={() => setSharePage((v) => !v)} title={t(L('The text of this page', 'Bu sayfanın metni'))}>{sharePage ? '✓ ' : ''}{t(L('Page', 'Sayfa'))}</button>
+                  <button type="button" className={`cp-tog ${shareSheet ? 'on' : ''}`} aria-pressed={shareSheet} onClick={() => setShareSheet((v) => !v)} title={t(L('The module’s “What you must know” sheet', 'Modülün “Bilmen gerekenler” kartı'))}>{shareSheet ? '✓ ' : ''}{t(L('Module sheet', 'Modül kartı'))}</button>
+                  <select className="cp-style" value={style} onChange={(e) => setStyle(e.target.value)} aria-label={t(L('Answer style', 'Cevap tarzı'))}>
+                    <option value="">{t(L('Answer style: free', 'Cevap tarzı: serbest'))}</option>
+                    {STYLES.map((x) => <option key={x.id} value={x.id}>{t(x.label)}</option>)}
+                  </select>
                 </div>
                 {quote && (
                   <div className="cp-quote"><Quote size={13} /><span>{quote.length > 220 ? `${quote.slice(0, 220)}…` : quote}</span><button type="button" onClick={() => setQuote('')} aria-label={t(L('Remove the quote', 'Alıntıyı kaldır'))}><X size={12} /></button></div>
@@ -291,11 +344,11 @@ export function Copilot() {
                 <div className="cp-row">
                   <button type="button" className="btn ghost cp-attach" onClick={() => startSnip()} disabled={busy} aria-label={t(L('Select a part of the screen (S)', 'Ekrandan bölüm seç (S)'))} title={t(L('Select a part of the screen and ask about it (S)', 'Ekrandan bir bölüm seç ve onu sor (S)'))}><Crop size={18} /></button>
                   <button type="button" className="btn ghost cp-attach" onClick={() => fileRef.current?.click()} disabled={shots.length >= MAX_SHOTS} aria-label={t(L('Attach a screenshot', 'Ekran görüntüsü ekle'))} title={t(L('Attach a screenshot', 'Ekran görüntüsü ekle'))}><ImagePlus size={18} /></button>
-                  <textarea ref={inputRef} className="input" rows={1} value={draft} placeholder={t(L('Ask about this page…', 'Bu sayfayla ilgili sor…'))}
+                  <textarea ref={inputRef} className="input" rows={1} value={draft} placeholder={style ? t(L('Topic (empty = this page)…', 'Konu (boş = bu sayfa)…')) : t(L('Ask about this page…', 'Bu sayfayla ilgili sor…'))}
                     onChange={(e) => { setDraft(e.target.value); e.target.style.height = 'auto'; e.target.style.height = `${Math.min(140, e.target.scrollHeight)}px`; }}
                     onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(); } }} />
                   {busy ? <button type="button" className="btn cp-send cp-stop" onClick={stop} aria-label={t(L('Stop', 'Durdur'))} title={t(L('Stop', 'Durdur'))}><Square size={14} fill="currentColor" /></button>
-                    : <button className="btn primary cp-send" disabled={!draft.trim() && !shots.length && !quote} aria-label={t(L('Send', 'Gönder'))}><ArrowUp size={18} /></button>}
+                    : <button className="btn primary cp-send" disabled={!draft.trim() && !shots.length && !quote && !style} aria-label={t(L('Send', 'Gönder'))}><ArrowUp size={18} /></button>}
                 </div>
                 <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => { if (e.target.files) void addFiles(e.target.files); e.target.value = ''; }} />
               </form>

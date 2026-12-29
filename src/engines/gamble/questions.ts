@@ -10,7 +10,7 @@ import { DITTMAR_TABLES } from '../../data/books/gambling/dittmar';
 import { BOLLMAN_EX, type BookEx } from '../../data/books/gambling/bollmanEx';
 import { DITTMAR_WORKED, STAGE_TEXT } from '../../data/books/gambling/dittmarWorked';
 import {
-  nCr, frac, pct, ways2d6, ROULETTE_BETS, evBet, pointWin, passWin, passRolls, trueOdds, passWithOddsHA,
+  nCr, frac, pct, ways2d6, ROULETTE_BETS, BET_TR, evBet, pointWin, passWin, passRolls, trueOdds, passWithOddsHA,
   bacEV, baccarat, bankerDraws, dealerDist, pNatural, HILO, basicStrategy, pHit, oddsAgainst, lossStreakP, potOddsEquity, type BJAction } from './math';
 
 export type GAnswer =
@@ -291,7 +291,7 @@ const GENS: Record<GTopic, Gen> = {
     }
     const b = rng.pick(bets), e = evBet(b.numbers, N, b.pays);
     const wheel = z === 1 ? tl('single-zero (European, 37 pockets)', "tek sıfırlı (Avrupa, 37 cep)") : z === 2 ? tl('double-zero (American, 38 pockets)', "çift sıfırlı (Amerikan, 38 cep)") : tl('triple-zero (Sands, 39 pockets)', "üç sıfırlı (Sands, 39 cep)");
-    return { prompt: tl(`${b.name} pays **${b.pays} to 1** on a **${wheel}** wheel. What is the house advantage?`, `${b.name}, **${wheel}** çarkta **${b.pays}'e 1** öder. Kasa avantajı nedir?`), answer: pctA(-e),
+    return { prompt: tl(`${b.name} pays **${b.pays} to 1** on a **${wheel}** wheel. What is the house advantage?`, `${BET_TR[b.id] ?? b.name}, **${wheel}** çarkta **${b.pays}'e 1** öder. Kasa avantajı nedir?`), answer: pctA(-e),
       solution: [((_0) => tl(`P(win) = ${_0}.`, `P(kazanç) = ${_0}.`))(frac(b.numbers, N)), `$E = \\frac{${b.numbers}\\cdot ${b.pays} - ${N - b.numbers}}{${N}} = ${frac(b.numbers * b.pays - (N - b.numbers), N)}$`, `HA $= ${pct(-e)}$`],
       rationale: tl('Payouts are set as if the wheel had only 36 numbers ($n$ numbers pay $36/n - 1$). The zeros are pure house edge, so every standard bet on a given wheel has the same HA: $z/(36+z)$.', "Ödemeler çarkta yalnızca 36 sayı varmış gibi belirlenir ($n$ sayı $36/n - 1$ öder). Sıfırlar saf kasa avantajıdır; bu yüzden bir çarktaki her standart bahsin KA'sı aynıdır: $z/(36+z)$.") };
   },
@@ -700,6 +700,8 @@ const TABLE_TR: Record<string, string> = {
   "river": "river",
 };
 const tt = (s: string) => tl(s, TABLE_TR[s] ?? s);
+/** 29 Dec 2026: the same names for the odds table on the Calculators page */
+export const tableText = tt;
 
 function tableQ(rng: Rng, game: 'holdem' | 'omaha'): Omit<GQ, 'id' | 'topic' | 'level'> {
   const rows = DITTMAR_TABLES.filter((r) => r.game === game);

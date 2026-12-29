@@ -33,6 +33,8 @@ export interface CatModule {
   sheet: string;
   icon: LucideIcon;
   accent: string;
+  /** 29 Dec 2026: more sheets shown under the module's own (the Academy carries the Memory Palace, Major and PAO sheets) */
+  extraSheets?: string[];
 }
 
 // ---------------- areas ----------------
@@ -109,10 +111,8 @@ export function gambleCatalog(): CatModule[] {
 // ---------------- Mnemonic Quant Lab ----------------
 type M = [key: string, area: WorkspaceId, sheet?: string, related?: string[]];
 const MQL_LIST: M[] = [
-  ['academy', 'memory', 'academy', ['academy/loci', 'memory', 'srs']],
-  ['academy/loci', 'memory', 'loci', ['academy/major', 'memory']],
-  ['academy/major', 'memory', 'major', ['academy/pao', 'memory']],
-  ['academy/pao', 'memory', 'pao', ['memory', 'academy/loci']],
+  // 29 Dec 2026: Memory Palace, Major and PAO are lessons 1, 2 and 4 of the Academy (they were separate cards with the same text)
+  ['academy', 'memory', 'academy', ['memory', 'srs']],
   ['memory', 'memory', 'memory-games', ['academy', 'srs']],
   ['books', 'memory', 'books', ['lsl', 'mybooks']],
   ['lsl', 'memory', 'lsl', ['books', 'srs']],
@@ -155,14 +155,13 @@ function mqlCatalog(nav: { key: string; route: Route; sub?: string; label: L }[]
     const mod = MODULES[route];
     const n = byKey.get(key);
     const units: Unit[] = key === 'academy'
-      ? ACADEMY.filter((l) => !['loci', 'major', 'pao'].includes(l.id)).map((l) => ({ id: l.id, kind: 'academy' as const, title: l.title, route: 'academy' as Route, sub: l.id }))
-      : route === 'academy' && sub && ACADEMY.some((l) => l.id === sub)
-        ? [{ id: sub, kind: 'academy' as const, title: n?.label ?? mod.label, route, sub }]
-        : [{ id: key, kind: 'page' as const, title: n?.label ?? mod.label, route, sub }];
+      ? ACADEMY.map((l) => ({ id: l.id, kind: 'academy' as const, title: l.title, route: 'academy' as Route, sub: l.id }))
+      : [{ id: key, kind: 'page' as const, title: n?.label ?? mod.label, route, sub }];
     return {
       id: `mod:${key}`, area, areaLabel: MQL_AREAS.find((a) => a.id === area)!.label,
       title: n?.label ?? mod.label, blurb: mod.tagline ?? mod.label, route, sub, units,
       related: links(rel, byKey), sheet: sheet ?? key, icon: mod.icon, accent: mod.accent ?? '#e2b93b',
+      ...(key === 'academy' ? { extraSheets: ['loci', 'major', 'pao'] } : {}),
     };
   });
 }
@@ -182,6 +181,10 @@ export function catalog(): CatModule[] {
   return cache;
 }
 export const moduleById = (id: string) => catalog().find((m) => m.id === id);
+/** 29 Dec 2026: a module that is one open-ended page (a gym, a lab, a simulator) — shown as a practice module, without a percentage */
+export const isPractice = (m: CatModule) => m.units.length === 1 && m.units[0].kind === 'page';
+/** the hash path of a unit or module ("arena", "academy/loci", "gdrills/rl-ha") */
+export const pathOf = (x: { route: string; sub?: string }) => (x.sub ? `${x.route}/${x.sub}` : x.route);
 export function neighbours(id: string): { prev?: CatModule; next?: CatModule } {
   const c = catalog(); const i = c.findIndex((m) => m.id === id);
   return { prev: i > 0 ? c[i - 1] : undefined, next: i >= 0 && i < c.length - 1 ? c[i + 1] : undefined };
@@ -198,7 +201,7 @@ export function moduleFor(route: string, sub?: string): { mod: CatModule; unit?:
   if (route === 'gmodule') { const m = c.find((x) => x.route === 'gmodule' && x.sub === sub); return m ? { mod: m } : null; }
   if (route === 'gdrills' && sub) { for (const m of c) { const u = m.units.find((x) => x.kind === 'topic' && x.id === sub); if (u) return { mod: m, unit: u }; } return null; }
   if (route === 'gamble' && sub?.startsWith('lesson:')) { const id = sub.slice(7); for (const m of c) { const u = m.units.find((x) => x.kind === 'library' && x.id === id); if (u) return { mod: m, unit: u }; } return null; }
-  if (route === 'academy' && sub && !['loci', 'major', 'pao'].includes(sub)) { const m = c.find((x) => x.id === 'mod:academy'); const u = m?.units.find((x) => x.id === sub); return m ? { mod: m, unit: u } : null; }
+  if (route === 'academy' && sub) { const m = c.find((x) => x.id === 'mod:academy'); const u = m?.units.find((x) => x.id === sub); return m ? { mod: m, unit: u } : null; }
   const m = c.find((x) => x.route === route && (x.sub ?? '') === (sub ?? '') && x.route !== 'gmodule');
   return m ? { mod: m } : null;
 }

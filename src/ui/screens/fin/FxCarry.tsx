@@ -50,7 +50,7 @@ function Cip() {
   }, [S, rq, rb, d, Bq, Bb, pip, mkt]);
   return (
     <>
-      <ConventionBar items={['BASE/QUOTE = QUOTE per 1 BASE', `QUOTE ACT/${Bq}`, `BASE ACT/${Bb}`, L('simple money-market rates', 'basit para piyasası oranları')]} />
+      <ConventionBar items={[L('BASE/QUOTE = QUOTE per 1 BASE', 'BASE/QUOTE = 1 BASE başına QUOTE'), `QUOTE ACT/${Bq}`, `BASE ACT/${Bb}`, L('simple money-market rates', 'basit para piyasası oranları')]} />
       <div className="grid g2">
         <Section title={L('Covered interest parity', 'Korunmalı faiz paritesi')} right={<SourceBadge kind="manual" />}>
           <Fields>

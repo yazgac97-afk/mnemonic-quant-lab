@@ -3,11 +3,14 @@
  * opens the assistant panel and — when asked to — sends straight away.
  */
 export interface Shot { mediaType: string; base64: string; url: string }
-export interface AskDetail { quote?: string; prompt?: string; image?: Shot; send?: boolean }
+/** 29 Dec 2026: every AI entry point goes to the one panel — with optional material (an exercise, a lesson) and a mode */
+export interface AskDetail { quote?: string; prompt?: string; image?: Shot; send?: boolean; context?: string; contextLabel?: string; mode?: import('../../ai/client').AiMode; local?: string }
 export const ASK_EVENT = 'mql:copilot-ask';
 export const SNIP_EVENT = 'mql:snip';
 export function askAssistant(d: AskDetail): void { window.dispatchEvent(new CustomEvent<AskDetail>(ASK_EVENT, { detail: d })); }
 export function startSnip(): void { window.dispatchEvent(new Event(SNIP_EVENT)); }
+/** open the panel without asking anything (e.g. to add the key) */
+export function openAssistant(): void { window.dispatchEvent(new Event('mql:copilot')); }
 
 /** shrink an image so it is quick to send (long side ≤ 1568 px, JPEG on white) */
 export async function toShot(file: Blob | string): Promise<Shot> {

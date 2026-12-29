@@ -99,7 +99,7 @@ export function planToday(inp: PlannerInput): PlanBlock[] {
     if (a.k === 'weak' && weak) {
       const name = inp.skillName ? inp.skillName(weak[0]) : L(weak[0], weak[0]);
       reason = Lf('Lowest adaptive level among practised drills: {0} at level {1} after {2} attempts.', 'Çalışılan alıştırmalar arasında en düşük uyarlanabilir seviye: {0}, {2} denemeden sonra seviye {1}.', name, Math.round(weak[1].level * 10) / 10, weak[1].n);
-    } else if (a.daysIdle == null) reason = L('Not started yet — the profile includes it.', 'Henüz başlanmadı — profil bunu içeriyor.');
+    } else if (a.daysIdle == null) reason = Lf('You have not trained this yet; the {0} profile gives it {1} min a day.', 'Bunu henüz hiç çalışmadın; {0} profili ona günde {1} dk ayırıyor.', prof.name, a.m);
     else if (a.daysIdle >= 3) reason = Lf('Last trained {0} days ago.', 'En son {0} gün önce çalışıldı.', a.daysIdle);
     else reason = Lf('Part of the {0} profile.', '{0} profilinin parçası.', prof.name);
     const sub = a.k === 'weak' && weak && weak[0].startsWith('math:') ? weak[0].slice(5) : undefined;

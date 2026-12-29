@@ -55,7 +55,7 @@ export default function Finished({ go }: ScreenProps) {
                   <button className="btn sm" onClick={() => go(m.route as Route, m.sub)}>{t(L('Open', 'Aç'))} →</button>
                 </span>
               </div>
-              {open === m.key && <ModuleSummary moduleKey={m.key} title={t(m.title)} />}
+              {open === m.key && <ModuleSummary moduleKey={m.key} title={t(m.title)} scope={/^(academy|course|lesson):/.test(m.key) ? 'lesson' : m.key.startsWith('topic:') ? 'drill' : 'module'} />}
             </div>
           ))}
         </section>

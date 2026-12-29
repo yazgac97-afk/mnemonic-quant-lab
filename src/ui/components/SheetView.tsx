@@ -2,13 +2,15 @@
  * "What you must know" sheet (28 Dec 2026): tricks, mental formulas, formulas, worked examples, common mistakes —
  * fixed content with every number computed by the engine. Save to the notebook or copy for OneNote (real equations).
  */
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
+import { fitMath } from './fitMath';
 import { Printer } from 'lucide-react';
 import { L, useLang, useT } from '../../i18n';
 import { Markdown } from './Markdown';
 import { NoteActions } from './NoteActions';
 import { sheetById, engineExamples } from '../../data/sheets';
 import { fill } from '../../data/sheets/fill';
+import { localTex } from '../../data/sheets/texlang';
 import type { Sheet, SheetExample } from '../../data/sheets/types';
 
 const SEC = {
@@ -24,8 +26,8 @@ export function sheetMarkdown(sh: Sheet, lang: 'en' | 'tr', title: string, extra
   const tl = (x: { en: string; tr: string }) => fill(x[lang]);
   const out: string[] = [`# ${title}`];
   out.push(`## ${SEC.tricks[lang]}`, ...sh.tricks.map((x) => `- ${tl(x)}`));
-  out.push(`## ${SEC.mental[lang]}`, ...sh.mental.map((f) => `- $${fill(f.tex)}$ — ${tl(f.what)}`));
-  out.push(`## ${SEC.formulas[lang]}`, ...sh.formulas.flatMap((f) => [`$$${fill(f.tex)}$$`, tl(f.what), '']));
+  out.push(`## ${SEC.mental[lang]}`, ...sh.mental.map((f) => `- $${fill(localTex(f.tex, lang))}$ — ${tl(f.what)}`));
+  out.push(`## ${SEC.formulas[lang]}`, ...sh.formulas.flatMap((f) => [`$$${fill(localTex(f.tex, lang))}$$`, tl(f.what), '']));
   out.push(`## ${SEC.examples[lang]}`);
   [...sh.examples, ...extra].forEach((e, i) => {
     out.push(`**${i + 1}. ${tl(e.q)}**`, '', ...e.steps.map((s, k) => `${k + 1}. ${tl(s)}`), '', `**${lang === 'tr' ? 'Cevap' : 'Answer'}:** ${tl(e.answer)}`, '');
@@ -40,10 +42,12 @@ export function SheetView({ sheetId, title }: { sheetId: string; title: string }
   const sh = sheetById(sheetId);
   const extra = useMemo(() => engineExamples(sheetId, lang), [sheetId, lang]);
   const md = useMemo(() => (sh ? sheetMarkdown(sh, lang, title, extra) : ''), [sh, lang, title, extra]);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => { const f = () => fitMath(box.current); const id = requestAnimationFrame(f); window.addEventListener('resize', f); return () => { cancelAnimationFrame(id); window.removeEventListener('resize', f); }; }, [md]);
   if (!sh) return <div className="panel muted">{t(L('This module has no sheet yet.', 'Bu modülün henüz kartı yok.'))}</div>;
   const tl = (x: { en: string; tr: string }) => fill(x[lang]);
   return (
-    <div className="sheet">
+    <div className="sheet" ref={box}>
       <div className="sheet-acts no-print">
         <NoteActions text={md} question={title} source="sheet" />
         <button className="cp-act" onClick={() => window.print()}><Printer size={13} />{t(L('Print', 'Yazdır'))}</button>
@@ -55,13 +59,13 @@ export function SheetView({ sheetId, title }: { sheetId: string; title: string }
       <section className="sheet-sec">
         <h2>{t(SEC.mental)}</h2>
         <div className="sheet-mental">{sh.mental.map((f, i) => (
-          <div key={i} className="sheet-m"><Markdown text={`$${fill(f.tex)}$`} /><span className="small muted"><Markdown text={tl(f.what)} /></span></div>
+          <div key={i} className="sheet-m"><Markdown text={`$${fill(localTex(f.tex, lang))}$`} /><span className="small muted"><Markdown text={tl(f.what)} /></span></div>
         ))}</div>
       </section>
       <section className="sheet-sec">
         <h2>{t(SEC.formulas)}</h2>
         {sh.formulas.map((f, i) => (
-          <div key={i} className="sheet-f"><Markdown text={`$$${fill(f.tex)}$$`} /><div className="small"><Markdown text={tl(f.what)} /></div></div>
+          <div key={i} className="sheet-f"><Markdown text={`$$${fill(localTex(f.tex, lang))}$$`} /><div className="small"><Markdown text={tl(f.what)} /></div></div>
         ))}
       </section>
       <section className="sheet-sec">

@@ -49,6 +49,9 @@ export function moduleKnowledge(lang: 'en' | 'tr'): string {
     const sh = sheetById(hit.mod.sheet);
     const title = lang === 'tr' ? hit.mod.title.tr : hit.mod.title.en;
     parts.push(`CURRENT MODULE: ${title}${hit.unit ? ` › ${lang === 'tr' ? hit.unit.title.tr : hit.unit.title.en}` : ''}`);
+    // a lesson with its own sheet (Memory Palace, Major, PAO) is explained from that sheet first
+    const own = hit.unit && hit.mod.extraSheets?.includes(hit.unit.id) ? sheetById(hit.unit.id) : undefined;
+    if (own) parts.push(sheetMarkdown(own, lang, lang === 'tr' ? hit.unit!.title.tr : hit.unit!.title.en, []));
     if (sh) parts.push(sheetMarkdown(sh, lang, title, engineExamples(hit.mod.sheet, lang)));
     if (hit.mod.id.startsWith('mod:course-')) parts.push(courseKnowledge(lang));
   } else parts.push(courseKnowledge(lang));

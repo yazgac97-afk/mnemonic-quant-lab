@@ -1,0 +1,28 @@
+# Taşınanlar — eski yer → yeni yer (29 Aralık 2026)
+
+Hiçbir özellik, içerik ya da kullanıcı verisi silinmedi. Eski adresler (hash route) aynen açılıyor.
+
+| Ne | Eski yer | Yeni yer |
+|---|---|---|
+| Modül listesi (Gamble) | Menü: **Dersler** | Menü: **Modüller** (aynı sayfa, `#/gcourses`) |
+| Gamble Bugün'deki üç büyük kapı (Dersler / Alıştırmalar / Sınavlar) | Bugün sayfası | Sol menü (zaten oradaydı) |
+| Gamble Bugün'deki Hatalar ve Kartlar kutuları | Bugün sayfası | Hatalar: etkinlik şeridindeki "Açık hatalar →" ve İlerleme → Hatalar. Kartlar: sol menü → Kartlar |
+| Gamble Modüller'deki kurs kartları ("Adım adım kurslar") | Modüller sayfasının altı | Aynı kurslar modül olarak listenin içinde (Sıfırdan Olasılık, Kumar için kombinatorik) |
+| Konu kütüphanesi, Hesaplayıcılar, Simülatörler, Kartlar kartları | Modüller sayfasının altı (açık) | Modüller sayfasının altında katlanmış **Diğer sayfalar** içinde; Araçlar'da da var |
+| "Buradan başla / Kaldığın yerden devam" kartı | Bugün ve Modüller | Yalnızca Bugün ("Sıradaki adım") |
+| Hafıza Sarayı, Major Sistemi, PAO modül kartları | Hafıza alanında ayrı modüller | Hafıza Akademisi'nin 1., 2. ve 4. dersleri (`#/academy/loci` vb. aynen açılıyor); "Bilmen gerekenler" kartları Akademi kartının altında |
+| "Modül özeti (YZ)" düğmesi | Modül şeridinde ve konu sayfasında (iki kez) | Modül başlığının **⋯** menüsü. Konu sayfasındaki düğme artık "Alıştırma özeti", ders sayfalarındaki "Ders özeti" |
+| "Bitirdim olarak işaretle" | Modül şeridinde düğme | Modül başlığının **⋯** menüsü (yalnızca pratik modüllerde) |
+| "Atla" düğmesi | Modül şeridinde | Modül başlığının **⋯** menüsü |
+| "Bilmen gerekenler" | Şerit + "Sınav ve kart" kutusu + İlgili çipi (3 kez) | Modül başlığında bir kez; oyun modülü sayfasında yalnızca 4. adım |
+| Sayfanın "← DERSLER / ← ALIŞTIRMALAR" bağlantısı | Sayfa başlığının üstü | Modül başlığı varken gizli; breadcrumb aynı işi yapıyor, geri hareketi yine çalışıyor |
+| Sayfa içi YZ sohbet kutuları (Sezgiyi açıkla, YZ'ye sor) | Sayfanın içinde ayrı sohbet | Tek YZ panelinde; sayfada yalnızca soru kartı. Anahtar yokken yerel çözüm sayfada kalır |
+| Paneldeki 5 stil çipi | Giriş kutusunun üstünde | Girişin yanındaki **Cevap tarzı** seçicisi |
+| Paneldeki "Sayfa" göz düğmesi | Panel başlığı | Giriş kutusunun üstünde "Gider: Sayfa / Modül kartı" düğmeleri |
+| YZ Koçu sohbeti | YZ Koçu sayfasında ayrı sohbet | YZ paneli, koç modu seçili. Eski konuşmalar sayfada "Bu moddaki eski sohbet" altında |
+| Sol menüde "YZ koçu" | Menü alt kısmı | Aynı yerde, adı **YZ asistanı** |
+| Telefon üst çubuğundaki kırpma ve EN düğmeleri | Üst çubuk | Kırpma: YZ panelinin içinde (ve S tuşu). Dil: menünün altı ve Ayarlar |
+| MQL Bugün'deki "Sıfırdan Olasılık" kartı | Bugün | "Sıradaki adım" kartı ve Matematik alanı |
+| MQL Bugün'deki plan, son oturum, kuyruk | Açık | Katlanmış "Diğer öneriler" |
+| MQL Bugün'deki "Bugünkü rutin" ve "Modül kutucukları" | Açık | Varsayılan gizli; Düzeni değiştir (kaydırıcı simgesi) ile açılır |
+| Alan sayfalarında İlerleme / Araçlar / Kartlar / Ayarlar sayfaları (Aralıklı Tekrar, Performans, Hata Defteri, Defter, Hesap makinesi, YZ Koçu, Sonuçlar, Analitik, Ayarlar) | Zekâ ve Kişisel alanlarında da listeliydi | Yalnızca kendi menü öğelerinde (Kartlar, Araçlar, İlerleme, Ayarlar) |

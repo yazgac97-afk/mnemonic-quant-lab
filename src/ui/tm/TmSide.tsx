@@ -1,12 +1,11 @@
 /** Left menu of the Trader Math navigation (phone: drawer from a large ☰ button; the back gesture closes it). */
-import { startSnip } from '../components/aiBus';
 import { ZoomControl } from '../components/ZoomControl';
 import { L, useT } from '../../i18n';
 import { setState, useAppState } from '../../core/store';
 import type { Route } from '../routes';
 import { LogoSymbol } from '../components/brand';
 import { APP_NAME } from '../../appKind';
-import { LayoutDashboard, Layers, Dumbbell, ClipboardCheck, BookOpen, TrendingUp, Settings2, Sparkles, PanelLeft, Brain, Sigma, Landmark, Swords, Lightbulb, Users, Wrench, Crop } from 'lucide-react';
+import { LayoutDashboard, Layers, Dumbbell, ClipboardCheck, BookOpen, TrendingUp, Settings2, Sparkles, PanelLeft, Brain, Sigma, Landmark, Swords, Lightbulb, Users, Wrench } from 'lucide-react';
 import { IS_GAMBLE_APP } from '../../appKind';
 import { MQL_NAV } from '../routes';
 import { moduleFor, moduleById } from '../../core/curriculum';
@@ -19,7 +18,7 @@ const I = 18;
 const GAMBLE_MENU: [L | null, Item[]][] = [
   [null, [{ key: 'home', r: 'ghome', icon: <LayoutDashboard size={I} />, label: L('Today', 'Bugün') }]],
   [L('Learn', 'Öğren'), [
-    { key: 'courses', r: 'gcourses', icon: <BookOpen size={I} />, label: L('Lessons', 'Dersler') },
+    { key: 'courses', r: 'gcourses', icon: <BookOpen size={I} />, label: L('Modules', 'Modüller') },
   ]],
   [L('Practice', 'Pratik'), [
     { key: 'drills', r: 'gdrills', icon: <Dumbbell size={I} />, label: L('Drills', 'Alıştırmalar') },
@@ -73,7 +72,8 @@ export function activeKey(r: Route, sub?: string): string {
   if (PROGRESS_ROUTES.has(r)) return 'progress';
   if (TOOL_PAGES.has(r) || (r === 'gamble' && (sub === 'sim' || sub === 'tools'))) return 'tools';
   if (r === 'basics') return sub === 'cards' ? 'cards' : 'courses';
-  if (r === 'gdrills') return 'drills';
+  // 29 Dec 2026: every page of a module lives under Modules (the breadcrumb starts there); Drills is the list only
+  if (r === 'gdrills') return sub ? 'courses' : 'drills';
   if (r === 'gamble') return sub === 'test' ? 'tests' : sub === 'practice' ? 'drills' : 'courses';
   if (r === 'gcourses' || r === 'gmodule' || r === 'sheet') return 'courses';
   if (r === 'settings') return 'settings';
@@ -105,9 +105,8 @@ export function TmSide({ r, sub, go, drawer, setDrawer }: { r: Route; sub?: stri
       <header className="tm-top">
         <button className="tm-menu" aria-label={t(L('Menu', 'Menü'))} aria-expanded={drawer} onClick={() => setDrawer(!drawer)}><i /><i /><i /></button>
         <button className="tm-logo" onClick={() => go('ghome')}><LogoSymbol size={26} /><span>{APP_NAME}</span></button>
-        <button className="tm-top-ai" onClick={() => startSnip()} aria-label={t(L('Select a part of the screen and ask the AI', 'Ekrandan bölüm seç, YZ’ye sor'))} title={t(L('Select a part of the screen (S)', 'Ekrandan bölüm seç (S)'))}><Crop size={15} /></button>
-        <button className="tm-top-ai" onClick={() => window.dispatchEvent(new Event('mql:copilot-toggle'))} aria-label={t(L('AI coach', 'YZ koçu'))}><Sparkles size={15} />{t(L('AI', 'YZ'))}</button>
-        {langBtn()}
+        {/* 29 Dec 2026: one AI button on the phone bar (screen snip is inside the AI panel; language is in the menu) */}
+        <button className="tm-top-ai" onClick={() => window.dispatchEvent(new Event('mql:copilot-toggle'))} aria-label={t(L('AI assistant', 'YZ asistanı'))}><Sparkles size={15} />{t(L('AI', 'YZ'))}</button>
       </header>
       <nav className={`tm-side ${collapsed ? 'sc' : ''} ${drawer ? 'open' : ''}`} aria-label={t(L('Main menu', 'Ana menü'))}>
         <div className="tm-side-h">
@@ -124,8 +123,8 @@ export function TmSide({ r, sub, go, drawer, setDrawer }: { r: Route; sub?: stri
           ))}
         </div>
         <div className="tm-side-f">
-          <button className="tm-si" title={collapsed ? t(L('AI coach', 'YZ koçu')) : undefined} onClick={() => { setDrawer(false); window.dispatchEvent(new Event('mql:copilot')); }}>
-            <span className="tm-ic"><Sparkles size={I} /></span><span className="tm-sl">{t(L('AI coach', 'YZ koçu'))}</span>
+          <button className="tm-si" title={collapsed ? t(L('AI assistant', 'YZ asistanı')) : undefined} onClick={() => { setDrawer(false); window.dispatchEvent(new Event('mql:copilot')); }}>
+            <span className="tm-ic"><Sparkles size={I} /></span><span className="tm-sl">{t(L('AI assistant', 'YZ asistanı'))}</span>
           </button>
           {item({ key: 'settings', r: 'settings', icon: <Settings2 size={I} />, label: L('Settings', 'Ayarlar') })}
           <div className="tm-foot-row">{langBtn('tm-side-l')}<ZoomControl /></div>

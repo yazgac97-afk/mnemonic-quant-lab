@@ -16,8 +16,7 @@ import { Radar } from '../components/visual';
 import { TRANSFER_NOTE } from '../../data/lessons';
 import { MODULES } from '../modules';
 import { GAMES } from './MemoryGym';
-import { Flame, Clock, ChevronRight, Play, SlidersHorizontal, NotebookPen, Repeat2, Eye, EyeOff, GraduationCap, Sun } from 'lucide-react';
-import { COURSE } from '../../data/course/probability';
+import { Flame, Clock, ChevronRight, Play, SlidersHorizontal, NotebookPen, Repeat2, Eye, EyeOff, Sun } from 'lucide-react';
 import type { Route, ScreenProps } from '../App';
 
 const BLOCKS: Record<string, { label: L; route: Route; modules: string[] }> = {
@@ -36,13 +35,19 @@ export default function Dashboard({ go }: ScreenProps) {
   const plan = useAppState((s) => s.settings.dailyPlan);
   const cards = useAppState((s) => s.cards);
   const skills = useAppState((s) => s.skills);
-  const course = useAppState((s) => s.course);
   const lessonsDone = useAppState((s) => s.lessonsDone);
   const settings = useAppState((s) => s.settings);
   const mistakes = useAppState((s) => s.mistakes);
   const [editing, setEditing] = useState(false);
-  const hidden = new Set(settings.dashHidden ?? []);
-  const toggle = (id: string) => setState((st) => { const h = new Set(st.settings.dashHidden ?? []); if (h.has(id)) h.delete(id); else h.add(id); st.settings.dashHidden = [...h]; });
+  // 29 Dec 2026: the block routine (minutes per area) and the module tiles are hidden until shown (Edit layout) —
+  // the daily goal is one number and the menu already lists the modules
+  const OPT_IN = new Set(['routine', 'tiles']);
+  const shown = new Set(settings.dashShown ?? []);
+  const hidden = new Set([...(settings.dashHidden ?? []), ...[...OPT_IN].filter((id) => !shown.has(id))]);
+  const toggle = (id: string) => setState((st) => {
+    if (OPT_IN.has(id)) { const x = new Set(st.settings.dashShown ?? []); if (x.has(id)) x.delete(id); else x.add(id); st.settings.dashShown = [...x]; return; }
+    const h = new Set(st.settings.dashHidden ?? []); if (h.has(id)) h.delete(id); else h.add(id); st.settings.dashHidden = [...h];
+  });
   const today = dayKey(Date.now());
   const todays = sessions.filter((s) => dayKey(s.startedAt) === today);
   const minutesBy = (mods: string[]) => todays.filter((s) => mods.includes(s.module)).reduce((a, s) => a + s.durationMs, 0) / 60000;
@@ -63,8 +68,9 @@ export default function Dashboard({ go }: ScreenProps) {
     const done = b.key === 'formula' ? Math.max(minutesBy(info.modules), srsMsToday) : minutesBy(info.modules);
     return { ...b, info, done, pct: Math.min(1, done / Math.max(1, b.minutes)) };
   });
-  const planTotal = blocks.reduce((a, b) => a + b.minutes, 0);
-  const planDone = blocks.reduce((a, b) => a + Math.min(b.done, b.minutes), 0);
+  // one daily goal (29 Dec 2026): the session length of the training profile; minutes come from every session today
+  const planTotal = Math.max(1, settings.sessionMinutes);
+  const planDone = Math.max(todays.reduce((a, s) => a + s.durationMs, 0) / 60000, srsMsToday);
 
   const days = new Set(sessions.map((s) => dayKey(s.startedAt)));
   let streak = 0;
@@ -127,7 +133,7 @@ export default function Dashboard({ go }: ScreenProps) {
         </div>
         <div className="dash-progress" role="progressbar" aria-valuemin={0} aria-valuemax={planTotal} aria-valuenow={Math.round(planDone)}>
           <div className="dash-progress-row">
-            <span>{t(L('Today', 'Bugün'))}</span>
+            <span>{t(L('Daily goal', 'Günlük hedef'))}</span>
             <span className="mono">{planDone.toFixed(0)} / {planTotal} {t(L('min', 'dk'))} · {Math.round((100 * planDone) / Math.max(1, planTotal))}%</span>
           </div>
           <div className="progress"><div style={{ width: `${Math.min(100, (100 * planDone) / Math.max(1, planTotal))}%` }} /></div>
@@ -138,6 +144,7 @@ export default function Dashboard({ go }: ScreenProps) {
           <button onClick={() => go('mistakes')}><span className="k">{t(L('Open mistakes', 'Açık hata'))}</span><span className="v mono">{openMistakes}</span></button>
         </div>
       </header>
+      {/* 29 Dec 2026: one primary action (Next step) and one secondary (Today's training); other suggestions are folded */}
       <ResumeCard go={go} />
       <ContinueCard />
       <button className="bx-home" onClick={() => go('today')}>
@@ -149,24 +156,10 @@ export default function Dashboard({ go }: ScreenProps) {
         <span className="bx-home-cta">{t(L('Start', 'Başla'))}<ChevronRight size={16} /></span>
       </button>
 
-      {(() => {
-        const i = COURSE.findIndex((l) => !course?.[l.id]?.done);
-        if (i < 0) return null;
-        const started = !!course?.[COURSE[i].id]?.step || i > 0;
-        return (
-          <button className="bx-home" onClick={() => go('basics')}>
-            <GraduationCap size={26} color="var(--accent-primary)" />
-            <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-              <span className="bx-home-t">{t(L('Probability from scratch', 'Sıfırdan Olasılık'))} · {i + 1}/{COURSE.length}</span>
-              <span className="bx-home-s">{t(COURSE[i].title)}</span>
-            </span>
-            <span className="bx-home-cta">{started ? t(L('Continue', 'Devam et')) : t(L('Start', 'Başla'))}<ChevronRight size={16} /></span>
-          </button>
-        );
-      })()}
-
       {editing && <div className="panel tight small muted">{t(L('Choose which widgets the Command Center shows. Hidden widgets keep their data; nothing is deleted.', 'Komuta Merkezi’nin hangi bileşenleri göstereceğini seçin. Gizlenen bileşenlerin verisi korunur; hiçbir şey silinmez.'))}</div>}
 
+      <details className="dash-more" open={editing || undefined}>
+      <summary>{t(L('More suggestions: today’s plan, last session, queue', 'Diğer öneriler: bugünün planı, son oturum, kuyruk'))}</summary>
       <div className="grid g2">
         <W id="plan" label={WIDGETS.plan} editing={editing} hidden={hidden.has('plan')} onToggle={toggle}>
           <div className="panel">
@@ -225,9 +218,10 @@ export default function Dashboard({ go }: ScreenProps) {
                 </button>
               </div>
             </div>
-          </W>
+"          </W>
         </div>
       </div>
+      </details>
 
       <W id="kpis" label={WIDGETS.kpis} editing={editing} hidden={hidden.has('kpis')} onToggle={toggle}>
       <div className="grid g4">

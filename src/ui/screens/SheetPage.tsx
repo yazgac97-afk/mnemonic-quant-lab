@@ -22,6 +22,7 @@ export default function SheetPage({ go, sub }: ScreenProps) {
         crumb={{ label: m.title, onClick: () => go(m.route, m.sub) }} />
       {p?.status === 'done' && <div className="mstrip-done ok no-print"><b>✓ {t(L('Module finished', 'Modül tamamlandı'))}</b></div>}
       <SheetView sheetId={m.sheet} title={`${t(m.title)} — ${t(L('What you must know', 'Bilmen gerekenler'))}`} />
+      {(m.extraSheets ?? []).map((id) => { const u = m.units.find((x) => x.id === id); return <SheetView key={id} sheetId={id} title={`${u ? t(u.title) : id} — ${t(L('What you must know', 'Bilmen gerekenler'))}`} />; })}
       <div className="row between wrap gap-s no-print" style={{ marginTop: 18 }}>
         <button className="btn ghost" onClick={() => go(m.route, m.sub)}>← {t(m.title)}</button>
         {next && <button className="btn primary" onClick={() => go(next.route, next.sub)}>{t(L('Next module', 'Sıradaki modül'))}: {t(next.title)} <ChevronRight size={15} /></button>}

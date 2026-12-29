@@ -13,6 +13,7 @@ import { MODULES } from '../modules';
 import { MQL_NAV, MQL_WORKSPACES, type NavEntry, type ScreenProps, type WorkspaceId } from '../routes';
 import { Head, Hub, type CardDef, type HubSection } from './kit';
 
+const ELSEWHERE = new Set<string>(['dashboard', 'today', 'srs', 'tools', 'calc', 'notebook', 'coach', 'progress', 'mastery', 'performance', 'history', 'finished', 'mistakes', 'analytics', 'settings']);
 /** illustration per area */
 export const WS_ART: Record<WorkspaceId, string> = { today: 'daily', memory: 'cards', math: 'arith', finance: 'tools', trading: 'sims', intel: 'tests', personal: 'library' };
 const WS_LEAD: Partial<Record<WorkspaceId, L>> = {
@@ -20,8 +21,8 @@ const WS_LEAD: Partial<Record<WorkspaceId, L>> = {
   math: L('Mental maths, test simulations, probability, gambling and advanced mathematics.', 'Zihinsel matematik, test simülasyonları, olasılık, kumar matematiği ve ileri matematik.'),
   finance: L('Formulas and desk calculators: FX, futures, options, volatility, bonds and risk.', 'Formüller ve masa hesapları: döviz, vadeli, opsiyon, volatilite, tahvil ve risk.'),
   trading: L('Interview arena, trading floor games and execution.', 'Mülakat arenası, trading floor oyunları ve emir uygulama.'),
-  intel: L('Calibration, performance reports, strategies, the mistake notebook and the AI coach.', 'Kalibrasyon, performans raporları, stratejiler, hata defteri ve YZ koçu.'),
-  personal: L('Social intelligence, resilience, reviews, statistics and settings.', 'Sosyal zekâ, dayanıklılık, tekrarlar, istatistikler ve ayarlar.'),
+  intel: L('Calibration and the strategy library. Reports and the mistake notebook are under Progress.', 'Kalibrasyon ve strateji kütüphanesi. Raporlar ve hata defteri İlerleme’de.'),
+  personal: L('Social intelligence and resilience.', 'Sosyal zekâ ve dayanıklılık.'),
 };
 
 export default function MHub({ go, sub }: ScreenProps) {
@@ -34,7 +35,8 @@ export default function MHub({ go, sub }: ScreenProps) {
     // 28 Dec 2026: the area's learning modules (catalog order, progress rings), then its other pages and tools
     const mods = catalog().filter((m) => m.area === ws);
     const inCat = new Set(mods.map((m) => (m.sub ? `${m.route}/${m.sub}` : m.route)));
-    const other = MQL_NAV.filter((x) => x.ws === ws && x.route !== 'dashboard' && !inCat.has(x.key));
+    // 29 Dec 2026: pages with their own menu item (Today, Flashcards, Tools, Progress, Settings) are not repeated here
+    const other = MQL_NAV.filter((x) => x.ws === ws && !ELSEWHERE.has(x.route) && !inCat.has(x.key) && !x.key.startsWith('academy/'));
     const card = (x: NavEntry): CardDef => {
       const mod = MODULES[x.route];
       return { id: `mql:${x.key}`, art: WS_ART[ws], icon: createElement(mod.icon, { size: 44 }), accent: mod.accent, title: x.label, blurb: mod?.tagline ?? x.label, cta: L('Open', 'Aç'), onOpen: () => go(x.route, x.sub), search: x.keywords };

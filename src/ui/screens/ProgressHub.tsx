@@ -1,11 +1,13 @@
 /**
  * Progress (28 Dec 2026): one page for everything about how far you are — modules by area with status and
  * percentage, recent activity, finished, skipped (undo), mastery map, mistakes, history (and reports in MQL).
+ * 29 Dec 2026: "recent" lists modules with real activity only (answers, finished steps), never mere visits.
  * The old pages still open on their own routes; here they are tabs.
  */
 import { lazy, Suspense, useMemo } from 'react';
 import { Undo2 } from 'lucide-react';
-import { L, useLang, useT, type L as LT } from '../../i18n';
+import { L, Lf, useLang, useT, type L as LT } from '../../i18n';
+import { progressText } from '../components/modlabel';
 import { useAppState } from '../../core/store';
 import { IS_GAMBLE_APP } from '../../appKind';
 import { catalog, areasOf, moduleById } from '../../core/curriculum';
@@ -70,7 +72,7 @@ function Modules({ go }: { go: ScreenProps['go'] }) {
         <section className="panel">
           <h3>{t(L('Recently', 'Son çalışılanlar'))}</h3>
           <ul className="ph-recent">{recent.map(([id, p]) => { const m = moduleById(id)!; return (
-            <li key={id}><button className="link" onClick={() => go(m.route, m.sub)}>{t(m.title)}</button><span className="tiny muted">{when(p.lastAt)} · {p.pct}%</span></li>
+            <li key={id}><button className="link" onClick={() => go(m.route, m.sub)}>{t(m.title)}</button><span className="tiny muted">{when(p.lastAt)} · {progressText(st, m, p, t)}</span></li>
           ); })}</ul>
         </section>
       )}
@@ -83,8 +85,9 @@ function Modules({ go }: { go: ScreenProps['go'] }) {
           <div className="ph-mods">{cat.filter((m) => m.area === a.id).map((m) => { const p = prog.get(m.id)!; const Icon = m.icon; return (
             <button key={m.id} className={`ph-mod st-${p.status}`} onClick={() => go(m.route, m.sub)} style={{ ['--acc' as string]: m.accent }}>
               <Icon size={18} /><span className="ph-mt">{t(m.title)}</span>
-              <span className="ph-ms">{p.status === 'done' ? '✓' : p.status === 'skipped' ? t(L('skipped', 'atlandı')) : p.status === 'started' ? `${p.pct}%` : ''}</span>
-              <Ring pct={p.pct} size={30} />
+              {/* 29 Dec 2026: one figure per module — a ring for modules with lessons/drills, the session count for practice modules */}
+              <span className="ph-ms">{p.status === 'done' ? '✓' : p.status === 'skipped' ? t(L('skipped', 'atlandı')) : p.practice ? (p.runs ? t(Lf('{0} sessions', '{0} tur', p.runs)) : '') : ''}</span>
+              {!p.practice && p.status !== 'done' && p.status !== 'skipped' && <Ring pct={p.pct} size={30} />}
             </button>
           ); })}</div>
         </section>

@@ -4,15 +4,11 @@
  */
 import { useMemo, useState } from 'react';
 import { L, Lf, useT } from '../../../i18n';
-import { ROULETTE_BETS, evBet, ways2d6, pointWin, passWin } from '../../../engines/gamble/math';
+import { ROULETTE_BETS, BET_TR, evBet, ways2d6, pointWin, passWin } from '../../../engines/gamble/math';
 import { Markdown } from '../../components/Markdown';
 import { AskAI } from '../../components/AskAI';
 
 const pc = (x: number, d = 3) => `${(100 * x).toFixed(d)}%`;
-const BET_TR: Record<string, string> = {
-  straight: 'Tek sayı (straight up)', split: 'Split (2 sayı)', street: 'Street (3 sayı)', corner: 'Corner (4 sayı)',
-  sixline: 'Six-line (6 sayı)', dozen: 'Düzine / sütun (12 sayı)', even: 'Kırmızı / siyah / tek / çift / yüksek / alçak (18 sayı)',
-};
 
 export type ZeroRule = 'none' | 'partage' | 'prison';
 /** EV per 1 unit staked for a roulette bet. La partage / en prison apply only to even-money bets on a single-zero wheel. */

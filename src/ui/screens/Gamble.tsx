@@ -29,6 +29,7 @@ import type { ScreenProps } from '../routes';
 import { type GLesson } from '../../data/books/gambling/bollman';
 import { LIBRARY, LESSON_GAME, uniqueNumbers } from '../../data/books/gambling/library';
 import { DITTMAR_TABLES } from '../../data/books/gambling/dittmar';
+import { tableText } from '../../engines/gamble/questions';
 import { localLesson } from '../../data/books/gambling/tr';
 import { TOPICS, TOPIC_BY_ID, GROUP_NAME, genGQ, checkGQ, gAnswerText, type GTopic, type GGroup, type GQ } from '../../engines/gamble/questions';
 import { baccarat, bacEV, dealerDist, pHit, oddsAgainst, ways2d6, passWin, passWithOddsHA, pNatural } from '../../engines/gamble/math';
@@ -342,7 +343,7 @@ function Tools() {
         <strong>{t(L('Dittmar’s reference odds (book tables)', 'Dittmar’ın referans oranları (kitap tabloları)'))}</strong>
         <div style={{ overflowX: 'auto', maxHeight: 360 }}>
           <table className="legs" style={{ fontSize: '0.8em' }}>
-            <tbody>{DITTMAR_TABLES.map((r, i) => <tr key={i}><td className="muted">{r.game === 'omaha' ? 'O8' : 'NLH'} · {r.round}</td><td>{r.hand}</td><td>{r.target}</td><td className="n">{r.odds}</td></tr>)}</tbody>
+            <tbody>{DITTMAR_TABLES.map((r, i) => <tr key={i}><td className="muted">{r.game === 'omaha' ? 'O8' : 'NLH'} · {tableText(r.round)}</td><td>{tableText(r.hand)}</td><td>{tableText(r.target)}</td><td className="n">{r.odds}</td></tr>)}</tbody>
           </table>
         </div>
       </div>

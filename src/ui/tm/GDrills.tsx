@@ -194,7 +194,7 @@ function TopicPage({ id, go }: { id: GTopic; go: ScreenProps['go'] }) {
         right={<button className="tm-pill" onClick={() => { const el = document.getElementById('tm-how') as HTMLDetailsElement | null; if (el) { el.open = true; el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }}>{t(L('How to play', 'Nasıl oynanır'))} ↓</button>} />
       <div className="msum-strip">
         {topicDone(sessions, id) && <span className="msum-done">✓ {t(L('Finished', 'Tamamlandı'))}{last ? ` · ${dt(last.t, lang)}` : ''}</span>}
-        <ModuleSummary moduleKey={`topic:${id}`} title={title} />
+        <ModuleSummary moduleKey={`topic:${id}`} title={title} scope="drill" />
       </div>
       <div className="tm-two">
         <section className="tm-pc">

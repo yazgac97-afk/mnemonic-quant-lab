@@ -46,6 +46,8 @@ export interface SessionRecord {
   hints?: number;
   /** How to reopen this session where it stopped (Dec 2026): runner kind, its props and the question that was on screen. */
   resume?: ResumeInfo;
+  /** 29 Dec 2026: the page the session was played on (hash path, e.g. "arena" or "gdrills/rl-ha") — module progress */
+  page?: string;
 }
 
 /** Everything needed to continue an unfinished session: the same runner, the same settings, the question that was showing. */
@@ -145,6 +147,8 @@ export interface Settings {
   sessionMinutes: number;
   /** Command Center widgets the user has hidden. */
   dashHidden: string[];
+  /** 29 Dec 2026: widgets that are hidden unless shown (routine, module tiles) */
+  dashShown?: string[];
   /** market-side colours: green bid / red ask, blue bid / orange ask, or high-contrast */
   bidAskPalette: 'green-red' | 'blue-orange' | 'contrast';
   /** Mental math */
@@ -533,7 +537,8 @@ export function setState(fn: (s: AppState) => AppState | void, opts?: { durable?
 export function beginSession(rec: Omit<SessionRecord, 'id' | 'items' | 'score' | 'durationMs' | 'status'> & { id?: string }): string {
   const id = rec.id ?? uid();
   rec = withStrategy(rec);
-  setState((s) => { if (!s.sessions.some((x) => x.id === id)) s.sessions.push({ ...rec, id, items: [], score: 0, durationMs: 0, status: 'active' }); }, { durable: true });
+  const page = rec.page ?? currentPage();
+  setState((s) => { if (!s.sessions.some((x) => x.id === id)) s.sessions.push({ ...rec, page, id, items: [], score: 0, durationMs: 0, status: 'active' }); }, { durable: true });
   return id;
 }
 /** Append one answered item (idempotent per item index) and update running totals. */
@@ -586,6 +591,11 @@ export function useAppState<T>(sel: (s: AppState) => T): T {
   return useSyncExternalStore(subscribe, get, get);
 }
 
+/** the page on screen (hash path without "#/"), recorded on sessions so module progress can count them */
+export function currentPage(): string | undefined {
+  try { const h = location.hash.replace(/^#\/?/, ''); return h || undefined; } catch { return undefined; }
+}
+
 export function uid(): string {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 }
@@ -598,7 +608,7 @@ function withStrategy<T extends { module: Module; game: string; extra?: Record<s
 }
 
 export function recordSession(rec: Omit<SessionRecord, 'id'>): SessionRecord {
-  const full = { ...withStrategy(rec), id: uid() };
+  const full = { ...withStrategy(rec), page: rec.page ?? currentPage(), id: uid() };
   setState((s) => {
     s.sessions.push(full);
     const key = `${rec.module}:${rec.game}${rec.mode ? ':' + rec.mode : ''}`;

@@ -51,6 +51,16 @@ export default function Arena({ go, sub }: ScreenProps) {
   return (
     <div className="col fade-in">
       <ArenaHeader />
+      {/* 29 Dec 2026: one recommended order through the page's many starts */}
+      <div className="panel arena-path">
+        <h2>{t(L('Recommended path', 'Önerilen yol'))}</h2>
+        <ol className="arena-steps">
+          <li><span>{t(L('Pick a track below', 'Aşağıdan bir rol seç'))} — <b>{t(im.name)}</b></span></li>
+          <li><button className="btn sm primary" onClick={() => setView('drill')}>{t(L('Problem drills', 'Problem alıştırmaları'))}</button><span className="small muted">{t(L('warm up on this track’s question types', 'bu rolün soru tipleriyle ısın'))}</span></li>
+          <li><button className="btn sm" onClick={() => setView('mm')}>{t(L('Market-making simulator', 'Piyasa yapıcılık simülatörü'))}</button><span className="small muted">{t(L('quote under pressure', 'baskı altında kote et'))}</span></li>
+          <li><button className="btn sm" onClick={() => setView('full')}>{t(L('Full mock interview', 'Tam deneme mülakatı'))}</button><span className="small muted">{t(L('all four stages and a report card', 'dört aşama ve karne'))}</span></li>
+        </ol>
+      </div>
       <div className="panel">
         <div className="panel-head">
           <h2>{t(L('Interview track', 'Mülakat yolu'))}</h2>

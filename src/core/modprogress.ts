@@ -3,13 +3,26 @@
  * marks, drill rounds, pages marked finished — plus the new visit / skip / sheet records. Nothing old is rewritten.
  */
 import { getState, setState, type AppState, type SessionRecord } from './store';
-import { catalog, moduleById, type CatModule, type Unit } from './curriculum';
+import { catalog, moduleById, isPractice, pathOf, type CatModule, type Unit } from './curriculum';
 import { TOPIC_BY_ID, type GTopic } from '../engines/gamble/questions';
 import { ANY_GEN } from '../engines/registry';
 import { IS_GAMBLE_APP } from '../appKind';
 
 export type ModStatus = 'new' | 'started' | 'done' | 'skipped';
-export interface ModProgress { status: ModStatus; done: number; total: number; pct: number; lastAt: number; complete: boolean; sheetSeen: boolean; known: boolean }
+export interface ModProgress {
+  status: ModStatus; done: number; total: number; pct: number; lastAt: number; complete: boolean; sheetSeen: boolean; known: boolean;
+  /** 29 Dec 2026: open-ended single-page module (no percentage) and how many sessions were played in it */
+  practice: boolean; runs: number;
+}
+
+/** Sessions played on a module's own pages. Older sessions without a page are matched by their module name. */
+const LEGACY_MODULE: Record<string, string> = { memory: 'memory', arena: 'arena', advmath: 'advmath', formula: 'vault' };
+export function moduleSessions(sessions: SessionRecord[], m: CatModule): SessionRecord[] {
+  const paths = new Set([pathOf(m), ...m.units.map(pathOf)]);
+  const own = (p: string) => { for (const k of paths) if (p === k || p.startsWith(`${k}/`)) return true; return false; };
+  const legacy = isPractice(m) ? Object.entries(LEGACY_MODULE).filter(([, r]) => r === pathOf(m)).map(([mod]) => mod) : [];
+  return sessions.filter((x) => x.items.length > 0 && (x.page ? own(x.page) : legacy.includes(x.module)));
+}
 
 const READ_KEY = 'mql.lab.read.v1';
 export function libraryRead(): Set<string> { try { return new Set(JSON.parse(localStorage.getItem(READ_KEY) ?? '[]')); } catch { return new Set(); } }
@@ -48,20 +61,27 @@ export function moduleProgress(s: AppState, m: CatModule, read = libraryRead(), 
   const total = m.units.length;
   const done = m.units.filter((u) => unitDone(s, u, read, topics)).length;
   const p = s.progress ?? {};
-  const visit = p.visits?.[m.id];
   const explicit = !!p.done?.[m.id];
+  const practice = isPractice(m);
+  const runs = moduleSessions(s.sessions, m);
+  // 29 Dec 2026: opening a page is not "started" — an answer, a finished step or a lesson step is
+  const stepped = m.units.some((u) => (u.kind === 'course' && (s.course?.[u.id]?.step ?? 0) > 0));
   const complete = explicit || (total > 0 && done === total);
   const sheetSeen = !!p.sheetSeen?.[m.id];
   const known = !!p.known?.[m.id];
   const skipped = !!s.skipped?.[m.id];
-  let lastAt = visit?.last ?? 0;
+  let lastAt = 0;
+  for (const x of runs) lastAt = Math.max(lastAt, x.startedAt + x.durationMs);
+  if (done > 0) { const pd = s.pagesDone?.[m.units[0].sub ? `${m.units[0].route}:${m.units[0].sub}` : m.units[0].route]; if (pd) lastAt = Math.max(lastAt, pd.t ?? 0); }
   for (const u of m.units) {
     if (u.kind === 'course') lastAt = Math.max(lastAt, s.course?.[u.id]?.t ?? 0);
     if (u.kind === 'topic') lastAt = Math.max(lastAt, topics.get(u.id)?.last ?? 0);
   }
   // "done" = every unit finished and the module's "must know" sheet opened at least once (or marked as already known)
-  const status: ModStatus = skipped ? 'skipped' : (complete && (sheetSeen || explicit)) || known ? 'done' : done > 0 || visit || complete ? 'started' : 'new';
-  return { status, done: complete && done < total ? total : done, total, pct: total ? Math.round((100 * (complete ? total : done)) / total) : 0, lastAt, complete, sheetSeen, known };
+  // practice modules are done only when marked finished (or known); course modules when every unit is done and the sheet was read
+  const finished = practice ? explicit || done === total : complete && (sheetSeen || explicit);
+  const status: ModStatus = skipped ? 'skipped' : finished || known ? 'done' : done > 0 || runs.length > 0 || stepped || complete ? 'started' : 'new';
+  return { status, done: complete && done < total ? total : done, total, pct: total ? Math.round((100 * (complete ? total : done)) / total) : 0, lastAt, complete, sheetSeen, known, practice, runs: runs.length };
 }
 
 export function allProgress(s: AppState = getState()): Map<string, ModProgress> {

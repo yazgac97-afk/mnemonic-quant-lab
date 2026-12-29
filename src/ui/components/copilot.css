@@ -169,3 +169,15 @@ html.cp-resizing .shell, html.cp-resizing .tm-shell .main { transition: none !im
 .cp-quote button { background: none; border: 0; color: var(--text-muted, #999); cursor: pointer; }
 .cp-bubble blockquote { margin: 0 0 6px; padding-left: 8px; border-left: 3px solid var(--tm-acc, #e2b93b); opacity: .85; font-size: 13px; }
 .cp-bubble p { margin: 0; }
+/* 29 Dec 2026: wide formulas — shrunk to fit by fitMath(), or visibly scrollable */
+.katex-display.scrolls { box-shadow: inset -14px 0 10px -10px color-mix(in srgb, var(--tm-acc, #e2b93b) 55%, transparent); scrollbar-width: thin; }
+.cp-msg, .cp-answer { min-width: 0; max-width: 100%; }
+/* 29 Dec 2026: one panel — mode, what is sent, answer style */
+.cp-mode { margin-left: 8px; max-width: 46%; font-size: 12px; padding: 3px 6px; border-radius: 6px; background: var(--background-canvas, var(--bg)); color: var(--text); border: 1px solid var(--border-subtle, var(--line)); }
+.cp-ctx { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+.cp-tog { font-size: 12px; padding: 3px 9px; border-radius: 99px; border: 1px solid var(--border-subtle, var(--line)); background: none; color: var(--text-muted, #9aa); cursor: pointer; }
+.cp-tog.on { color: var(--text); border-color: color-mix(in srgb, var(--tm-acc, #e2b93b) 55%, transparent); background: color-mix(in srgb, var(--tm-acc, #e2b93b) 10%, transparent); }
+.cp-style { margin-left: auto; font-size: 12px; padding: 3px 6px; border-radius: 6px; background: var(--background-canvas, var(--bg)); color: var(--text); border: 1px solid var(--border-subtle, var(--line)); max-width: 52%; }
+.cp-sent { display: flex; align-items: center; gap: 4px; justify-content: flex-end; font-size: 11px; color: var(--text-muted, #9aa); margin-top: 3px; }
+.cp-err { display: flex; flex-direction: column; gap: 6px; }
+.cp-err .tiny { opacity: .8; word-break: break-word; }

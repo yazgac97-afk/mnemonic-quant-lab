@@ -148,6 +148,7 @@ function apiError(status: number, data: ApiData): string {
   if (status === 401) return tr ? `Anahtar reddedildi (401). Ayarlar → YZ'den kontrol et. ${m}` : `The API key was rejected (401). Check it in Settings → AI. ${m}`;
   if (status === 404) return tr ? `Model bulunamadı (404): "${deviceModel()}". Ayarlar → YZ'de model adını kontrol et. ${m}` : `Model not found (404): "${deviceModel()}". Check the model name in Settings → AI. ${m}`;
   if (status === 429) return tr ? `Hız ya da kota sınırı (429). Biraz sonra tekrar dene. ${m}` : `Rate or quota limit (429). Try again shortly. ${m}`;
+  if (status === 529 || status >= 500) return tr ? `Anthropic şu an yoğun ya da geçici bir sorun var (${status}). Birkaç saniye sonra tekrar dene. ${m}` : `Anthropic is busy or has a temporary problem (${status}). Try again in a few seconds. ${m}`;
   return tr ? `Anthropic API hatası ${status}: ${m}` : `Anthropic API error ${status}: ${m}`;
 }
 function networkError(e: unknown): string {

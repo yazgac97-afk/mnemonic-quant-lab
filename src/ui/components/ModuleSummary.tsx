@@ -3,7 +3,7 @@
  * the formulas (LaTeX) and worked examples — built only from that module's own material. The summary is kept, so a
  * finished module can be re-read later without asking again; it can be saved to the notebook or copied for OneNote.
  */
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Sparkles, RotateCcw, X, Loader2, Square } from 'lucide-react';
 import { L, useLang, useT } from '../../i18n';
 import { setState, useAppState } from '../../core/store';
@@ -47,7 +47,9 @@ export function moduleMaterial(key: string, lang: 'en' | 'tr'): string {
   return '';
 }
 
-export function ModuleSummary({ moduleKey, title, compact, getMaterial }: { moduleKey: string; title: string; compact?: boolean; getMaterial?: () => string }) {
+export function ModuleSummary({ moduleKey, title, compact, getMaterial, autoOpen, onClose, scope = 'module' }: { moduleKey: string; title: string; compact?: boolean; getMaterial?: () => string; autoOpen?: boolean; onClose?: () => void; scope?: 'module' | 'lesson' | 'drill' }) {
+  // 29 Dec 2026: a lesson or a drill has its own summary, named as such (the module summary is in the module header's ⋯ menu)
+  const NAME = scope === 'lesson' ? L('Lesson summary', 'Ders özeti') : scope === 'drill' ? L('Drill summary', 'Alıştırma özeti') : L('Module summary', 'Modül özeti');
   const t = useT();
   const lang = useLang();
   const cached = useAppState((s) => s.summaries?.[moduleKey]);
@@ -76,22 +78,24 @@ export function ModuleSummary({ moduleKey, title, compact, getMaterial }: { modu
     void run();
   };
   const text = busy ? live : cached?.text ?? '';
+  // opened from a menu: show (or write) the summary at once
+  useEffect(() => { if (autoOpen) show(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="msum">
-      {!open && (
+      {!open && !autoOpen && (
         <button className={compact ? 'cp-act' : 'btn sm'} onClick={show}>
-          <Sparkles size={14} />{t(cached ? L('Module summary', 'Modül özeti') : L('Module summary (AI)', 'Modül özeti (YZ)'))}
+          <Sparkles size={14} />{cached ? t(NAME) : `${t(NAME)} (${t(L('AI', 'YZ'))})`}
         </button>
       )}
       {open && (
         <div className="panel msum-panel">
           <div className="row between">
-            <b>{t(L('Module summary', 'Modül özeti'))} · {title}</b>
+            <b>{t(NAME)} · {title}</b>
             <span className="row gap-s">
               {busy ? <button className="cp-act" onClick={() => ac.current?.abort()}><Square size={12} fill="currentColor" />{t(L('Stop', 'Durdur'))}</button>
                 : <button className="cp-act" onClick={() => void run()}><RotateCcw size={13} />{t(L('Write again', 'Yeniden yaz'))}</button>}
-              <button className="cp-act" onClick={() => setOpen(false)} aria-label={t(L('Close', 'Kapat'))}><X size={14} /></button>
+              <button className="cp-act" onClick={() => { ac.current?.abort(); setOpen(false); onClose?.(); }} aria-label={t(L('Close', 'Kapat'))}><X size={14} /></button>
             </span>
           </div>
           {err && <div className="small" style={{ color: 'var(--status-negative)' }}>{err}</div>}

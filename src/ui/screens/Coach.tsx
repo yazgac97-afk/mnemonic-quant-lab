@@ -8,6 +8,7 @@ import { L, Lf, UI, useLang, useT } from '../../i18n';
 import { RichText } from '../components/kit';
 import type { ScreenProps } from '../App';
 import { ModuleHeader } from '../components/visual';
+import { askAssistant } from '../components/aiBus';
 import { GAMES } from './MemoryGym';
 
 const MODES: { id: AiMode; name: L; desc: L }[] = [
@@ -41,7 +42,12 @@ export default function Coach({ go }: ScreenProps) {
         <div className="row">{MODES.map((m) => <button key={m.id} className={`btn sm ${mode === m.id ? 'primary' : ''}`} onClick={() => setMode(m.id)} title={t(m.desc)}>{t(m.name)}</button>)}</div>
         <p className="small muted mt">{t(MODES.find((m) => m.id === mode)!.desc)} · {t(L('Every number the AI computes is re-evaluated by the app’s deterministic engine (shown underlined).', 'YZ’nin hesapladığı her sayı uygulamanın deterministik motoruyla yeniden hesaplanır (altı çizili gösterilir).'))}</p>
       </div>
-      <Chat mode={mode} key={mode} enabled={configured} />
+      {/* 29 Dec 2026: the conversation happens in the AI panel (one history); this page picks the mode */}
+      <div className="panel row between wrap gap-s">
+        <span className="small">{t(L('Talk to the coach in the AI panel — it opens beside the page, in this mode.', 'Koçla YZ panelinde konuş — sayfanın yanında, bu modda açılır.'))}</span>
+        <button className="btn primary" onClick={() => askAssistant({ mode })}>{t(L('Open in the AI panel', 'YZ panelinde aç'))} →</button>
+      </div>
+      <OldChat mode={mode} key={mode} />
       <div className="grid g2">
         <ExerciseGenerator enabled={configured} />
         <NotesImport enabled={configured} />
@@ -65,7 +71,23 @@ function Rendered({ text }: { text: string }) {
   );
 }
 
-function Chat({ mode, enabled }: { mode: AiMode; enabled: boolean }) {
+/** conversations kept from before 29 Dec 2026 (read and clear only; new ones are in the AI panel) */
+function OldChat({ mode }: { mode: AiMode }) {
+  const t = useT();
+  const log = useAppState((s) => s.aiLog.filter((m) => m.mode === mode));
+  if (!log.length) return null;
+  return (
+    <details className="panel">
+      <summary className="small">{t(L('Earlier conversation in this mode', 'Bu moddaki eski sohbet'))} · {log.length}</summary>
+      <div className="chat mt" style={{ maxHeight: 460, overflowY: 'auto' }}>
+        {log.map((m, i) => <div key={i} className={`msg ${m.role}`}>{m.role === 'assistant' ? <Rendered text={m.text} /> : m.text}</div>)}
+      </div>
+      <button type="button" className="btn sm ghost mt" onClick={() => setState((s) => { s.aiLog = s.aiLog.filter((m) => m.mode !== mode); })}>{t(L('Clear', 'Temizle'))}</button>
+    </details>
+  );
+}
+
+export function LegacyChat({ mode, enabled }: { mode: AiMode; enabled: boolean }) {
   const t = useT();
   const log = useAppState((s) => s.aiLog.filter((m) => m.mode === mode));
   const [input, setInput] = useState('');

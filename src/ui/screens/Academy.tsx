@@ -34,7 +34,7 @@ export default function Academy({ sub, go }: ScreenProps) {
     <div className="col fade-in">
       <ModuleHeader id="academy" chips={[{ k: t(L('Techniques', 'Teknik')), v: LESSONS.length }, { k: t(L('Studied', 'Çalışılan')), v: done.length }]} />
       <div className="panel">
-        <div className="panel-head"><h2>{t(L('Curriculum', 'Müfredat'))}</h2><span className="small faint">UNDERSTAND → VISUALISE → MEMORISE → PRACTISE → ACCELERATE → APPLY → RETAIN → MASTER</span></div>
+        <div className="panel-head"><h2>{t(L('Curriculum', 'Müfredat'))}</h2><span className="small faint">{t(L('UNDERSTAND → VISUALISE → MEMORISE → PRACTISE → ACCELERATE → APPLY → RETAIN → MASTER', 'ANLA → CANLANDIR → EZBERLE → ÇALIŞ → HIZLAN → UYGULA → KORU → USTALAŞ'))}</span></div>
         <div className="grid gauto">
           {LESSONS.map((l, i) => <LessonCard key={l.id} l={l} i={i} done={done.includes(l.id)} onOpen={() => go('academy', l.id)} />)}
         </div>
@@ -88,7 +88,7 @@ function LessonView({ l, onBack, go }: { l: Lesson; onBack: () => void; go: Scre
           {mastered ? <span className="tag green">{t(L('MASTERED', 'USTALAŞILDI'))}</span> : done && <span className="tag cyan">{t(L('STUDIED', 'ÇALIŞILDI'))}</span>}
         </div>
         <p className="muted mt">{t(l.tagline)}</p>
-        <ModuleSummary moduleKey={`academy:${l.id}`} title={t(l.title)} />
+        <ModuleSummary moduleKey={`academy:${l.id}`} title={t(l.title)} scope="lesson" />
       </div>
       <div className="grid g2">
         <div className="panel"><div className="tiny cyan">1 · {t(L('The science', 'Bilimsel temel'))}</div><p>{t(l.science)}</p><details><summary className="small">{t(L('Sources', 'Kaynaklar'))}</summary><ul className="small faint">{l.sources.map((s) => <li key={s}>{s}</li>)}</ul></details></div>

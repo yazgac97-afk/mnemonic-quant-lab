@@ -28,7 +28,7 @@ describe('planner', () => {
   it('explains idle areas from real session dates', () => {
     const b = planToday({ ...base, sessions: [{ module: 'memory', startedAt: now - 5 * 86_400_000 }, { module: 'math', startedAt: now - 3600_000 }] });
     expect(b.find((x) => x.key === 'memory')!.reason.en).toContain('5 days');
-    expect(b.find((x) => x.key === 'arena')!.reason.en).toContain('Not started');
+    expect(b.find((x) => x.key === 'arena')!.reason.en).toContain('not trained this yet');
   });
   it('unknown profile falls back to balanced', () => {
     expect(planToday({ ...base, profile: 'nonsense' }).map((x) => x.key)).toEqual(planToday(base).map((x) => x.key));

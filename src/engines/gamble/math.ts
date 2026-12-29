@@ -24,6 +24,11 @@ export const ways2d6 = (s: number): number => (s < 2 || s > 12 ? 0 : 6 - Math.ab
 
 // ───────────────────────── Roulette ─────────────────────────
 export interface RouletteBet { id: string; name: string; numbers: number; pays: number }
+/** Turkish names of the roulette bets (29 Dec 2026: shared by the calculator and the questions) */
+export const BET_TR: Record<string, string> = {
+  straight: 'Tek sayı (straight up)', split: 'Split (2 sayı)', street: 'Street (3 sayı)', corner: 'Corner (4 sayı)',
+  sixline: 'Six-line (6 sayı)', dozen: 'Düzine / sütun (12 sayı)', even: 'Kırmızı / siyah / tek / çift / yüksek / alçak (18 sayı)',
+};
 export const ROULETTE_BETS: RouletteBet[] = [
   { id: 'straight', name: 'Single number (straight up)', numbers: 1, pays: 35 },
   { id: 'split', name: 'Split (2 numbers)', numbers: 2, pays: 17 },
