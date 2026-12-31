@@ -1,4 +1,5 @@
 import { ContinueCard } from '../components/ContinueCard';
+import { RecallCard } from '../components/RecallCard';
 import { ResumeCard } from '../components/ModuleStrip';
 import { useState } from 'react';
 import { setState, useAppState } from '../../core/store';
@@ -146,6 +147,7 @@ export default function Dashboard({ go }: ScreenProps) {
       </header>
       {/* 29 Dec 2026: one primary action (Next step) and one secondary (Today's training); other suggestions are folded */}
       <ResumeCard go={go} />
+      <RecallCard go={go} />
       <ContinueCard />
       <button className="bx-home" onClick={() => go('today')}>
         <Sun size={26} color="var(--accent-primary)" />

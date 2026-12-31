@@ -5,7 +5,7 @@
  * Built from the existing data (COURSES, LESSONS, gambling TOPICS and library, NAV_ENTRIES); no content is copied.
  */
 import type { LucideIcon } from 'lucide-react';
-import { Calculator, Sigma, Grid3x3, CircleDot, Dices, Crown, Spade, Club, Diamond, GraduationCap, Shapes } from 'lucide-react';
+import { Calculator, Sigma, Grid3x3, CircleDot, Dices, Crown, Spade, Club, Diamond, GraduationCap, Shapes, Scale } from 'lucide-react';
 import { L } from '../i18n/core';
 import { IS_GAMBLE_APP } from '../appKind';
 import { COURSES } from '../data/course';
@@ -63,6 +63,7 @@ function courseModule(cid: 'prob' | 'combi', area: string, areaLabel: L): CatMod
 const G_ICON: Record<GGroup, [LucideIcon, string]> = {
   arith: [Calculator, '#b8c4d6'], prob: [Sigma, '#9db4ff'], combi: [Grid3x3, '#7fd1b9'], roulette: [CircleDot, '#e0676b'], craps: [Dices, '#f0a35e'],
   baccarat: [Crown, '#c79bff'], blackjack: [Spade, '#5fbf8a'], holdem: [Club, '#4fc3d9'], omaha: [Diamond, '#e8c46a'],
+  betting: [Scale, '#f2c94c'],
 };
 const G_BLURB: Record<GGroup, L> = {
   arith: L('+ − × ÷, integers, decimals and division with remainder, each with the written method.', '+ − × ÷, tam sayılar, ondalıklar ve kalanlı bölme, her biri yazılı yöntemiyle.'),
@@ -74,6 +75,7 @@ const G_BLURB: Record<GGroup, L> = {
   blackjack: L('Basic strategy, counting and rule changes.', 'Temel strateji, kart sayma ve kural değişiklikleri.'),
   holdem: L('Outs, pot odds and flops.', 'Out’lar, pot oranı ve flop’lar.'),
   omaha: L('Omaha Hi-Lo hands and draws.', 'Omaha Hi-Lo elleri ve çekişleri.'),
+  betting: L('Odds formats, the bookmaker’s margin, Kelly staking, variance and the gambler’s ruin.', 'Oran biçimleri, bahisçinin marjı, Kelly ile bahis büyüklüğü, varyans ve kumarbazın iflası.'),
 };
 const G_RELATED: Record<GGroup, Link[]> = {
   arith: [{ route: 'calc', label: L('Calculator', 'Hesap makinesi') }],
@@ -85,8 +87,9 @@ const G_RELATED: Record<GGroup, Link[]> = {
   blackjack: [{ route: 'gamble', sub: 'sim', label: L('Blackjack strategy trainer', 'Blackjack strateji simülatörü') }],
   holdem: [{ route: 'gamble', sub: 'sim', label: L('Poker outs trainer', 'Poker out simülatörü') }, { route: 'calc', label: L('Odds & Kelly calculator', 'Oran ve Kelly hesap makinesi') }],
   omaha: [{ route: 'gamble', sub: 'sim', label: L('Poker trainer', 'Poker simülatörü') }],
+  betting: [{ route: 'tools', label: L('Live calculators', 'Canlı hesaplar') }, { route: 'calc', label: L('Odds & Kelly calculator', 'Oran ve Kelly hesap makinesi') }, { route: 'gamble', sub: 'sim', label: L('Bankroll simulator', 'Kasa simülatörü') }],
 };
-export const G_ORDER: GGroup[] = ['arith', 'prob', 'combi', 'roulette', 'craps', 'baccarat', 'blackjack', 'holdem', 'omaha'];
+export const G_ORDER: GGroup[] = ['arith', 'prob', 'combi', 'betting', 'roulette', 'craps', 'baccarat', 'blackjack', 'holdem', 'omaha'];
 
 export function gambleCatalog(): CatModule[] {
   const learn = L('Learn', 'Öğren'), games = L('Casino games', 'Casino oyunları');
@@ -95,7 +98,7 @@ export function gambleCatalog(): CatModule[] {
     const [icon, accent] = G_ICON[g];
     const lib = LIBRARY.filter((l) => LESSON_GAME(l) === g && g !== 'arith');
     return {
-      id: `mod:g-${g}`, area: g === 'arith' || g === 'prob' || g === 'combi' ? 'basics' : 'games', areaLabel: g === 'arith' || g === 'prob' || g === 'combi' ? learn : games,
+      id: `mod:g-${g}`, area: g === 'arith' || g === 'prob' || g === 'combi' || g === 'betting' ? 'basics' : 'games', areaLabel: g === 'arith' || g === 'prob' || g === 'combi' || g === 'betting' ? learn : games,
       title: L(GROUP_NAME[g][0], GROUP_NAME[g][1]), blurb: G_BLURB[g], route: 'gmodule', sub: g,
       units: [
         ...lib.map((l) => ({ id: l.id, kind: 'library' as const, title: L(l.title, localLesson(l, 'tr').title), route: 'gamble' as Route, sub: `lesson:${l.id}` })),
@@ -104,7 +107,7 @@ export function gambleCatalog(): CatModule[] {
       related: G_RELATED[g], sheet: `g-${g}`, icon, accent,
     };
   });
-  // arithmetic → probability course → probability drills → combinatorics course → combinatorics drills → the games
+  // arithmetic → probability course → probability drills → combinatorics course → combinatorics drills → betting maths (31 Dec 2026) → the games
   return [groups[0], prob, groups[1], combi, groups[2], ...groups.slice(3)];
 }
 

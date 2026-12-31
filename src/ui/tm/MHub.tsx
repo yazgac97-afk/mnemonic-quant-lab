@@ -13,7 +13,7 @@ import { MODULES } from '../modules';
 import { MQL_NAV, MQL_WORKSPACES, type NavEntry, type ScreenProps, type WorkspaceId } from '../routes';
 import { Head, Hub, type CardDef, type HubSection } from './kit';
 
-const ELSEWHERE = new Set<string>(['dashboard', 'today', 'srs', 'tools', 'calc', 'notebook', 'coach', 'progress', 'mastery', 'performance', 'history', 'finished', 'mistakes', 'analytics', 'settings']);
+const ELSEWHERE = new Set<string>(['dashboard', 'today', 'srs', 'tools', 'calc', 'notebook', 'coach', 'progress', 'mastery', 'performance', 'history', 'finished', 'mistakes', 'analytics', 'settings', 'recall']);
 /** illustration per area */
 export const WS_ART: Record<WorkspaceId, string> = { today: 'daily', memory: 'cards', math: 'arith', finance: 'tools', trading: 'sims', intel: 'tests', personal: 'library' };
 const WS_LEAD: Partial<Record<WorkspaceId, L>> = {

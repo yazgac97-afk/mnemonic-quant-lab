@@ -6,15 +6,14 @@ import {
   Layers3,
   ScrollText,
   Wrench,
-  ChartNoAxesCombined,
-} from 'lucide-react';
+  ChartNoAxesCombined, CalendarClock } from 'lucide-react';
 import { L } from '../i18n/core';
 
 export type ModuleId = 'dashboard' | 'academy' | 'memory' | 'math' | 'advmath' | 'vault' | 'arena' | 'lab' | 'coach' | 'srs' | 'analytics' | 'settings'
   | 'annual' | 'fxcarry' | 'futures' | 'indexlab' | 'options' | 'vol' | 'fixed' | 'risk'
   | 'mistakes' | 'probgym' | 'methods' | 'calibration' | 'stoch' | 'execlab' | 'games' | 'performance' | 'strategies' | 'tmtests' | 'floor' | 'optlab' | 'gamble' | 'basics' | 'today' | 'mastery' | 'books'
   | 'estimation' | 'lsl' | 'curriculum' | 'mybooks' | 'social' | 'resilience' | 'history'
-  | 'ghome' | 'gdrills' | 'gcourses' | 'mhub' | 'notebook' | 'finished' | 'calc' | 'gmodule' | 'sheet' | 'tools' | 'progress';
+  | 'ghome' | 'gdrills' | 'gcourses' | 'mhub' | 'notebook' | 'finished' | 'calc' | 'gmodule' | 'sheet' | 'tools' | 'progress' | 'recall';
 
 export interface ModuleIdentity {
   icon: LucideIcon;
@@ -74,6 +73,7 @@ export const MODULES: Record<ModuleId, ModuleIdentity> = {
   tools: { icon: Wrench, accent: '#b8c4d6', label: L('Tools', 'Araçlar'), short: L('Tools', 'Araçlar'), tagline: L('Calculator, calculators, simulators and notebook', 'Hesap makinesi, hesaplayıcılar, simülatörler ve defter') },
   progress: { icon: ChartNoAxesCombined, accent: '#6fcf97', label: L('Progress', 'İlerleme'), short: L('Progress', 'İlerleme'), tagline: L('Modules, finished, skipped, mastery, mistakes and history', 'Modüller, bitenler, atlananlar, ustalık, hatalar ve geçmiş') },
   calc: { icon: CalculatorIcon, accent: '#e2b93b', label: L('Calculator', 'Hesap makinesi'), short: L('Calculator', 'Hesap mak.'), tagline: L('Scientific, probability, statistics and finance calculator', 'Bilimsel, olasılık, istatistik ve finans hesap makinesi') },
+  recall: { icon: CalendarClock, accent: '#5aa9ff', label: L('Lesson recall', 'Ders tekrarı'), short: L('Recall', 'Tekrar'), tagline: L('Short checks on finished lessons after 1, 3, 7, 21 and 60 days', 'Bitirdiğin derslere 1, 3, 7, 21 ve 60 gün sonra kısa kontroller') },
   finished: { icon: CircleCheckBig, accent: '#6fcf97', label: L('Finished', 'Bitirdiklerim'), short: L('Finished', 'Bitirdiklerim'), tagline: L('Modules you completed, with summaries', 'Tamamladığın modüller ve özetleri') },
   notebook: { icon: NotebookPen, accent: '#e8c46a', label: L('Notebook', 'Defter'), short: L('Notebook', 'Defter'), tagline: L('Methods and important points you saved', 'Kaydettiğin yöntemler ve önemli noktalar') },
   mhub: { icon: LayoutDashboard, accent: '#4fc3d9', label: L('Library', 'Kütüphane'), short: L('Library', 'Kütüphane'), tagline: L('Every page of this area in one place', 'Bu alanın bütün sayfaları tek yerde') },

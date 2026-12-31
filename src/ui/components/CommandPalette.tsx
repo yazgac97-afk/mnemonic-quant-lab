@@ -8,6 +8,7 @@ import { Search, CornerDownLeft } from 'lucide-react';
 import { L, useT, type Lang } from '../../i18n';
 import { NAV_ENTRIES, WORKSPACES, type Route } from '../routes';
 import { MODULES } from '../modules';
+import { IS_GAMBLE_APP } from '../../appKind';
 
 export interface PaletteItem {
   id: string;
@@ -48,9 +49,20 @@ export function CommandPalette({ open, onClose, go, actions, lang }: { open: boo
     setSel(0);
     setTimeout(() => inputRef.current?.focus(), 0);
     if (extra.length) return;
+    const tr = (x: L) => x[lang];
+    // Gambling Math Lab (31 Dec 2026): its own modules, book lessons, drill topics and calculators
+    if (IS_GAMBLE_APP) {
+      Promise.all([import('../../engines/gamble/questions'), import('../../data/books/gambling/library'), import('../../data/books/gambling/tr'), import('./Explorers')]).then(([q, lib, trl, ex]) => {
+        const items: PaletteItem[] = [];
+        lib.LIBRARY.forEach((l) => { const x = trl.localLesson(l, lang); items.push({ id: `glesson:${l.id}`, title: x.title, group: tr(L('Book lesson', 'Kitap dersi')), route: 'gamble', sub: `lesson:${l.id}`, haystack: `${l.title} ${trl.localLesson(l, 'tr').title} ${l.group}` }); });
+        q.TOPICS.forEach((d) => items.push({ id: `gtopic:${d.id}`, title: tr(L(d.en, d.tr)), group: tr(L('Drill', 'Alıştırma')), route: 'gdrills', sub: d.id, haystack: `${d.en} ${d.tr} ${q.GROUP_NAME[d.group].join(' ')}` }));
+        (Object.keys(ex.EXPLORER_TITLE) as (keyof typeof ex.EXPLORER_TITLE)[]).forEach((k) => items.push({ id: `explorer:${k}`, title: tr(ex.EXPLORER_TITLE[k]), group: tr(L('Live calculator', 'Canlı hesaplayıcı')), route: 'tools', sub: k, haystack: `${ex.EXPLORER_TITLE[k].en} ${ex.EXPLORER_TITLE[k].tr}` }));
+        setExtra(items);
+      }).catch(() => {});
+      return;
+    }
     // Lazy index of content
     Promise.all([import('../../data/lessons'), import('../../data/formulas'), import('../screens/MemoryGym'), import('../screens/AdvMath')]).then(([les, fo, mg, am]) => {
-      const tr = (x: L) => x[lang];
       const items: PaletteItem[] = [];
       les.LESSONS.forEach((l) => items.push({ id: `lesson:${l.id}`, title: tr(l.title), group: tr(L('Lesson', 'Ders')), route: 'academy', sub: l.id, haystack: `${l.title.en} ${l.title.tr}` }));
       mg.GAMES.forEach((g) => items.push({ id: `game:${g.id}`, title: tr(g.name), group: tr(L('Memory game', 'Hafıza oyunu')), route: 'memory', sub: g.id, haystack: `${g.name.en} ${g.name.tr}` }));
@@ -95,7 +107,7 @@ export function CommandPalette({ open, onClose, go, actions, lang }: { open: boo
             ref={inputRef}
             value={q}
             onChange={(e) => { setQ(e.target.value); setSel(0); }}
-            placeholder={t(L('Search modules, lessons, formulas, games…', 'Modül, ders, formül, oyun ara…'))}
+            placeholder={t(IS_GAMBLE_APP ? L('Search modules, lessons, drills, calculators…', 'Modül, ders, alıştırma, hesaplayıcı ara…') : L('Search modules, lessons, formulas, games…', 'Modül, ders, formül, oyun ara…'))}
             aria-label={t(L('Search', 'Ara'))}
             onKeyDown={(e) => {
               if (e.key === 'ArrowDown') { e.preventDefault(); setSel((s) => Math.min(results.length - 1, s + 1)); }

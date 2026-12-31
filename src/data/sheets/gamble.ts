@@ -86,6 +86,39 @@ export const SHEETS_GAMBLE: Sheet[] = [
     ],
   },
   {
+    id: 'g-betting',
+    tricks: [
+      l(R`Turn any price into a probability first: decimal $d$ → $1/d$. Only probabilities can be compared and added.`, R`Önce her oranı olasılığa çevir: ondalık $d$ → $1/d$. Yalnızca olasılıklar karşılaştırılıp toplanabilir.`),
+      l('Add the implied probabilities of all outcomes: the excess over 100% is the bookmaker’s margin.', 'Bütün sonuçların zımni olasılıklarını topla: %100’ün üstündeki fazlalık bahisçinin marjıdır.'),
+      l('No edge, no bet: if Kelly comes out zero or negative, the right stake is nothing.', 'Avantaj yoksa bahis yok: Kelly sıfır ya da negatif çıkıyorsa doğru bahis hiçtir.'),
+      l(R`Swings grow with $\sqrt{n}$, the expected loss with $n$: in the short run luck dominates, in the long run the edge does.`, R`Dalgalanma $\sqrt{n}$ ile, beklenen kayıp $n$ ile büyür: kısa vadede şans, uzun vadede avantaj baskındır.`),
+    ],
+    mental: [
+      { tex: R`d = 2 \;\Leftrightarrow\; p = 50\%,\quad d = 4 \;\Leftrightarrow\; p = 25\%`, what: l('Anchor prices to check any conversion.', 'Her dönüşümü kontrol etmek için çapa oranlar.') },
+      { tex: R`1.91 / 1.91 \;\Rightarrow\; \text{margin} \approx 4.7\%`, what: l('The classic −110 / −110 two-way line.', 'Klasik −110 / −110 iki yönlü çizgi.') },
+      { tex: R`f^{*} \approx \frac{\text{edge}}{\text{net odds}}`, what: l('Kelly in words: the edge divided by the net odds.', 'Kelimelerle Kelly: avantaj bölü net oran.') },
+      { tex: R`\sigma_n = \sqrt{n}\,\sigma_1`, what: l('Spread of n independent equal bets.', 'n bağımsız eşit bahsin yayılımı.') },
+    ],
+    formulas: [
+      { tex: R`p = \frac{1}{d},\quad d = 1 + \frac{a}{b},\quad d_{+A} = 1 + \frac{A}{100},\quad d_{-A} = 1 + \frac{100}{A}`, what: l(R`Implied probability from decimal odds $d$; fractional $a/b$ and American $\pm A$ converted to decimal.`, R`Ondalık oran $d$’den zımni olasılık; kesirli $a/b$ ve Amerikan $\pm A$ oranların ondalığa çevrilmesi.`) },
+      { tex: R`\text{margin} = \sum_i \frac{1}{d_i} - 1,\qquad p_i^{\text{fair}} = \frac{1/d_i}{\sum_j 1/d_j}`, what: l('Overround of a market and the fair probabilities after removing it proportionally.', 'Bir piyasanın overround’u ve orantılı olarak çıkarıldıktan sonraki adil olasılıklar.') },
+      { tex: R`f^{*} = \frac{b\,p - q}{b}`, what: l(R`Kelly stake as a fraction of the bankroll: $b$ net odds, $p$ win probability, $q = 1 - p$.`, R`Kasanın oranı olarak Kelly bahsi: $b$ net oran, $p$ kazanma olasılığı, $q = 1 - p$.`) },
+      { tex: R`E = p\,b - q,\qquad \operatorname{Var} = p\,b^{2} + q - E^{2}`, what: l('Expectation and variance of a 1-unit bet paying b to 1.', 'b’ye 1 ödeyen 1 birimlik bahsin beklentisi ve varyansı.') },
+      { tex: R`P(\text{target}) = \frac{1 - (q/p)^{i}}{1 - (q/p)^{N}}\;(p \ne q),\qquad \frac{i}{N}\;(p = q)`, what: l(R`Gambler’s ruin: start with $i$ units, stop at $N$ or $0$, 1-unit even-money bets.`, R`Kumarbazın iflası: $i$ birimle başla, $N$’de ya da $0$’da dur, 1 birimlik eşit paralı bahisler.`) },
+    ],
+    examples: [
+      { q: l('American odds −150: implied probability?', 'Amerikan oranı −150: zımni olasılık?'), steps: [l(R`$d = 1 + \frac{100}{150} = {{1+100/150:4}}$`, R`$d = 1 + \frac{100}{150} = {{1+100/150:4}}$`), l(R`$p = \frac{150}{250}$`, R`$p = \frac{150}{250}$`)], answer: l(R`{{150/250:%}}\%`, R`%{{150/250:%}}`) },
+      { q: l('Market 1.91 / 1.91: the margin?', 'Piyasa 1.91 / 1.91: marj?'), steps: [l(R`$\frac{1}{1.91} + \frac{1}{1.91} = {{2/1.91:4}}$`, R`$\frac{1}{1.91} + \frac{1}{1.91} = {{2/1.91:4}}$`)], answer: l(R`{{2/1.91-1:%}}\%`, R`%{{2/1.91-1:%}}`) },
+      { q: l('A bet pays 2 to 1 and you win it 40% of the time: Kelly stake?', '2’ye 1 ödeyen ve %40 kazandığın bahis: Kelly bahsi?'), steps: [l(R`$f^{*} = \frac{2 \cdot 0.4 - 0.6}{2}$`, R`$f^{*} = \frac{2 \cdot 0.4 - 0.6}{2}$`)], answer: l(R`{{(2*0.4-0.6)/2:%}}\% of the bankroll`, R`kasanın %{{(2*0.4-0.6)/2:%}}’u`) },
+      { q: l('Red on an American wheel: standard deviation of one 1-unit bet?', 'Amerikan çarkta kırmızı: 1 birimlik tek bahsin standart sapması?'), steps: [l(R`$E = \frac{18}{38} - \frac{20}{38} = {{18/38-20/38:4}}$`, R`$E = \frac{18}{38} - \frac{20}{38} = {{18/38-20/38:4}}$`), l(R`$\operatorname{Var} = 1 - E^{2}$`, R`$\operatorname{Var} = 1 - E^{2}$`)], answer: l(R`$\sigma \approx {{sqrt(1-(2/38)^2):4}}$`, R`$\sigma \approx {{sqrt(1-(2/38)^2):4}}$`) },
+    ],
+    mistakes: [
+      l('Comparing decimal odds directly instead of their implied probabilities (and forgetting the margin inside them).', 'Ondalık oranları zımni olasılıkları yerine doğrudan karşılaştırmak (ve içlerindeki marjı unutmak).'),
+      l('Plugging gross (decimal) odds into Kelly instead of net odds b = d − 1.', 'Kelly’ye net oran b = d − 1 yerine brüt (ondalık) oranı koymak.'),
+      l('Expecting a short winning streak to show an edge — over a few hundred bets the swings are much larger than the expected result.', 'Kısa bir kazanç serisinin avantajı gösterdiğini sanmak — birkaç yüz bahiste dalgalanma beklenen sonuçtan çok daha büyüktür.'),
+    ],
+  },
+  {
     id: 'g-roulette',
     tricks: [
       l('Every standard bet on a double-zero wheel has the same edge: 2/38 ≈ 5.26%.', 'Çift sıfırlı çarkta her standart bahsin avantajı aynıdır: 2/38 ≈ %5,26.'),

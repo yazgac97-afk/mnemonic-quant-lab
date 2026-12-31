@@ -5,7 +5,7 @@ import { setState, useAppState } from '../../core/store';
 import type { Route } from '../routes';
 import { LogoSymbol } from '../components/brand';
 import { APP_NAME } from '../../appKind';
-import { LayoutDashboard, Layers, Dumbbell, ClipboardCheck, BookOpen, TrendingUp, Settings2, Sparkles, PanelLeft, Brain, Sigma, Landmark, Swords, Lightbulb, Users, Wrench } from 'lucide-react';
+import { LayoutDashboard, Layers, Dumbbell, ClipboardCheck, BookOpen, TrendingUp, Settings2, Sparkles, PanelLeft, Brain, Sigma, Landmark, Swords, Lightbulb, Users, Wrench, Search } from 'lucide-react';
 import { IS_GAMBLE_APP } from '../../appKind';
 import { MQL_NAV } from '../routes';
 import { moduleFor, moduleById } from '../../core/curriculum';
@@ -52,7 +52,7 @@ const TOOL_PAGES = new Set(['tools', 'calc', 'notebook', 'vault', 'lab', 'mybook
 
 /** Mnemonic Quant Lab: a page's menu item (its area hub unless it has its own item). */
 function mqlKey(r: Route, sub?: string): string {
-  if (r === 'dashboard' || r === 'today') return 'home';
+  if (r === 'dashboard' || r === 'today' || r === 'recall') return 'home';
   if (PROGRESS_ROUTES.has(r)) return 'progress';
   if (TOOL_PAGES.has(r) || (r === 'books' && sub === 'compare')) return 'tools';
   if (r === 'srs' || (r === 'basics' && sub === 'cards')) return 'cards';
@@ -68,7 +68,7 @@ function mqlKey(r: Route, sub?: string): string {
 /** Which menu item a page belongs to (lessons → Lessons, a drill page → Drills…). */
 export function activeKey(r: Route, sub?: string): string {
   if (!IS_GAMBLE_APP) return mqlKey(r, sub);
-  if (r === 'ghome' || r === 'today') return 'home';
+  if (r === 'ghome' || r === 'today' || r === 'recall') return 'home';
   if (PROGRESS_ROUTES.has(r)) return 'progress';
   if (TOOL_PAGES.has(r) || (r === 'gamble' && (sub === 'sim' || sub === 'tools'))) return 'tools';
   if (r === 'basics') return sub === 'cards' ? 'cards' : 'courses';
@@ -106,6 +106,7 @@ export function TmSide({ r, sub, go, drawer, setDrawer }: { r: Route; sub?: stri
         <button className="tm-menu" aria-label={t(L('Menu', 'Menü'))} aria-expanded={drawer} onClick={() => setDrawer(!drawer)}><i /><i /><i /></button>
         <button className="tm-logo" onClick={() => go('ghome')}><LogoSymbol size={26} /><span>{APP_NAME}</span></button>
         {/* 29 Dec 2026: one AI button on the phone bar (screen snip is inside the AI panel; language is in the menu) */}
+        <button className="tm-top-search" onClick={() => window.dispatchEvent(new Event('mql:palette-open'))} aria-label={t(L('Search', 'Ara'))}><Search size={18} /></button>
         <button className="tm-top-ai" onClick={() => window.dispatchEvent(new Event('mql:copilot-toggle'))} aria-label={t(L('AI assistant', 'YZ asistanı'))}><Sparkles size={15} />{t(L('AI', 'YZ'))}</button>
       </header>
       <nav className={`tm-side ${collapsed ? 'sc' : ''} ${drawer ? 'open' : ''}`} aria-label={t(L('Main menu', 'Ana menü'))}>
@@ -114,6 +115,9 @@ export function TmSide({ r, sub, go, drawer, setDrawer }: { r: Route; sub?: stri
           <button className="tm-side-c" aria-label={t(L('Collapse or expand the menu', 'Menüyü daralt ya da genişlet'))} title={t(L('Collapse / expand', 'Daralt / genişlet'))}
             onClick={() => (drawer ? setDrawer(false) : setState((s) => void (s.settings.sidebarCollapsed = !s.settings.sidebarCollapsed)))}><PanelLeft size={18} /></button>
         </div>
+        <button className="tm-search" onClick={() => { setDrawer(false); window.dispatchEvent(new Event('mql:palette-open')); }} aria-label={t(L('Search (Ctrl+K)', 'Ara (Ctrl+K)'))} title={t(L('Search (Ctrl+K)', 'Ara (Ctrl+K)'))}>
+          <Search size={15} /><span>{t(L('Search…', 'Ara…'))}</span><span className="kbd">Ctrl K</span>
+        </button>
         <div className="tm-side-b">
           {NAV.map(([title, items], i) => (
             <div className="tm-sg" key={i}>

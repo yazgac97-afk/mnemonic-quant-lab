@@ -1,5 +1,5 @@
 /**
- * Today's training — one tap. Four steps chosen from the learner's own data:
+ * Today's training — one tap. Five steps chosen from the learner's own data (lesson recall added 31 Dec 2026):
  *  1. cards that are due (spaced repetition),
  *  2. mistakes whose retry date has come (1 day after a miss, 3 days after one correct retry),
  *  3. the two weakest topics from the mastery map (red, then amber, then not practised lately, then new),
@@ -10,6 +10,8 @@ import { excludedKey } from '../../core/modprogress';
 import { ContinueCard } from '../components/ContinueCard';
 import { resumableSessions } from '../../core/resume';
 import { useMemo, useState, type ReactNode } from 'react';
+import { dueRecalls } from '../../core/recall';
+import { RecallRunner } from './Recall';
 import { L, Lf, useLang, useT } from '../../i18n';
 import { getState, setState, useAppState, type MistakeRecord } from '../../core/store';
 import { dayKey, dueMistakes, mastery, pickWeak, reviewSeed, streakDays, type WeakReason } from '../../core/daily';
@@ -28,10 +30,10 @@ import { genGQ, checkGQ, gAnswerText, TOPIC_BY_ID, type GQ, type GTopic } from '
 import { QuestionRunner } from '../components/QuestionRunner';
 import { ANY_GEN } from '../../engines/registry';
 import { BlackjackTrainer, PokerTrainer } from './gamble/Trainers';
-import { Layers, RotateCcw, Target, Gamepad2, Check, ChevronRight, Flame, Map as MapIcon, NotebookPen, Play } from 'lucide-react';
+import { Layers, RotateCcw, Target, Gamepad2, Check, ChevronRight, Flame, Map as MapIcon, NotebookPen, Play, CalendarClock } from 'lucide-react';
 import './daily/daily.css';
 
-type StepId = 'cards' | 'retry' | 'weak' | 'game';
+type StepId = 'cards' | 'retry' | 'recall' | 'weak' | 'game';
 interface Step {
   id: StepId;
   title: L;
@@ -84,6 +86,9 @@ function makePlan(now: number) {
   else steps.push({ id: 'cards', title: L('Memory cards', 'Hafıza kartları'), detail: memQueue.length ? Lf('{0} cards (due ones first, then new).', '{0} kart (önce vadesi gelenler, sonra yeniler).', memQueue.length) : L('No card is due right now.', 'Şu an vadesi gelen kart yok.'), minutes: Math.max(1, Math.round(memQueue.length * 0.25)), empty: !memQueue.length });
   const nRetry = gDue.length + dDue.length;
   steps.push({ id: 'retry', title: L('Mistakes due for retry', 'Tekrar zamanı gelen hatalar'), detail: nRetry ? Lf('{0} questions you missed earlier: the same question until you get it right once, then new numbers of the same kind.', 'Daha önce yanlış yaptığın {0} soru: bir kez doğru yapana kadar aynısı, sonra aynı türden yeni sayılar.', nRetry) : L('No mistake is due today.', 'Bugün tekrar zamanı gelen hata yok.'), minutes: Math.max(1, Math.round(nRetry * 0.6)), empty: !nRetry });
+  // 31 Dec 2026: lessons due for a short recall check (1, 3, 7, 21, 60 days)
+  const nRecall = dueRecalls(s, now).length;
+  steps.push({ id: 'recall', title: L('Lesson recall', 'Ders tekrarı'), detail: nRecall ? Lf('{0} lessons you finished come back for a short check.', 'Bitirdiğin {0} ders kısa bir kontrol için geri geldi.', nRecall) : L('No lesson is due for recall today.', 'Bugün tekrarı gelen ders yok.'), minutes: Math.max(1, nRecall * 2), empty: !nRecall });
   steps.push({ id: 'weak', title: L('Your weakest topics', 'En zayıf konuların'), detail: weak.length ? L(weak.map((w) => `${topicName(w.key, 'en')} (${WHY[w.why].en})`).join(' · '), weak.map((w) => `${topicName(w.key, 'tr')} (${WHY[w.why].tr})`).join(' · ')) : L('Nothing to choose from yet.', 'Henüz seçilecek konu yok.'), minutes: 5, empty: !weak.length });
   if (IS_GAMBLE_APP) steps.push({ id: 'game', title: game === 'bj' ? L('Game: blackjack strategy', 'Oyun: blackjack strateji') : L('Game: poker odds', 'Oyun: poker oranları'), detail: game === 'bj' ? L('10 hands against Bollman’s basic-strategy table.', 'Bollman’ın temel strateji tablosuna karşı 10 el.') : L('4 hands: outs, chance by the river, call or fold.', '4 el: out, river’a kadar şans, call ya da fold.'), minutes: 4 });
   else { const g = GAME_ROUTES.find((x) => x.r === game)!; steps.push({ id: 'game', title: Lf('Game: {0}', 'Oyun: {0}', g.name), detail: L('One round of your choice, then come back here.', 'Seçtiğin bir tur, sonra buraya dön.'), minutes: 5, route: { r: g.r } }); }
@@ -124,6 +129,7 @@ export default function Today({ go }: ScreenProps) {
   };
 
   // ── a step running inside this screen
+  if (running === 'recall') return <div className="col fade-in basics"><StepBar n={plan.steps.findIndex((x) => x.id === 'recall') + 1} title={t(L('Lesson recall', 'Ders tekrarı'))} onQuit={() => setRunning(null)} /><RecallRunner onDone={() => finishStep('recall')} /></div>;
   if (running === 'cards') return <div className="col fade-in basics"><StepBar n={1} title={t(L('Memory cards', 'Hafıza kartları'))} onQuit={() => setRunning(null)} /><MemoryCards limit={plan.memLimit} deck={plan.deck} titleOf={(id) => (id.startsWith('hor-') || id.startsWith('oak-') || id.startsWith('mis-') || id.startsWith('smi-') ? chapterTitle(id) : id.startsWith('gamble:') && TOPIC_BY_ID[id.slice(7) as GTopic] ? L(TOPIC_BY_ID[id.slice(7) as GTopic].en, TOPIC_BY_ID[id.slice(7) as GTopic].tr) : L(id, id))} onDone={() => finishStep('cards')} /></div>;
   if (running === 'retry') {
     if (phase === 0 && plan.dDue.length) return <QuestionRunner module="math" game="today:retry" mode="learn" gens={[...new Set(plan.dDue.map((m) => m.gen!))]} replay={plan.dDue.map((m) => ({ gen: m.gen!, seed: reviewSeed(m), level: m.difficulty! }))} title={L('Mistake retry', 'Hata tekrarı')} onExit={() => (plan.gDue.length ? setPhase(1) : finishStep('retry'))} />;
@@ -140,7 +146,7 @@ export default function Today({ go }: ScreenProps) {
   }
   if (running === 'game') return (
     <div className="col fade-in">
-      <StepBar n={4} title={t(plan.steps[3].title)} onQuit={() => setRunning(null)} />
+      <StepBar n={plan.steps.findIndex((x) => x.id === 'game') + 1} title={t(plan.steps.find((x) => x.id === 'game')!.title)} onQuit={() => setRunning(null)} />
       {plan.game === 'bj' ? <BlackjackTrainer rounds={10} onDone={() => finishStep('game')} /> : <PokerTrainer rounds={4} onDone={() => finishStep('game')} />}
     </div>
   );
@@ -157,7 +163,7 @@ export default function Today({ go }: ScreenProps) {
   const lessonOpen = COURSES.flatMap((c) => c.lessons.map((l) => ({ course: c.id, id: l.id, title: l.title }))).find((l) => course?.[l.id]?.step && !course?.[l.id]?.done);
   const nextLesson = lessonOpen ?? COURSES.flatMap((c) => c.lessons.map((l) => ({ course: c.id, id: l.id, title: l.title }))).find((l) => !course?.[l.id]?.done);
   const hasResume = resumableSessions(sessions).length > 0;
-  const icon: Record<StepId, ReactNode> = { cards: <Layers size={18} />, retry: <RotateCcw size={18} />, weak: <Target size={18} />, game: <Gamepad2 size={18} /> };
+  const icon: Record<StepId, ReactNode> = { cards: <Layers size={18} />, retry: <RotateCcw size={18} />, recall: <CalendarClock size={18} />, weak: <Target size={18} />, game: <Gamepad2 size={18} /> };
 
   return (
     <div className="col fade-in today">
@@ -180,6 +186,7 @@ export default function Today({ go }: ScreenProps) {
           <ol>
             <li>{t(L('Cards that are due come first: memory fades fastest right after the due time.', 'Vadesi gelen kartlar önce: hafıza en hızlı vade anından sonra silinir.'))}</li>
             <li>{t(L('Then mistakes due today — the same question until you get it right once, then new numbers of the same kind.', 'Sonra bugün zamanı gelen hatalar — bir kez doğru yapana kadar aynı soru, sonra aynı türden yeni sayılar.'))}</li>
+            <li>{t(L('Then lessons due for a quick review — a few questions on a lesson you read days ago, so it stays.', 'Sonra tekrarı gelen dersler — günler önce okuduğun bir derse birkaç soru, kalıcı olsun diye.'))}</li>
             <li>{t(L('Then your two weakest topics, picked from your own answers (accuracy and how long since you practised).', 'Sonra kendi cevaplarından seçilen en zayıf iki konu (doğruluk ve en son ne zaman çalıştığın).'))}</li>
             <li>{t(L('A game last, if time allows.', 'Süre kalırsa en sonda bir oyun.'))}</li>
           </ol>
@@ -190,7 +197,7 @@ export default function Today({ go }: ScreenProps) {
         <button className="btn sm" onClick={() => go('basics', 'cards')}><Layers size={14} />{t(Lf('This round {0} cards · {1} waiting in total', 'Bu tur {0} kart · Toplam {1} kart bekliyor', plan.memLimit, plan.nWaiting))}</button>
         <button className="btn sm" onClick={() => go('mistakes', 'due')}><RotateCcw size={14} />{t(Lf('{0} mistakes to retry', '{0} hata tekrarı', plan.nRetry))}</button>
         {nextLesson && <button className="btn sm" onClick={() => go('basics', nextLesson.course === 'prob' ? undefined : nextLesson.course)}><ChevronRight size={14} />{t(L('Next study', 'Sıradaki çalışma'))}: {t(nextLesson.title)}</button>}
-        <span className="btn sm" aria-label={t(L('Streak', 'Seri'))}><Flame size={14} />{t(Lf('{0}-day streak', '{0} günlük seri', streak))}</span>
+        <WeekStrip sessions={sessions} now={now} streak={streak} />
       </div>
       {isNewUser && nextLesson && (
         <button className="btn primary td-go" onClick={() => go('basics', nextLesson.course === 'prob' ? undefined : nextLesson.course)}>
@@ -273,5 +280,21 @@ function StepBar({ n, title, onQuit }: { n: number; title: string; onQuit: () =>
       <span className="grow" />
       <span className="pill">{t(L('Step', 'Adım'))} {n}/4 · {title}</span>
     </div>
+  );
+}
+
+/** the last seven days at a glance (31 Dec 2026): a dot for each day with at least one answer, plus the streak */
+function WeekStrip({ sessions, now, streak }: { sessions: { startedAt: number; items: unknown[] }[]; now: number; streak: number }) {
+  const t = useT();
+  const lang = useLang();
+  const active = new Set(sessions.filter((x) => x.items.length).map((x) => dayKey(x.startedAt)));
+  const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(now); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - (6 - i)); return d; });
+  const fmt = new Intl.DateTimeFormat(lang === 'tr' ? 'tr-TR' : 'en-GB', { weekday: 'narrow' });
+  return (
+    <span className="td-week" aria-label={t(Lf('{0}-day streak', '{0} günlük seri', streak))} title={t(Lf('{0}-day streak', '{0} günlük seri', streak))}>
+      <Flame size={14} className={streak ? 'on' : ''} />
+      {days.map((d, i) => { const on = active.has(dayKey(d.getTime())); return <span key={i} className={`td-day${on ? ' on' : ''}${i === 6 ? ' today' : ''}`}><i />{fmt.format(d)}</span>; })}
+      <b className="mono">{streak}</b>
+    </span>
   );
 }

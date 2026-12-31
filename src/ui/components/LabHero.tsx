@@ -100,8 +100,10 @@ export function GameTile({ icon, name, sub, acc, n, color, onClick, done }: { ic
 }
 
 /** Lesson reader: reading-progress bar, comfortable measure, prev/next, practise button. */
-export function LessonReader({ group, title, md, onBack, prev, next, practice, onRead }: {
+export function LessonReader({ group, title, md, onBack, prev, next, practice, onRead, check }: {
   group: string; title: string; md: string; onBack: () => void; prev?: { title: string; go: () => void }; next?: { title: string; go: () => void }; practice?: () => void; onRead?: () => void;
+  /** 31 Dec 2026: a quick check at the end of the lesson (QuickCheck) */
+  check?: ReactNode;
 }) {
   const t = useT();
   const [p, setP] = useState(0);
@@ -130,6 +132,7 @@ export function LessonReader({ group, title, md, onBack, prev, next, practice, o
         <h1 className="reader-title">{title}</h1>
         <Markdown text={md} className="md-reader" />
       </article>
+      {check}
       <div className="row wrap gap-s">
         <AIButton label={L('Explain the intuition', 'Sezgiyi açıkla')} context={`Lesson: ${title}\n\n${md.slice(0, 6000)}`} suggestions={[t(L('Explain the key idea of this lesson in plain words', 'Bu dersin ana fikrini sade dille anlat'))]} local={md} />
         <AIButton label={L('Find a memory hook', 'Hafıza tekniği bul')} context={`Lesson: ${title}\n\n${md.slice(0, 6000)}`} suggestions={[t(L('Give me a vivid image or story to remember the main formula of this lesson', 'Bu dersin ana formülünü hatırlamak için canlı bir imge ya da hikâye ver'))]} local={md} />

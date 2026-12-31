@@ -25,9 +25,9 @@ describe('catalog', () => {
     expect(neighbours(c[0].id).next?.id).toBe(c[1].id);
     expect(neighbours(c[c.length - 1].id).next).toBeUndefined();
   });
-  it('gambling app: 9 game modules + 2 courses, every drill topic in exactly one module', () => {
+  it('gambling app: 10 game modules + 2 courses (betting maths since 31 Dec 2026), every drill topic in exactly one module', () => {
     const g = gambleCatalog();
-    expect(g.length).toBe(11);
+    expect(g.length).toBe(12);
     const topics = g.flatMap((m) => m.units.filter((u) => u.kind === 'topic').map((u) => u.id));
     expect(new Set(topics).size).toBe(topics.length);
     expect(g.find((m) => m.id === 'mod:g-roulette')!.units.some((u) => u.kind === 'library')).toBe(true);

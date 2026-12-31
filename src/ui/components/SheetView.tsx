@@ -3,9 +3,11 @@
  * fixed content with every number computed by the engine. Save to the notebook or copy for OneNote (real equations).
  */
 import { useEffect, useMemo, useRef } from 'react';
+import { Layers, Check } from 'lucide-react';
+import { setState, useAppState } from '../../core/store';
 import { fitMath } from './fitMath';
 import { Printer } from 'lucide-react';
-import { L, useLang, useT } from '../../i18n';
+import { L, Lf, useLang, useT } from '../../i18n';
 import { Markdown } from './Markdown';
 import { NoteActions } from './NoteActions';
 import { sheetById, engineExamples } from '../../data/sheets';
@@ -20,6 +22,21 @@ const SEC = {
   examples: L('Worked examples', 'Çözümlü örnekler'),
   mistakes: L('Common mistakes', 'Sık yapılan hatalar'),
 };
+
+/**
+ * Flash cards from a sheet (31 Dec 2026): every mental formula, formula and worked example becomes a memory card
+ * in the reader's language (My cards; they come back in Today with spaced repetition). Ids are stable, so adding
+ * twice adds nothing new.
+ */
+export function sheetCards(sh: Sheet, lang: 'en' | 'tr', title: string, extra: SheetExample[] = []) {
+  const tl = (x: { en: string; tr: string }) => fill(x[lang]);
+  const id = (k: string) => `uc-sheet-${sh.id}-${k}-${lang}`;
+  return [
+    ...sh.mental.map((f, i) => ({ id: id(`m${i}`), front: `${tl(f.what)}\n\n_${lang === 'tr' ? 'Zihinden formülü söyle.' : 'Say the mental formula.'}_`, back: `$${fill(localTex(f.tex, lang))}$` })),
+    ...sh.formulas.map((f, i) => ({ id: id(`f${i}`), front: `${tl(f.what)}\n\n_${lang === 'tr' ? 'Formülü yaz.' : 'Write the formula.'}_`, back: `$$${fill(localTex(f.tex, lang))}$$` })),
+    ...[...sh.examples, ...extra.slice(0, 2)].map((e, i) => ({ id: id(`e${i}`), front: tl(e.q), back: `${e.steps.map((st, k) => `${k + 1}. ${tl(st)}`).join('\n')}\n\n**${lang === 'tr' ? 'Cevap' : 'Answer'}:** ${tl(e.answer)}` })),
+  ].map((c) => ({ ...c, lesson: title }));
+}
 
 /** the whole sheet as Markdown (screen, notebook, OneNote) */
 export function sheetMarkdown(sh: Sheet, lang: 'en' | 'tr', title: string, extra: SheetExample[] = []): string {
@@ -50,6 +67,7 @@ export function SheetView({ sheetId, title }: { sheetId: string; title: string }
     <div className="sheet" ref={box}>
       <div className="sheet-acts no-print">
         <NoteActions text={md} question={title} source="sheet" />
+        <ToCards sh={sh} title={title} extra={extra} />
         <button className="cp-act" onClick={() => window.print()}><Printer size={13} />{t(L('Print', 'Yazdır'))}</button>
       </div>
       <section className="sheet-sec">
@@ -84,5 +102,25 @@ export function SheetView({ sheetId, title }: { sheetId: string; title: string }
         <ul>{sh.mistakes.map((x, i) => <li key={i}><Markdown text={tl(x)} /></li>)}</ul>
       </section>
     </div>
+  );
+}
+
+/** "Add to my cards" for a sheet: formulas, mental formulas and examples become spaced-repetition cards */
+function ToCards({ sh, title, extra }: { sh: Sheet; title: string; extra: SheetExample[] }) {
+  const t = useT();
+  const lang = useLang();
+  const cards = useMemo(() => sheetCards(sh, lang, title, extra), [sh, lang, title, extra]);
+  const have = useAppState((s) => (s.userCards ?? []).filter((c) => c.id.startsWith(`uc-sheet-${sh.id}-`) && c.id.endsWith(`-${lang}`)).length);
+  const all = have >= cards.length;
+  const add = () => setState((s) => {
+    const now = Date.now();
+    const known = new Set((s.userCards ?? []).map((c) => c.id));
+    s.userCards = [...(s.userCards ?? []), ...cards.filter((c) => !known.has(c.id)).map((c) => ({ ...c, createdAt: now, source: 'user' as const }))];
+  }, { durable: true });
+  return (
+    <button className={`cp-act${all ? ' on' : ''}`} onClick={add} disabled={all} title={t(L('Formulas and examples become memory cards; they come back in Today with spaced repetition.', 'Formüller ve örnekler hafıza kartı olur; Bugün sayfasında aralıklı tekrarla geri gelir.'))}>
+      {all ? <Check size={13} /> : <Layers size={13} />}
+      {all ? t(Lf('{0} cards in My cards', 'Kartlarım’da {0} kart', cards.length)) : t(Lf('Add to my cards ({0})', 'Kartlarıma ekle ({0})', cards.length - have))}
+    </button>
   );
 }

@@ -26,3 +26,17 @@ Hiçbir özellik, içerik ya da kullanıcı verisi silinmedi. Eski adresler (has
 | MQL Bugün'deki plan, son oturum, kuyruk | Açık | Katlanmış "Diğer öneriler" |
 | MQL Bugün'deki "Bugünkü rutin" ve "Modül kutucukları" | Açık | Varsayılan gizli; Düzeni değiştir (kaydırıcı simgesi) ile açılır |
 | Alan sayfalarında İlerleme / Araçlar / Kartlar / Ayarlar sayfaları (Aralıklı Tekrar, Performans, Hata Defteri, Defter, Hesap makinesi, YZ Koçu, Sonuçlar, Analitik, Ayarlar) | Zekâ ve Kişisel alanlarında da listeliydi | Yalnızca kendi menü öğelerinde (Kartlar, Araçlar, İlerleme, Ayarlar) |
+
+## 31 Dec 2026 — learning and polish pass (v2.0.93)
+
+| What | Where |
+|---|---|
+| Quick check (3 questions with fresh numbers) at the end of every book lesson that has drills | Gambling: Topic library → lesson |
+| Lesson review: finished lessons come back after 1, 3, 7, 21, 60 days | Menu search "Ders tekrarı", Today step 3, card under "Next step" |
+| Live calculators (sliders, result tiles, formula with your numbers) | Module pages (gambling), Tools |
+| New module: Betting maths (odds formats, margin, Kelly, variance, ruin) — 5 drill topics + sheet | Gambling: Modules → Bahis matematiği |
+| "Add to my cards" on every "What you must know" sheet | Sheet toolbar |
+| Search button in the menu and on the phone bar (Ctrl+K); Gambling search now finds its own lessons, drills and calculators | Menu top / phone bar |
+| Module finished: confetti + toast with the next module | Everywhere |
+| Today: last seven days strip with streak | Today |
+| Module icon and colour in the module strip; short page fade-in (off with reduced motion) | Every module page |

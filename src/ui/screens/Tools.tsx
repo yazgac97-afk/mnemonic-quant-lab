@@ -1,4 +1,5 @@
 /** Tools (28 Dec 2026): calculator, notebook and the reference tools, in one place (they left the main menu). */
+import { ExplorerPanel, EXPLORER_TITLE, type ExplorerId } from '../components/Explorers';
 import { createElement } from 'react';
 import { L, useT } from '../../i18n';
 import { IS_GAMBLE_APP } from '../../appKind';
@@ -26,12 +27,14 @@ const MQL_TOOLS: T[] = [
   ['coach', undefined, L('AI Coach', 'YZ Koçu'), undefined],
 ];
 
-export default function Tools({ go }: ScreenProps) {
+export default function Tools({ go, sub }: ScreenProps) {
   const t = useT();
   const cards: CardDef[] = (IS_GAMBLE_APP ? GAMBLE_TOOLS : MQL_TOOLS).map(([r, sub, label, blurb]) => {
     const m = MODULES[r];
     return { id: `tool:${r}/${sub ?? ''}`, art: 'tools', icon: createElement(m.icon, { size: 44 }), accent: m.accent, title: label ?? m.label, blurb: blurb ?? m.tagline ?? m.label, cta: L('Open', 'Aç'), onOpen: () => go(r, sub) };
   });
   const sections: HubSection[] = [{ id: 'tools', title: L('Tools', 'Araçlar'), desc: L('Calculate, look up, take notes.', 'Hesapla, bak, not al.'), cards }];
-  return <div className="tm-sw"><Hub hubKey="tools" sections={sections} placeholder={L('Search tools', 'Araç ara')} top={<Head title={t(L('Tools', 'Araçlar'))} lead={t(L('Calculator, calculators, simulators, notebook and reference pages.', 'Hesap makinesi, hesaplayıcılar, simülatörler, defter ve başvuru sayfaları.'))} />} /></div>;
+  // 31 Dec 2026: every live calculator in one panel
+  const all = Object.keys(EXPLORER_TITLE) as ExplorerId[];
+  return <div className="tm-sw"><Hub hubKey="tools" sections={sections} placeholder={L('Search tools', 'Araç ara')} top={<><Head title={t(L('Tools', 'Araçlar'))} lead={t(L('Calculator, live calculators, simulators, notebook and reference pages.', 'Hesap makinesi, canlı hesaplar, simülatörler, defter ve başvuru sayfaları.'))} /><ExplorerPanel ids={all} initial={sub} title={L('Live calculators — move a slider, watch the numbers', 'Canlı hesaplar — kaydırıcıyı oynat, sayılar değişsin')} /></>} /></div>;
 }

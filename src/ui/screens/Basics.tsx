@@ -26,6 +26,7 @@ function withHooks(l: CLesson): Step[] {
   return [...l.steps.slice(0, -1), mem, l.steps[l.steps.length - 1]];
 }
 import { COURSES, courseById } from '../../data/course';
+import { scheduleRecall } from '../../core/recall';
 import { TOPIC_BY_ID, type GTopic } from '../../engines/gamble/questions';
 import { CASINO_CARDS, ARITH_CARDS } from '../../data/course/gambleCards';
 import { IS_GAMBLE_APP } from '../../appKind';
@@ -112,7 +113,12 @@ export function Player({ lessons: COURSE, index, onExit, onNext }: { lessons: CL
   const live = useLiveSession(() => ({ module: 'lab', game: `course:${lesson.id}`, mode: 'course' }));
 
   const advance = (s = score) => {
-    if (i + 1 >= total) { save(lesson.id, { step: total, done: true, right: s.right, asked: s.asked }); live.close({ score: s.asked ? Math.round((100 * s.right) / s.asked) : 100, status: 'completed' }); setFinished(true); }
+    if (i + 1 >= total) {
+      save(lesson.id, { step: total, done: true, right: s.right, asked: s.asked }); live.close({ score: s.asked ? Math.round((100 * s.right) / s.asked) : 100, status: 'completed' }); setFinished(true);
+      // 31 Dec 2026: the lesson comes back for a short recall (1, 3, 7, 21, 60 days) — its own questions
+      const course = COURSES.find((c) => c.lessons.some((l) => l.id === lesson.id));
+      if (lesson.steps.some((x) => x.k === 'ask' || x.k === 'num')) scheduleRecall(`course:${lesson.id}`, { kind: 'course', ref: lesson.id, en: lesson.title.en, tr: lesson.title.tr, route: 'basics', sub: course?.id }, s.asked ? s.right : 1, s.asked || 1);
+    }
     else { save(lesson.id, { step: i + 1, right: s.right, asked: s.asked }); setI(i + 1); }
   };
 

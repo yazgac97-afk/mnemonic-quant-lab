@@ -5,6 +5,7 @@
  * The module strip above shows the breadcrumb, progress, previous / next and the Skip menu.
  */
 import { useMemo, useState } from 'react';
+import { ExplorerPanel, GROUP_EXPLORERS } from '../components/Explorers';
 import { BookOpen, Dumbbell, Gauge, ClipboardCheck, ScrollText, Check } from 'lucide-react';
 import { L, Lf, useLang, useT } from '../../i18n';
 import { useAppState } from '../../core/store';
@@ -108,6 +109,8 @@ export default function GModule({ go, sub }: ScreenProps) {
           <button className="btn sm" onClick={() => go('sheet', m.id)}><ScrollText size={14} />{t(sheetSeen ? L('Read again', 'Tekrar oku') : L('Open the sheet', 'Kartı aç'))}</button>
         </li>
       </ol>
+      {/* 31 Dec 2026: live calculators for this game — move a slider, watch the numbers */}
+      {(GROUP_EXPLORERS[sub ?? ''] ?? []).length > 0 && <ExplorerPanel ids={GROUP_EXPLORERS[sub ?? '']} />}
     </div>
   );
 }

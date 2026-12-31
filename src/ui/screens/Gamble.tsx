@@ -18,10 +18,11 @@ const TM_LEAD: Record<'learn' | 'practice' | 'test' | 'tools' | 'sim', L> = {
 };
 import { useMemo, useState, useCallback } from 'react';
 import { L, useLang, useT } from '../../i18n';
+import { QuickCheck } from '../components/QuickCheck';
 import { LabHero, ChapterCard, SectionHead, GameTile, LessonReader, useRead, readMinutes, DoneTag } from '../components/LabHero';
 import { doneWhere } from '../../core/doneMarks';
 import { varietyMaker } from '../../engines/gamble/plan';
-import { Calculator, Sigma, CircleDot, Dices, Crown, Spade, Club, Diamond, Shuffle, GraduationCap, ChevronRight, Grid3x3, Sun } from 'lucide-react';
+import { Calculator, Sigma, CircleDot, Dices, Crown, Spade, Club, Diamond, Shuffle, GraduationCap, ChevronRight, Grid3x3, Sun, Scale } from 'lucide-react';
 import { COURSES } from '../../data/course';
 import type { ReactNode } from 'react';
 import { useAppState } from '../../core/store';
@@ -58,6 +59,7 @@ const GAME: Record<GGroup, { icon: ReactNode; color: string; sub: [string, strin
   blackjack: { icon: <Spade size={18} />, color: '#5fbf8a', sub: ['Strategy, counting, rules', 'Strateji, sayım, kurallar'] },
   holdem: { icon: <Club size={18} />, color: '#4fc3d9', sub: ['Outs, pot odds, flops', 'Out, pot oranı, flop'] },
   omaha: { icon: <Diamond size={18} />, color: '#e8c46a', sub: ['Hi-Lo hands and draws', 'Hi-Lo eller ve çekişler'] },
+  betting: { icon: <Scale size={18} />, color: '#f2c94c', sub: ['Odds, margin, Kelly, variance, ruin', 'Oran, marj, Kelly, varyans, iflas'] },
 };
 
 export default function Gamble({ go, sub }: ScreenProps) {
@@ -119,7 +121,8 @@ export default function Gamble({ go, sub }: ScreenProps) {
       <div style={{ ['--lab-accent' as string]: GAME[LESSON_GAME(lesson)].color }}>
         <LessonReader group={lo.group} title={lo.title} md={lo.md} onBack={() => setLesson(null)} onRead={() => markRead(lesson.id)}
           prev={pv ? { title: localLesson(pv, lang).title, go: () => setLesson(pv) } : undefined} next={nx ? { title: localLesson(nx, lang).title, go: () => setLesson(nx) } : undefined}
-          practice={lesson.practice?.length ? () => setRun({ kind: 'practice', topics: lesson.practice as GTopic[], title: lo.title }) : undefined} />
+          practice={lesson.practice?.length ? () => setRun({ kind: 'practice', topics: lesson.practice as GTopic[], title: lo.title }) : undefined}
+          check={lesson.practice?.length ? <QuickCheck key={lesson.id} recallKey={`lib:${lesson.id}`} kind="lib" title={L(localLesson(lesson, 'en').title, localLesson(lesson, 'tr').title)} route="gamble" sub={`lesson:${lesson.id}`} topics={lesson.practice} /> : undefined} />
       </div>
     );
   }

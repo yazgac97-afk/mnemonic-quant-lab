@@ -1,5 +1,6 @@
 /** Today (Trader Math layout; 29 Dec 2026): the next step (one primary action), unfinished sessions, today's training,
  *  activity, recent topics, bookmarks. The three big doors left — they repeated the menu (Modules · Drills · Tests). */
+import { RecallCard } from '../components/RecallCard';
 import { ResumeCard } from '../components/ModuleStrip';
 import { useMemo } from 'react';
 import { L, Lf, useLang, useT } from '../../i18n';
@@ -46,6 +47,7 @@ export default function GHome({ go }: ScreenProps) {
     <div className="tm-sw">
       <Head title={t(L('Today', 'Bugün'))} lead={t(L('Your next step, then today’s short training.', 'Sıradaki adımın, ardından bugünün kısa antrenmanı.'))} />
       <ResumeCard go={go} />
+      <RecallCard go={go} />
       {res.length > 0 && (
         <section className="tm-sec" style={{ marginTop: 0, marginBottom: 18 }}>
           <h2>{t(L('Unfinished sessions', 'Yarım kalan oturumlar'))}</h2>

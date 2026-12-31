@@ -257,6 +257,8 @@ export interface AppState {
   hideIntro?: Record<string, number>;
   /** pages you marked as finished ("Bitirdim"), keyed route or route:sub, with the page name (27 Dec 2026) */
   pagesDone?: Record<string, { t: number; en: string; tr: string; route: string; sub?: string }>;
+  /** 31 Dec 2026: lessons scheduled for a short recall check (Leitner boxes: 1, 3, 7, 21, 60 days) — see core/recall.ts */
+  recall?: Record<string, RecallItem>;
   /** "Probability from scratch" course progress per lesson */
   course?: Record<string, { step: number; done?: boolean; right: number; asked: number; t?: number }>;
   /** spaced-repetition state of the course memory cards (box 0–5, next due time) */
@@ -594,6 +596,14 @@ export function useAppState<T>(sel: (s: AppState) => T): T {
 /** the page on screen (hash path without "#/"), recorded on sessions so module progress can count them */
 export function currentPage(): string | undefined {
   try { const h = location.hash.replace(/^#\/?/, ''); return h || undefined; } catch { return undefined; }
+}
+
+export interface RecallItem {
+  /** 'lib' = a book lesson (questions from its drill topics), 'course' = a course lesson (its own questions) */
+  kind: 'lib' | 'course';
+  ref: string; en: string; tr: string; route: string; sub?: string;
+  topics?: string[];
+  box: number; due: number; last: number; n: number; ok: number;
 }
 
 export function uid(): string {

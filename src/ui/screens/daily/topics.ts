@@ -46,7 +46,7 @@ export function topicName(k: string, lang: 'en' | 'tr'): string {
 }
 
 export interface TopicGroup { id: string; name: L; keys: string[] }
-const GAMBLE_ORDER: GGroup[] = ['arith', 'prob', 'combi', 'roulette', 'craps', 'baccarat', 'blackjack', 'holdem', 'omaha'];
+const GAMBLE_ORDER: GGroup[] = ['arith', 'prob', 'combi', 'betting', 'roulette', 'craps', 'baccarat', 'blackjack', 'holdem', 'omaha'];
 
 /** Gambling topic groups (always shown in full), then the trainers. */
 export function gambleGroups(): TopicGroup[] {

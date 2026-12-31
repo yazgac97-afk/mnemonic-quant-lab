@@ -111,6 +111,7 @@ export function mergeStates(local: AppState, remote: AppState): { state: AppStat
     hiddenAreas: [...new Set([...(local.hiddenAreas ?? []), ...(remote.hiddenAreas ?? [])])],
     progress: mergeProgress(local.progress, remote.progress),
     summaries: mergeRecord(local.summaries, remote.summaries, (x, y) => (y.t > x.t ? y : x)),
+    recall: mergeRecord(local.recall, remote.recall, (x, y) => (y.last > x.last ? y : x)),
     records,
     aiLog,
     // learning progress from the course, memory cards, own cards and tests: union, the further-along side wins per item

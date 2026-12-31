@@ -65,9 +65,10 @@ export function ModuleStrip({ r, sub, go }: { r: Route; sub?: string; go: Go }) 
   const label = progressText(st, m, p, t);
   const item = (on: () => void, icon: ReactNode, text: L) => <button role="menuitem" onClick={() => { setMenu(false); on(); }}>{icon}{t(text)}</button>;
   return (
-    <div className="mstrip" data-module={m.id}>
+    <div className="mstrip" data-module={m.id} style={{ ['--mod' as string]: m.accent }}>
       <div className="mstrip-row">
         <nav className="mstrip-crumb" aria-label={t(L('You are here', 'Buradasın'))}>
+          <span className="mstrip-ic" aria-hidden="true"><m.icon size={14} /></span>
           <button className="link muted" onClick={root.go}>{t(root.label)}</button><span className="sep">›</span>
           {hit?.unit || r !== m.route || (sub ?? '') !== (m.sub ?? '')
             ? <button className="link" onClick={() => go(m.route, m.sub)}>{t(m.title)}</button>

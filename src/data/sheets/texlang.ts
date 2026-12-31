@@ -9,6 +9,7 @@ const TR: Record<string, string> = {
   'of each': 'her birinden', 'of retention time': 'akılda tutma süresinin', 'of ': ' / ', 'or ': 'ya da ', 's / question': 'sn / soru', 'signals': 'sinyal', 'start': 'başlangıç',
   'week': 'hafta', 'with mirroring, names, open questions': 'aynalama, isim ve açık sorularla', 'with retrieval': 'geri çağırmayla', 'words': 'kelime',
   '1-day move': '1 günlük hareket', '2 dice': '2 zar', '4 of a kind': 'kare (4 eş)', 'FX move': 'kur hareketi', 'TWAP slice': 'TWAP dilimi',
+  margin: 'marj', 'net odds': 'net oran', target: 'hedef',
   accuracy: 'doğruluk', acc: 'doğruluk', action: 'eylem', after: 'sonra', annual: 'yıllık', answered: 'cevaplanan', ask: 'satış', attempts: 'deneme', avoid: 'kaçın',
   baseline: 'başlangıç düzeyi', basis: 'baz', before: 'önce', behaviour: 'davranış', belief: 'inanç', bench: 'kıyas', bet: 'bahis', bid: 'alış', blackjack: 'blackjack', body: 'beden',
   'bull call: max': 'boğa call: en çok', 'bull call': 'boğa call', 'butterfly max': 'kelebek en çok', 'buy ': 'al ', calibration: 'kalibrasyon', call: 'call', 'cap after': 'sonraki tavan',

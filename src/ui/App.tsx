@@ -21,6 +21,7 @@ import { dayKey } from '../core/daily';
 import { startPhoneServices } from './phone';
 import { LogoSymbol } from './components/brand';
 import { CommandPalette } from './components/CommandPalette';
+import { ModuleDoneToast } from './components/ModuleDoneToast';
 import { lazy } from 'react';
 import { requestResume, useResumeRequest } from '../core/resume';
 import { TM_NAV } from './tm/mode';
@@ -162,6 +163,8 @@ export default function App() {
     document.querySelector('.main')?.scrollTo?.(0, 0);
   };
 
+  // 31 Dec 2026: the search buttons in the menu and the phone bar open the palette
+  useEffect(() => { const o = () => setPalette(true); window.addEventListener('mql:palette-open', o); return () => window.removeEventListener('mql:palette-open', o); }, []);
   const toggleSidebar = () => setState((s) => void (s.settings.sidebarCollapsed = !s.settings.sidebarCollapsed));
   useHotkeys(
     {
@@ -261,6 +264,7 @@ export default function App() {
       <SelectionAsk />
       <Snip />
       <CommandPalette open={palette} onClose={() => setPalette(false)} go={go} actions={actions} lang={settings.lang} />
+      <ModuleDoneToast go={go} />
       {updateReady && (
         <div className="update-toast" role="status">
           <span>{t(L('A new version has been downloaded.', 'Yeni bir sürüm indirildi.'))}</span>
@@ -425,6 +429,7 @@ export default function App() {
       <SelectionAsk />
       <Snip />
       <CommandPalette open={palette} onClose={() => setPalette(false)} go={go} actions={actions} lang={settings.lang} />
+      <ModuleDoneToast go={go} />
       {updateReady && (
         <div className="update-toast" role="status">
           <span>{t(L('A new version has been downloaded.', 'Yeni bir sürüm indirildi.'))}</span>

@@ -37,13 +37,15 @@ export type GTopic =
   | 'om-start' | 'om-outs' | 'om-table' | 'pk-worked' | 'om-worked'
   | 'ex-roulette' | 'ex-craps' | 'ex-bac' | 'ex-bj'
   | 'cb-rules' | 'cb-lottery' | 'cb-cards' | 'cb-binom'
-  | 'ar-add' | 'ar-sub' | 'ar-mul' | 'ar-int' | 'ar-dec' | 'ar-div';
+  | 'ar-add' | 'ar-sub' | 'ar-mul' | 'ar-int' | 'ar-dec' | 'ar-div'
+  | 'bt-odds' | 'bt-margin' | 'bt-kelly' | 'bt-var' | 'bt-ruin';
 
 export interface TopicDef { id: GTopic; en: string; tr: string; group: GGroup }
-export type GGroup = 'arith' | 'prob' | 'combi' | 'roulette' | 'craps' | 'baccarat' | 'blackjack' | 'holdem' | 'omaha';
+export type GGroup = 'arith' | 'prob' | 'combi' | 'betting' | 'roulette' | 'craps' | 'baccarat' | 'blackjack' | 'holdem' | 'omaha';
 export const GROUP_NAME: Record<GGroup, [string, string]> = {
   arith: ['Arithmetic', 'Aritmetik'], prob: ['Essential probability', 'Temel olasılık'], combi: ['Combinatorics', 'Kombinatorik'], roulette: ['Roulette', 'Rulet'], craps: ['Craps', 'Craps (zar)'],
   baccarat: ['Baccarat', 'Bakara'], blackjack: ['Blackjack', 'Blackjack'], holdem: ['Texas Hold’em', 'Texas Hold’em'], omaha: ['Omaha Hi-Lo', 'Omaha Hi-Lo'],
+  betting: ['Betting maths', 'Bahis matematiği'],
 };
 const T = (id: GTopic, group: GGroup, en: string, tr: string): TopicDef => ({ id, group, en, tr });
 export const TOPICS: TopicDef[] = [
@@ -84,6 +86,12 @@ export const TOPICS: TopicDef[] = [
   T('ar-add', 'arith', 'Addition', 'Toplama'), T('ar-sub', 'arith', 'Subtraction', 'Çıkarma'),
   T('ar-mul', 'arith', 'Multiplication', 'Çarpma'), T('ar-int', 'arith', 'Integers (negative numbers)', 'Tam sayılar (negatif sayılar)'),
   T('ar-dec', 'arith', 'Decimals', 'Ondalık sayılar'), T('ar-div', 'arith', 'Division with remainder', 'Kalanlı bölme'),
+  // 31 Dec 2026: betting maths — odds formats, the bookmaker's margin, Kelly, variance and the gambler's ruin
+  T('bt-odds', 'betting', 'Odds formats and implied probability', 'Oran biçimleri ve zımni olasılık'),
+  T('bt-margin', 'betting', 'Bookmaker’s margin (overround)', 'Bahisçinin marjı (overround)'),
+  T('bt-kelly', 'betting', 'Kelly criterion', 'Kelly kriteri'),
+  T('bt-var', 'betting', 'Variance and swings', 'Varyans ve dalgalanma'),
+  T('bt-ruin', 'betting', 'Gambler’s ruin', 'Kumarbazın iflası'),
 ];
 export const TOPIC_BY_ID = Object.fromEntries(TOPICS.map((x) => [x.id, x])) as Record<GTopic, TopicDef>;
 
@@ -183,7 +191,95 @@ function combiQ(rng: Rng, kind: 'cb-rules' | 'cb-lottery' | 'cb-cards' | 'cb-bin
 // ───────────────────────── generators ─────────────────────────
 type Gen = (rng: Rng, level: number) => Omit<GQ, 'id' | 'topic' | 'level'>;
 
+
+// ───────────────────────── betting maths (31 Dec 2026) ─────────────────────────
+const amer = (d: number) => (d >= 2 ? `+${Math.round(100 * (d - 1))}` : `-${Math.round(100 / (d - 1))}`);
+const BETTING: Record<'bt-odds' | 'bt-margin' | 'bt-kelly' | 'bt-var' | 'bt-ruin', Gen> = {
+  'bt-odds': (rng) => {
+    const mode = rng.int(0, 3);
+    if (mode === 0) {
+      const d = rng.pick([1.25, 1.5, 1.8, 2, 2.2, 2.5, 3, 3.75, 4, 5, 6.5, 8, 11]), p = 1 / d;
+      return { prompt: tl(`Decimal odds of **${d}**. What is the implied probability?`, `Ondalık oran **${d}**. Zımni olasılık nedir?`), answer: prob(p),
+        solution: [`$p = \\frac{1}{d} = \\frac{1}{${d}} \\approx ${f4(p)}$`],
+        rationale: tl('Decimal odds include the stake: a 1-unit bet at odds d returns d in total. Fair odds would be exactly 1/p.', 'Ondalık oran yatırılan parayı içerir: d oranla 1 birimlik bahis toplam d döner. Adil oran tam olarak 1/p olurdu.') };
+    }
+    if (mode === 1) {
+      const [a, b] = rng.pick([[1, 2], [5, 4], [2, 1], [7, 2], [9, 4], [11, 10], [3, 1], [6, 4], [10, 1], [1, 4]]), d = 1 + a / b;
+      return { prompt: tl(`Fractional odds of **${a}/${b}**. Write them as decimal odds.`, `Kesirli oran **${a}/${b}**. Ondalık oran olarak yaz.`), answer: num(d, 0.005),
+        solution: [`$d = 1 + \\frac{${a}}{${b}} = ${+d.toFixed(4)}$`],
+        rationale: tl('Fractional odds give the net win per unit staked; decimal odds add the returned stake.', 'Kesirli oran 1 birim başına net kazancı verir; ondalık oran geri dönen parayı da ekler.') };
+    }
+    if (mode === 2) {
+      const plus = rng.int(0, 1) === 1, A = plus ? rng.pick([110, 120, 150, 175, 200, 250, 300, 400]) : rng.pick([110, 120, 125, 150, 200, 250, 300]);
+      const d = plus ? 1 + A / 100 : 1 + 100 / A, p = 1 / d;
+      return { prompt: tl(`American odds of **${plus ? '+' : '−'}${A}**. What is the implied probability?`, `Amerikan oranı **${plus ? '+' : '−'}${A}**. Zımni olasılık nedir?`), answer: prob(p),
+        solution: plus ? [`$+${A}: \\; d = 1 + \\frac{${A}}{100} = ${+d.toFixed(4)}$`, `$p = \\frac{1}{d} = \\frac{100}{${A} + 100} \\approx ${f4(p)}$`] : [`$-${A}: \\; d = 1 + \\frac{100}{${A}} = ${+d.toFixed(4)}$`, `$p = \\frac{1}{d} = \\frac{${A}}{${A} + 100} \\approx ${f4(p)}$`],
+        rationale: tl('+A: win A for every 100 staked. −A: stake A to win 100.', '+A: her 100’e A kazanırsın. −A: 100 kazanmak için A yatırırsın.') };
+    }
+    const p = rng.pick([0.2, 0.25, 0.4, 0.5, 0.6, 0.625, 0.75, 0.8]), d = 1 / p;
+    return { prompt: tl(`You believe an outcome has probability **${p}**. Which decimal odds are exactly fair? (American: ${amer(d)})`, `Bir sonucun olasılığının **${p}** olduğunu düşünüyorsun. Tam adil ondalık oran nedir? (Amerikan: ${amer(d)})`), answer: num(d, 0.005),
+      solution: [`$d = \\frac{1}{p} = \\frac{1}{${p}} = ${+d.toFixed(4)}$`],
+      rationale: tl('At fair odds the expected value is zero: p·d − 1 = 0.', 'Adil oranda beklenen değer sıfırdır: p·d − 1 = 0.') };
+  },
+  'bt-margin': (rng) => {
+    const mode = rng.int(0, 2);
+    if (mode === 0) {
+      const d1 = rng.pick([1.8, 1.85, 1.9, 1.91, 1.95]), d2 = rng.pick([1.8, 1.85, 1.9, 1.91, 1.95, 2]), m = 1 / d1 + 1 / d2 - 1;
+      return { prompt: tl(`A two-way market: **${d1}** and **${d2}** (decimal). What is the bookmaker’s margin (overround), in %?`, `İki yönlü bir piyasa: **${d1}** ve **${d2}** (ondalık). Bahisçinin marjı (overround) yüzde kaç?`), answer: pctA(m, 0.05),
+        solution: [`$\\frac{1}{${d1}} + \\frac{1}{${d2}} = ${f4(1 / d1)} + ${f4(1 / d2)} = ${f4(1 / d1 + 1 / d2)}$`, `$\\text{marj} = ${f4(1 / d1 + 1 / d2)} - 1 \\approx ${(100 * m).toFixed(2)}\\%$`],
+        rationale: tl('Fair probabilities add up to 1; whatever the implied probabilities add above 1 is the bookmaker’s built-in edge.', 'Adil olasılıkların toplamı 1’dir; zımni olasılıkların 1’in üstünde kalan kısmı bahisçinin içine koyduğu avantajdır.') };
+    }
+    if (mode === 1) {
+      const ds = [rng.pick([2.1, 2.2, 2.4, 2.5]), rng.pick([3.2, 3.3, 3.4, 3.5]), rng.pick([2.9, 3, 3.2, 3.4])], sum = ds.reduce((a, d) => a + 1 / d, 0), m = sum - 1;
+      return { prompt: tl(`A 1X2 football market: **${ds[0]} / ${ds[1]} / ${ds[2]}**. What is the overround, in %?`, `1X2 futbol piyasası: **${ds[0]} / ${ds[1]} / ${ds[2]}**. Overround yüzde kaç?`), answer: pctA(m, 0.05),
+        solution: [`$\\sum \\frac{1}{d_i} = ${ds.map((d) => f4(1 / d)).join(' + ')} = ${f4(sum)}$`, `$\\text{marj} = ${f4(sum)} - 1 \\approx ${(100 * m).toFixed(2)}\\%$`],
+        rationale: tl('Add the implied probabilities of every outcome; the excess over 100% is the margin.', 'Her sonucun zımni olasılığını topla; %100’ün üstündeki fazlalık marjdır.') };
+    }
+    const d1 = rng.pick([1.6, 1.7, 1.8]), d2 = rng.pick([2.1, 2.2, 2.3]), s1 = 1 / d1 + 1 / d2, fair = 1 / ((1 / d1) / s1);
+    return { prompt: tl(`Two-way market **${d1}** / **${d2}**. Remove the margin proportionally: what are the fair decimal odds of the first outcome?`, `İki yönlü piyasa **${d1}** / **${d2}**. Marjı orantılı olarak çıkar: ilk sonucun adil ondalık oranı nedir?`), answer: num(fair, 0.005),
+      solution: [`$p_1 = \\frac{1/${d1}}{1/${d1} + 1/${d2}} = \\frac{${f4(1 / d1)}}{${f4(s1)}} = ${f4(1 / d1 / s1)}$`, `$d_1^{\\text{adil}} = \\frac{1}{p_1} \\approx ${fair.toFixed(3)}$`],
+      rationale: tl('Dividing each implied probability by their sum makes them add up to 1 again.', 'Her zımni olasılığı toplama bölmek, toplamı yeniden 1 yapar.') };
+  },
+  'bt-kelly': (rng) => {
+    const b = rng.pick([1, 1, 1.5, 2, 3]), lo = 1 / (1 + b) + 0.03, p = +(lo + rng.int(0, 12) * 0.01).toFixed(2), q = +(1 - p).toFixed(2), fk = (b * p - q) / b;
+    if (rng.int(0, 2) < 2) {
+      return { prompt: tl(`A bet pays **${b} : 1** and you win it with probability **${p}**. What fraction of your bankroll does the Kelly criterion stake? (as a decimal)`, `Bir bahis **${b} : 1** ödüyor ve **${p}** olasılıkla kazanıyorsun. Kelly kriteri kasanın ne kadarını yatırır? (ondalık olarak)`), answer: num(fk, 0.002),
+        solution: [`$f^{*} = \\frac{b\\,p - q}{b} = \\frac{${b} \\cdot ${p} - ${q}}{${b}} = \\frac{${+(b * p - q).toFixed(4)}}{${b}} \\approx ${f4(fk)}$`],
+        rationale: tl('Kelly stakes the edge divided by the odds: it maximises the long-run growth rate of the bankroll. Many bettors use half Kelly to cut the swings.', 'Kelly, avantajı orana böler: kasanın uzun vadeli büyüme hızını en yükseğe çıkarır. Birçok oyuncu dalgalanmayı azaltmak için yarım Kelly kullanır.') };
+    }
+    const B = rng.pick([1000, 2000, 5000, 10000]);
+    return { prompt: tl(`Bankroll **${B}**, a bet at **${b} : 1**, your win probability **${p}**. How much is a **half-Kelly** stake?`, `Kasa **${B}**, **${b} : 1** ödeyen bir bahis, kazanma olasılığın **${p}**. **Yarım Kelly** bahsi ne kadar?`), answer: num((fk / 2) * B, Math.max(0.5, B * 0.001)),
+      solution: [`$f^{*} = \\frac{${b} \\cdot ${p} - ${q}}{${b}} \\approx ${f4(fk)}$`, `$\\tfrac{1}{2} f^{*} \\cdot ${B} \\approx ${((fk / 2) * B).toFixed(2)}$`],
+      rationale: tl('Half Kelly keeps about three quarters of the growth rate with far smaller swings.', 'Yarım Kelly büyüme hızının yaklaşık dörtte üçünü çok daha küçük dalgalanmayla korur.') };
+  },
+  'bt-var': (rng) => {
+    const bet = rng.pick([{ en: 'a straight-up number on an American wheel', tr: 'Amerikan çarkta tek sayı', p: 1 / 38, b: 35 }, { en: 'red on an American wheel', tr: 'Amerikan çarkta kırmızı', p: 18 / 38, b: 1 }, { en: 'a straight-up number on a European wheel', tr: 'Avrupa çarkında tek sayı', p: 1 / 37, b: 35 }, { en: 'red on a European wheel', tr: 'Avrupa çarkında kırmızı', p: 18 / 37, b: 1 }]);
+    const q = 1 - bet.p, E = bet.p * bet.b - q, V = bet.p * bet.b ** 2 + q - E ** 2, sd = Math.sqrt(V);
+    const mode = rng.int(0, 2), n = rng.pick([100, 400, 900, 2500]);
+    if (mode === 0) return { prompt: tl(`A 1-unit bet on ${bet.en}. What is the **standard deviation** of one bet?`, `${bet.tr} üzerine 1 birimlik bahis. Tek bahsin **standart sapması** nedir?`), answer: num(sd, 0.01),
+      solution: [`$E = p\\,b - q = ${f4(bet.p)} \\cdot ${bet.b} - ${f4(q)} = ${f4(E)}$`, `$\\operatorname{Var} = p\\,b^{2} + q - E^{2} = ${f4(bet.p * bet.b ** 2)} + ${f4(q)} - ${(E * E).toFixed(5)} = ${f4(V)}$`, `$\\sigma = \\sqrt{${f4(V)}} \\approx ${sd.toFixed(3)}$`],
+      rationale: tl('The long shot has the same small edge as the even-money bet but a far larger spread: bigger swings, same expected loss.', 'Uzak ihtimalli bahis, eşit paralı bahisle aynı küçük avantaja ama çok daha geniş bir yayılıma sahiptir: daha büyük dalgalanma, aynı beklenen kayıp.') };
+    if (mode === 1) return { prompt: tl(`**${n}** 1-unit bets on ${bet.en}. What is the standard deviation of the total result?`, `${bet.tr} üzerine **${n}** adet 1 birimlik bahis. Toplam sonucun standart sapması nedir?`), answer: num(Math.sqrt(n) * sd, 0.1),
+      solution: [`$\\sigma_1 \\approx ${sd.toFixed(4)}$`, `$\\sigma_n = \\sqrt{n}\\,\\sigma_1 = \\sqrt{${n}} \\cdot ${sd.toFixed(4)} \\approx ${(Math.sqrt(n) * sd).toFixed(2)}$`],
+      rationale: tl('Independent bets: variances add, so the spread grows with √n while the expected loss grows with n.', 'Bağımsız bahisler: varyanslar toplanır; yayılım √n ile, beklenen kayıp n ile büyür.') };
+    return { prompt: tl(`**${n}** 1-unit bets on ${bet.en}. What is the **expected** total result? (negative = loss)`, `${bet.tr} üzerine **${n}** adet 1 birimlik bahis. **Beklenen** toplam sonuç nedir? (negatif = kayıp)`), answer: num(n * E, 0.05),
+      solution: [`$E_1 = p\\,b - q = ${f4(E)}$`, `$E_n = n\\,E_1 = ${n} \\cdot ${f4(E)} \\approx ${(n * E).toFixed(2)}$`],
+      rationale: tl('The expectation grows with the number of bets; the swings around it grow only with its square root.', 'Beklenti bahis sayısıyla büyür; etrafındaki dalgalanma yalnızca karekökü kadar büyür.') };
+  },
+  'bt-ruin': (rng) => {
+    const fair = rng.int(0, 3) === 0, i = rng.pick([5, 10, 20, 25]), N = i * rng.pick([2, 3, 4]);
+    if (fair) return { prompt: tl(`A fair even-money game (p = 0.5), 1-unit bets. You start with **${i}** and stop at **${N}** or at 0. Probability of reaching **${N}**?`, `Adil eşit paralı oyun (p = 0.5), 1 birimlik bahisler. **${i}** ile başlıyor, **${N}**’e ya da 0’a ulaşınca duruyorsun. **${N}**’e ulaşma olasılığı?`), answer: prob(i / N),
+      solution: [`$P = \\frac{i}{N} = \\frac{${i}}{${N}} = ${f4(i / N)}$`],
+      rationale: tl('In a fair game your expected wealth stays constant, so P·N + (1 − P)·0 = i.', 'Adil oyunda beklenen servetin sabit kalır, yani P·N + (1 − P)·0 = i.') };
+    const p = rng.pick([18 / 38, 18 / 37, 0.49, 0.48]), r = (1 - p) / p, P = (1 - r ** i) / (1 - r ** N);
+    const pTxt = p === 18 / 38 ? '18/38' : p === 18 / 37 ? '18/37' : String(p);
+    return { prompt: tl(`Even-money bets of 1 unit with win probability **${pTxt}**. Start with **${i}**, stop at **${N}** or 0. Probability of reaching **${N}**?`, `Kazanma olasılığı **${pTxt}** olan 1 birimlik eşit paralı bahisler. **${i}** ile başla, **${N}**’e ya da 0’a ulaşınca dur. **${N}**’e ulaşma olasılığı?`), answer: prob(P),
+      solution: [`$\\frac{q}{p} = \\frac{${f4(1 - p)}}{${f4(p)}} = ${f4(r)}$`, `$P = \\frac{1 - (q/p)^{${i}}}{1 - (q/p)^{${N}}} = \\frac{1 - ${f4(r ** i)}}{1 - ${f4(r ** N)}} \\approx ${f4(P)}$`],
+      rationale: tl('Even a small edge against you makes a distant target unlikely with small bets; bold play (fewer, bigger bets) does better against a negative edge.', 'Aleyhine küçük bir avantaj bile küçük bahislerle uzak bir hedefi olasılık dışı kılar; negatif avantajda cesur oyun (az ve büyük bahis) daha iyi sonuç verir.') };
+  },
+};
 const GENS: Record<GTopic, Gen> = {
+  ...BETTING,
   'ar-add': addQ, 'ar-sub': subQ, 'ar-mul': mulQ, 'ar-int': intQ, 'ar-dec': decQ, 'ar-div': divremQ,
   'dice-sum': (rng) => {
     const mode = rng.int(0, 2);

@@ -20,7 +20,7 @@ import { registerSessionNames } from '../../core/sessionNames';
 import { Head, Hub, MarkBtn, Segs, ScoreChart, type HubSection } from './kit';
 import { topicStats } from '../../core/modprogress';
 
-const GROUPS: GGroup[] = ['arith', 'prob', 'combi', 'roulette', 'craps', 'baccarat', 'blackjack', 'holdem', 'omaha'];
+const GROUPS: GGroup[] = ['arith', 'prob', 'combi', 'betting', 'roulette', 'craps', 'baccarat', 'blackjack', 'holdem', 'omaha'];
 const GROUP_DESC: Record<GGroup, L> = {
   arith: L('Addition, subtraction, multiplication, negative numbers, decimals and division with remainder — each answer comes with the full written method.', 'Toplama, çıkarma, çarpma, negatif sayılar, ondalıklar ve kalanlı bölme — her cevabın altında yazılı yöntemi adım adım.'),
   prob: L('Rules, counting, expected value and the binomial — the tools every other topic uses.', 'Kurallar, sayma, beklenen değer ve binom — diğer bütün konuların kullandığı araçlar.'),
@@ -31,6 +31,7 @@ const GROUP_DESC: Record<GGroup, L> = {
   blackjack: L('Basic strategy, counting and rule changes.', 'Temel strateji, kart sayma ve kural değişiklikleri.'),
   holdem: L('Outs, pot odds and flops — Dittmar’s poker maths.', 'Out’lar, pot oranı ve flop’lar — Dittmar’ın poker matematiği.'),
   omaha: L('Omaha Hi-Lo hands and draws.', 'Omaha Hi-Lo elleri ve çekişleri.'),
+  betting: L('Odds formats and implied probability, the bookmaker’s margin, Kelly staking, variance of a bet and the gambler’s ruin.', 'Oran biçimleri ve zımni olasılık, bahisçinin marjı, Kelly ile bahis büyüklüğü, bir bahsin varyansı ve kumarbazın iflası.'),
 };
 const gName = (g: GGroup): L => L(GROUP_NAME[g][0], GROUP_NAME[g][1]);
 const tName = (id: string): L => { const d = TOPIC_BY_ID[id as GTopic]; return d ? L(d.en, d.tr) : L(id, id); };
