@@ -5,11 +5,12 @@ import { setState, useAppState } from '../../core/store';
 import type { Route } from '../routes';
 import { LogoSymbol } from '../components/brand';
 import { APP_NAME } from '../../appKind';
-import { LayoutDashboard, Layers, Dumbbell, ClipboardCheck, BookOpen, TrendingUp, Settings2, Sparkles, PanelLeft, Brain, Sigma, Landmark, Swords, Lightbulb, Users, Wrench, Search } from 'lucide-react';
+import { LayoutDashboard, Layers, Dumbbell, ClipboardCheck, BookOpen, TrendingUp, Settings2, Sparkles, PanelLeft, Brain, Sigma, Landmark, Swords, Lightbulb, Users, Wrench, Search, Calculator } from 'lucide-react';
 import { IS_GAMBLE_APP } from '../../appKind';
 import { MQL_NAV } from '../routes';
 import { moduleFor, moduleById } from '../../core/curriculum';
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { FLOAT_EVENT, isFloatOpen, setFloatOpen } from '../screens/Calculator';
 
 type Item = { key: string; r: Route; sub?: string; icon: ReactNode; label: L };
 const I = 18;
@@ -81,6 +82,8 @@ export function activeKey(r: Route, sub?: string): string {
 }
 
 export function TmSide({ r, sub, go, drawer, setDrawer }: { r: Route; sub?: string; go: (r: Route, sub?: string) => void; drawer: boolean; setDrawer: (v: boolean) => void }) {
+  const [calcOpen, setCalcOpen] = useState(isFloatOpen);
+  useEffect(() => { const f = () => setCalcOpen(isFloatOpen()); window.addEventListener(FLOAT_EVENT, f); return () => window.removeEventListener(FLOAT_EVENT, f); }, []);
   const hiddenAreas = useAppState((s) => s.hiddenAreas);
   const t = useT();
   const lang = useAppState((s) => s.settings.lang);
@@ -107,6 +110,7 @@ export function TmSide({ r, sub, go, drawer, setDrawer }: { r: Route; sub?: stri
         <button className="tm-logo" onClick={() => go('ghome')}><LogoSymbol size={26} /><span>{APP_NAME}</span></button>
         {/* 29 Dec 2026: one AI button on the phone bar (screen snip is inside the AI panel; language is in the menu) */}
         <button className="tm-top-search" onClick={() => window.dispatchEvent(new Event('mql:palette-open'))} aria-label={t(L('Search', 'Ara'))}><Search size={18} /></button>
+        <button className="tm-top-search" onClick={() => setFloatOpen(!isFloatOpen())} aria-label={t(L('Calculator', 'Hesap makinesi'))}><Calculator size={18} /></button>
         <button className="tm-top-ai" onClick={() => window.dispatchEvent(new Event('mql:copilot-toggle'))} aria-label={t(L('AI assistant', 'YZ asistanı'))}><Sparkles size={15} />{t(L('AI', 'YZ'))}</button>
       </header>
       <nav className={`tm-side ${collapsed ? 'sc' : ''} ${drawer ? 'open' : ''}`} aria-label={t(L('Main menu', 'Ana menü'))}>
@@ -127,6 +131,9 @@ export function TmSide({ r, sub, go, drawer, setDrawer }: { r: Route; sub?: stri
           ))}
         </div>
         <div className="tm-side-f">
+          <button className={`tm-si${calcOpen ? ' on' : ''}`} title={collapsed ? t(L('Calculator', 'Hesap makinesi')) : t(L('Opens over every page; drag it by its title', 'Her sayfanın üstünde açılır; başlığından tutup taşıyabilirsin'))} aria-pressed={calcOpen} onClick={() => { setDrawer(false); setFloatOpen(!isFloatOpen()); }}>
+            <span className="tm-ic"><Calculator size={I} /></span><span className="tm-sl">{t(L('Calculator', 'Hesap makinesi'))}</span>
+          </button>
           <button className="tm-si" title={collapsed ? t(L('AI assistant', 'YZ asistanı')) : undefined} onClick={() => { setDrawer(false); window.dispatchEvent(new Event('mql:copilot')); }}>
             <span className="tm-ic"><Sparkles size={I} /></span><span className="tm-sl">{t(L('AI assistant', 'YZ asistanı'))}</span>
           </button>

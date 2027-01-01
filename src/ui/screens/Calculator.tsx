@@ -15,6 +15,7 @@ import {
   mean, median, variance, stdev, quantile, modes, sum, FN_HELP, CalcError, type AngleMode, type CalcEnv,
 } from '../../core/calc';
 import { getState } from '../../core/store';
+import { useExamLocked } from '../../core/examLock';
 import './calc.css';
 
 // ---------------- device-local store (history, memory, variables, angle) ----------------
@@ -357,15 +358,44 @@ export default function Calculator() {
   );
 }
 
-/** floating mini calculator, shown over every page when "Keep open" is on */
+/**
+ * Floating mini calculator over every page (27 Dec 2026; 1 Jan 2027: opened from the menu and the phone bar, draggable
+ * by its title on a computer, a bottom sheet on a phone, closed during a test). Position stays on this device.
+ */
+const POS_KEY = 'mql.calc.pos';
+const loadPos = (): { x: number; y: number } | null => { try { const p = JSON.parse(localStorage.getItem(POS_KEY) ?? 'null'); return p && Number.isFinite(p.x) && Number.isFinite(p.y) ? p : null; } catch { return null; } };
 export function FloatingCalculator() {
   const t = useT();
   const [open, setOpen] = useState(isFloatOpen);
+  const [pos, setPos] = useState(loadPos);
+  const box = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ dx: number; dy: number } | null>(null);
+  const locked = useExamLocked();
   useEffect(() => { const f = () => setOpen(isFloatOpen()); window.addEventListener(FLOAT_EVENT, f); return () => window.removeEventListener(FLOAT_EVENT, f); }, []);
-  if (!open) return null;
+  if (!open || locked) return null;
+  const phone = typeof window !== 'undefined' && window.innerWidth <= 820;
+  const clamp = (x: number, y: number) => {
+    const el = box.current, w = el?.offsetWidth ?? 330, h = el?.offsetHeight ?? 420;
+    return { x: Math.min(Math.max(0, x), window.innerWidth - w), y: Math.min(Math.max(0, y), window.innerHeight - 48 - Math.min(h, 48)) };
+  };
+  const down = (e: React.PointerEvent) => {
+    if (phone || (e.target as HTMLElement).closest('button')) return;
+    const r = box.current!.getBoundingClientRect();
+    drag.current = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  };
+  const move = (e: React.PointerEvent) => { if (drag.current) setPos(clamp(e.clientX - drag.current.dx, e.clientY - drag.current.dy)); };
+  const up = () => { if (drag.current) { drag.current = null; try { localStorage.setItem(POS_KEY, JSON.stringify(pos)); } catch { /* */ } } };
+  const style = !phone && pos ? { left: pos.x, top: pos.y, right: 'auto', bottom: 'auto' } : undefined;
   return (
-    <div className="calc-float" role="dialog" aria-label={t(L('Calculator', 'Hesap makinesi'))}>
-      <div className="calc-float-h"><b>{t(L('Calculator', 'Hesap makinesi'))}</b><button className="cp-act" onClick={() => setFloatOpen(false)} aria-label={t(L('Close', 'Kapat'))}><X size={14} /></button></div>
+    <div className="calc-float" ref={box} style={style} role="dialog" aria-label={t(L('Calculator', 'Hesap makinesi'))}>
+      <div className="calc-float-h" onPointerDown={down} onPointerMove={move} onPointerUp={up} title={phone ? undefined : t(L('Drag to move', 'Taşımak için sürükle'))}>
+        <b>{t(L('Calculator', 'Hesap makinesi'))}</b>
+        <span className="calc-float-acts">
+          <button className="cp-act" onClick={() => { window.location.hash = '#/calc'; }} title={t(L('Open the full calculator (probability, statistics, finance)', 'Tam hesap makinesini aç (olasılık, istatistik, finans)'))}>{t(L('Full', 'Tam'))}</button>
+          <button className="cp-act" onClick={() => setFloatOpen(false)} aria-label={t(L('Close', 'Kapat'))}><X size={14} /></button>
+        </span>
+      </div>
       <Scientific compact />
     </div>
   );

@@ -62,3 +62,13 @@
   .calc-keys.fn .ck { height: 40px; font-size: 14px; }
   .calc-float { left: 8px; right: 8px; bottom: 8px; width: auto; }
 }
+
+/* 1 Jan 2027: opened from the menu; default spot bottom-right above the AI button, draggable by the title on a computer */
+.calc-float { left: auto; right: 16px; bottom: 76px; }
+.calc-float-h { cursor: grab; user-select: none; touch-action: none; }
+.calc-float-h:active { cursor: grabbing; }
+.calc-float-acts { display: inline-flex; gap: 4px; align-items: center; }
+@media (max-width: 820px) {
+  .calc-float { left: 8px; right: 8px; bottom: calc(8px + var(--sab, 0px)); top: auto; max-height: 62dvh; }
+  .calc-float-h { cursor: default; }
+}
