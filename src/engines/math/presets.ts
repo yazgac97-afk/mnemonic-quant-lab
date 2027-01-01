@@ -50,7 +50,10 @@ export const PRESETS: Preset[] = [
     id: 'add100', name: L('Addition', 'Toplama'), count: 100, minutes: 6,
     plan: (seed) => { const rng = new Rng(seed >>> 0); return shuffle([...Array(80).fill('pre:add2c'), ...Array(20).fill('pre:add2n')] as string[], rng).map((gen) => ({ gen, seed: rng.int(1, 2 ** 31 - 2), level: 3 })); },
   },
-  { id: 'mul50', name: L('Multiplication', 'Çarpma'), count: 50, minutes: null, plan: fromGens(['mul', 'diffSquares'], 50, 5) },
+  { id: 'mul50', name: L('Multiplication', 'Çarpma'), count: 50, minutes: null, plan: fromGens(['mul', 'diffSquares', 'mul3x3'], 50, 5) }, // every third one is 3×3 (1 Jan 2027)
+  { id: 'mul3', name: L('3 × 3 digits', '3 × 3 basamak'), count: 20, minutes: null, plan: fromGens(['mul3x3'], 20, 5) },
+  { id: 'sqrt', name: L('Square roots', 'Karekök bulma'), count: 30, minutes: null, plan: fromGens(['sqrtPerfect', 'sqrtPerfect', 'roots', 'squares'], 30, 6) },
+  { id: 'fracmemo', name: L('Fraction table', 'Kesir ezberi'), count: 40, minutes: null, plan: fromGens(['fracMemo'], 40, 3) },
   { id: 'fracpct', name: L('Fraction ↔ percent', 'Kesir ↔ yüzde'), count: 30, minutes: null, plan: fromGens(['fracToPct', 'fracToDec', 'decToFrac', 'pctOf'], 30, 4) },
   { id: 'mixed40', name: L('Mixed', 'Karma'), count: 40, minutes: 8, plan: fromGens(['mul', 'pctOf', 'fracToPct', 'diffSquares', 'pctChange', 'fracToDec'], 40, 5) },
 ];

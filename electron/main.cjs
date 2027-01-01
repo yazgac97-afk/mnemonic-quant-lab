@@ -16,7 +16,10 @@ const INDEX = path.join(APP_ROOT, 'index.html');
 // Same shell for both apps; the product name (set by electron-builder) tells which one this is.
 let pkgMeta = {};
 try { pkgMeta = require('../package.json'); } catch { /* dev */ }
-const IS_GAMBLE = pkgMeta.mqlApp === 'gamble' || app.getName() === 'Gambling Math Lab';
+const IS_GAMBLE = pkgMeta.mqlApp === 'gamble' || ['Alea', 'Gambling Math Lab'].includes(app.getName());
+// Renamed 1 Jan 2027 (Mnemonic Quant Lab → Synapse, Gambling Math Lab → Alea). Electron names the data folder after
+// the product, so keep the old folder: progress, settings and the saved API key stay where they are.
+app.setPath('userData', path.join(app.getPath('appData'), IS_GAMBLE ? 'Gambling Math Lab' : 'Mnemonic Quant Lab'));
 
 let serverStarted = false;
 async function startBackend() {
@@ -72,7 +75,7 @@ function createWindow() {
     ...(Number.isFinite(b.x) && Number.isFinite(b.y) ? { x: b.x, y: b.y } : {}),
     minWidth: 380,
     backgroundColor: IS_GAMBLE ? '#131722' : '#121417',
-    title: IS_GAMBLE ? 'Gambling Math Lab' : 'Mnemonic Quant Lab',
+    title: IS_GAMBLE ? 'Alea' : 'Synapse',
     autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true, allowRunningInsecureContent: false, spellcheck: false },
   });

@@ -16,7 +16,7 @@ export function useT(): (v: L | string) => string {
 
 /** Common UI vocabulary. Module-specific copy lives next to its screen as L literals. */
 export const UI = {
-  appName: L('Mnemonic Quant Lab', 'Mnemonic Quant Lab'),
+  appName: L('Synapse', 'Synapse'),
   start: L('Start', 'Başla'),
   stop: L('Stop', 'Durdur'),
   next: L('Next', 'Sonraki'),

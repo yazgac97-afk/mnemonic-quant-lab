@@ -40,3 +40,11 @@ Hiçbir özellik, içerik ya da kullanıcı verisi silinmedi. Eski adresler (has
 | Module finished: confetti + toast with the next module | Everywhere |
 | Today: last seven days strip with streak | Today |
 | Module icon and colour in the module strip; short page fade-in (off with reduced motion) | Every module page |
+
+## 1 Jan 2027 — new names and number drills (v2.0.94)
+
+| What | Where |
+|---|---|
+| Mnemonic Quant Lab → **Synapse**, Gambling Math Lab → **Alea** (same app IDs and data folders, so progress and the saved key stay) | Everywhere |
+| Synapse pages use Alea's readable type sizes; 4 AI buttons (explain, example, quiz me, memory hook) at the end of every Synapse module page | Synapse |
+| 3 × 3 digit multiplication (criss-cross + split), square roots by last digit, fraction table to memorise with tricks and cards | Synapse: Quick Math presets + table; Alea: Arithmetic drills + table |

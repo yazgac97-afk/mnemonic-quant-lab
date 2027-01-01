@@ -1,4 +1,5 @@
 import { PRESETS, presetLabel, type PresetPlan } from '../../engines/math/presets';
+import { FractionFacts } from '../components/FractionFacts';
 import { TradeRecall } from '../components/TradeRecall';
 import { useState } from 'react';
 import { useAppState } from '../../core/store';
@@ -83,6 +84,7 @@ export default function QuickMath({ sub, go }: ScreenProps) {
           <button className="btn qm-preset" onClick={() => setTradeRecall(true)}><b>{t(L('Trade and memory', 'İşlem ve hafıza'))}</b><span className="small muted">{t(L('5 rounds · calculation + recall', '5 tur · hesap + hatırlama'))}</span></button>
         </div>
       </section>
+      <FractionFacts onDrill={() => { const p = PRESETS.find((x) => x.id === 'fracmemo')!; setPreset({ id: p.id, plan: p.plan(Date.now() % 2147483646) }); }} />
       <GameExplainer info={INFO_QUICKMATH} />
       <StrategyPanel gameKey="quickmath" gameName={STRATEGY_GAME_NAME.quickmath} />
       <button className="list-item" onClick={() => go('tmtests')}>

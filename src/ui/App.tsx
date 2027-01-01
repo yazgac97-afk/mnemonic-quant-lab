@@ -97,6 +97,7 @@ export default function App() {
     root.dataset.uiFont = settings.uiFont;
     root.dataset.numFont = settings.numFont;
     root.dataset.readingSerif = settings.readingSerif ? '1' : '0';
+    root.dataset.app = IS_GAMBLE_APP ? 'alea' : 'synapse'; // per-app typography (1 Jan 2027)
     root.style.setProperty('--fs', String(settings.fontScale));
     root.style.setProperty('--fs-q', String(settings.fontScaleQuestion));
     root.style.setProperty('--fs-table', String(settings.fontScaleTable));

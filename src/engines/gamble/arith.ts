@@ -6,6 +6,7 @@
  */
 import { tl } from './lang';
 import type { Rng } from '../../core/rng';
+import { crissCross, decTex, decText, expand, FRACTION_FACTS, ROOT_ENDINGS, sqrtSteps } from '../../core/numfacts';
 
 type Ans = { kind: 'num'; value: number; tol: number; unit?: string; exact?: boolean } | { kind: 'choice'; choices: string[]; correct: number };
 export interface ArithQ { prompt: string; answer: Ans; solution: string[]; rationale: string }
@@ -259,4 +260,66 @@ export function divremQ(rng: Rng, level: number): ArithQ {
   const others = rng.shuffle([...new Set(pool)]).slice(0, 3);
   const list = rng.shuffle([correct, ...others]);
   return { prompt: tl(`Divide with remainder: $${g(a)} \\div ${b} = \\,?$`, `Kalanlı böl: $${g(a)} \\div ${b} = \\,?$`), answer: { kind: 'choice', choices: list, correct: list.indexOf(correct) }, solution: steps, rationale };
+}
+
+// ───────── 1 Jan 2027: 3-digit × 3-digit, square roots, the fraction table ─────────
+
+const three = (rng: Rng) => { let v; do v = rng.int(101, 999); while (v % 10 === 0); return v; };
+export function mul3Q(rng: Rng): ArithQ {
+  const a = three(rng), b = three(rng), r = a * b;
+  const parts = [Math.floor(b / 100) * 100, Math.floor((b % 100) / 10) * 10, b % 10].filter(Boolean);
+  const cc = crissCross(a, b);
+  const steps = [
+    tl(`Split $${g(b)} = ${parts.map(g).join(' + ')}$ and multiply each part:`, `$${g(b)} = ${parts.map(g).join(' + ')}$ diye böl ve her parçayla çarp:`),
+    ...parts.map((p) => `$${g(a)} \\times ${g(p)} = ${g(a * p)}$`),
+    tl(`Add: $${parts.map((p) => g(a * p)).join(' + ')} = ${g(r)}$`, `Topla: $${parts.map((p) => g(a * p)).join(' + ')} = ${g(r)}$`),
+    tl('Faster once practised — criss-cross, from the right:', 'Alıştıkça daha hızlı — çapraz çarpım, sağdan:'),
+    ...cc.steps.map((st) => {
+      const ex = `${st.terms.map(([x, y]) => `${x}\\cdot${y}`).join(' + ')}${st.carryIn ? ` + ${st.carryIn}` : ''} = ${st.tot}`;
+      return tl(`Column ${st.i + 1}: $${ex}$ → write **${st.write}**${st.carryOut ? `, carry ${st.carryOut}` : ''}`, `${st.i + 1}. sütun: $${ex}$ → **${st.write}** yaz${st.carryOut ? `, ${st.carryOut} elde` : ''}`);
+    }),
+  ];
+  return {
+    prompt: tl(`Multiply: $${g(a)} \\times ${g(b)} = \\,?$`, `Çarp: $${g(a)} \\times ${g(b)} = \\,?$`), answer: exact(r), solution: steps,
+    rationale: tl('Criss-cross: column 1 is ones × ones, column 2 the two crosses tens×ones, column 3 the three products whose places add to hundreds, and so on; carry as in addition.', 'Çapraz çarpım: 1. sütun birler × birler, 2. sütun onlar×birler çaprazları, 3. sütun basamakları toplamı yüzlere denk gelen üç çarpım, böyle devam; toplamadaki gibi elde taşı.'),
+  };
+}
+
+export function sqrtQ(rng: Rng, level: number): ArithQ {
+  let x; do x = rng.int(level >= 4 ? 32 : 11, level >= 4 ? 316 : level >= 2 ? 199 : 99); while (x % 10 === 0);
+  const N = x * x, st = sqrtSteps(N), big = N > st.midSq;
+  const steps = [
+    tl(`Cover the last two digits: **${g(st.head)}**. The largest square not above it is $${st.t}^2 = ${st.t * st.t}$ → the root starts with **${st.t}**.`, `Son iki rakamı kapat: **${g(st.head)}**. Bunu geçmeyen en büyük kare $${st.t}^2 = ${st.t * st.t}$ → kök **${st.t}** ile başlar.`),
+    tl(`$${g(N)}$ ends in ${N % 10}, so the root ends in ${ROOT_ENDINGS[N % 10].join(' or ')}: candidates ${st.cands.join(', ')}.`, `$${g(N)}$ ${N % 10} ile bitiyor, kök ${ROOT_ENDINGS[N % 10].join(' veya ')} ile biter: adaylar ${st.cands.join(', ')}.`),
+    st.cands.length > 1
+      ? tl(`$${st.mid}^2 = ${g(st.midSq)}$; $${g(N)}$ is ${big ? 'bigger' : 'smaller'} → take the ${big ? 'larger' : 'smaller'} one: **${x}**.`, `$${st.mid}^2 = ${g(st.midSq)}$; $${g(N)}$ ${big ? 'daha büyük' : 'daha küçük'} → ${big ? 'büyük' : 'küçük'} adayı al: **${x}**.`)
+      : tl(`Only one candidate: **${x}**.`, `Tek aday: **${x}**.`),
+    tl(`Check: $${x}^2 = ${g(N)}$ ✓`, `Kontrol: $${x}^2 = ${g(N)}$ ✓`),
+  ];
+  return {
+    prompt: tl(`Find the square root: $\\sqrt{${g(N)}} = \\,?$`, `Karekökü bul: $\\sqrt{${g(N)}} = \\,?$`), answer: exact(x), solution: steps,
+    rationale: tl('A square’s last digit fixes the root’s last digit up to two choices (1↔1/9, 4↔2/8, 5↔5, 6↔4/6, 9↔3/7, 0↔0); the square of the number ending in 5 between them decides.', 'Bir karenin son rakamı kökün son rakamını iki seçeneğe indirir (1↔1/9, 4↔2/8, 5↔5, 6↔4/6, 9↔3/7, 0↔0); aradaki 5 ile biten sayının karesi hangisi olduğunu söyler.'),
+  };
+}
+
+export function fracQ(rng: Rng): ArithQ {
+  const { n, d } = rng.pick(FRACTION_FACTS);
+  const e = expand(n, d);
+  if (rng.bool(0.3)) {
+    const opts = new Set<string>([`${n}/${d}`]);
+    while (opts.size < 4) { const f = rng.pick(FRACTION_FACTS); opts.add(`${f.n}/${f.d}`); }
+    const choices = [...opts].sort(() => rng.next() - 0.5);
+    return {
+      prompt: tl(`Which fraction is $${decTex(n, d)}$?`, `$${decTex(n, d)}$ hangi kesirdir?`),
+      answer: { kind: 'choice', choices, correct: choices.indexOf(`${n}/${d}`) },
+      solution: [`$${decTex(n, d)} = \\tfrac{${n}}{${d}}$`],
+      rationale: tl('From the fraction table (Properties & tricks explains how to rebuild it).', 'Kesir tablosundan (Özellikler ve trickler nasıl yeniden kurulacağını anlatır).'),
+    };
+  }
+  return {
+    prompt: tl(`Write $\\tfrac{${n}}{${d}}$ as a decimal${e.rep ? ' (4 decimal places)' : ''}.`, `$\\tfrac{${n}}{${d}}$ kesrini ondalık yaz${e.rep ? ' (4 ondalık basamak)' : ''}.`),
+    answer: e.rep ? { kind: 'num', value: +(n / d).toFixed(4), tol: 0.00006 } : exact(n / d),
+    solution: [`$\\tfrac{${n}}{${d}} = ${decTex(n, d)}$ (${decText(n, d)})`, tl(`As a percent: ${+(100 * n / d).toFixed(2)}%`, `Yüzde olarak: %${+(100 * n / d).toFixed(2)}`)],
+    rationale: e.rep ? tl('The denominator has a prime factor other than 2 and 5, so the decimal repeats.', 'Paydada 2 ve 5 dışında bir asal çarpan var, bu yüzden ondalık devreder.') : tl('The denominator is built only from 2s and 5s, so the decimal ends.', 'Payda yalnızca 2 ve 5’lerden oluşuyor, bu yüzden ondalık biter.'),
+  };
 }

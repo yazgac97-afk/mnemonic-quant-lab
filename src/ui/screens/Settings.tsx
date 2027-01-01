@@ -1,4 +1,4 @@
-import { IS_GAMBLE_APP } from '../../appKind';
+import { APP_NAME, IS_GAMBLE_APP } from '../../appKind';
 import { catalog, MQL_AREAS } from '../../core/curriculum';
 import { setSkipped, setAreaHidden } from '../../core/modprogress';
 import { ZoomControl } from '../components/ZoomControl';
@@ -200,7 +200,7 @@ export default function SettingsScreen({ sub }: ScreenProps) {
     ) },
     { id: 'about', label: L('About & reset', 'Hakkında ve sıfırlama'), keywords: 'version sürüm reset sıfırla', render: () => (
       <>
-        <p className="mono small">Mnemonic Quant Lab {__APP_VERSION__} · schema v{getState().version}</p>
+        <p className="mono small">{APP_NAME} {__APP_VERSION__} · schema v{getState().version}</p>
         <p className="small faint">{t(L('All data is stored on this device. Nothing leaves it unless you connect a sync server or use the AI with your own key (then only the question goes to api.anthropic.com).', 'Tüm veriler bu cihazda tutulur. Senkron sunucusu bağlamadıkça ya da kendi anahtarınla YZ kullanmadıkça (o zaman sadece soru api.anthropic.com’a gider) hiçbir şey cihazdan çıkmaz.'))}</p>
         <hr className="sep" />
         {confirmReset ? (

@@ -6,5 +6,5 @@
 export type AppKind = 'full' | 'gamble';
 export const APP_KIND: AppKind = (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_APP_KIND === 'gamble' ? 'gamble' : 'full';
 export const IS_GAMBLE_APP = APP_KIND === 'gamble';
-export const APP_NAME = IS_GAMBLE_APP ? 'Gambling Math Lab' : 'Mnemonic Quant Lab';
+export const APP_NAME = IS_GAMBLE_APP ? 'Alea' : 'Synapse'; // renamed 1 Jan 2027 (were Gambling Math Lab / Mnemonic Quant Lab)
 export const APP_MARK = IS_GAMBLE_APP ? 'BOLLMAN · DITTMAR' : 'MEMORY · MATHEMATICS · MARKETS';

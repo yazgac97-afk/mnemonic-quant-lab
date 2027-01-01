@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { exportJson, getState, importJson, migrate, SCHEMA_VERSION, type AppState } from '../../../core/store';
+import { APP_NAME } from '../../../appKind';
 import { mergeStates } from '../../../core/sync';
 import { L, Lf, useT } from '../../../i18n';
 import { downloadText } from '../../../platform';
@@ -70,7 +71,7 @@ export function BackupPanel() {
   const exportSelected = () => {
     const st = getState();
     const all = sel.length === SECTIONS.length;
-    const data: Record<string, unknown> = { version: st.version, createdAt: st.createdAt, settings: st.settings, _meta: { app: 'Mnemonic Quant Lab', exportedAt: new Date().toISOString(), schema: SCHEMA_VERSION, partial: !all, sections: sel } };
+    const data: Record<string, unknown> = { version: st.version, createdAt: st.createdAt, settings: st.settings, _meta: { app: APP_NAME, exportedAt: new Date().toISOString(), schema: SCHEMA_VERSION, partial: !all, sections: sel } };
     for (const sec of SECTIONS) if (sel.includes(sec.id)) for (const k of sec.keys) data[k] = st[k];
     downloadText(`mnemonic-quant-lab-${all ? 'full' : 'partial'}-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data, null, 2));
   };

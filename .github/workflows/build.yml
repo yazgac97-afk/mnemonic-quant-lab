@@ -45,13 +45,13 @@ jobs:
         run: |
           gh release view "v${VERSION}" -R "${{ github.repository }}" >/dev/null 2>&1 || \
           gh release create "v${VERSION}" -R "${{ github.repository }}" --draft --target "${{ github.sha }}" \
-            --title "Mnemonic Quant Lab ${VERSION}" --notes-file - <<'NOTES'
+            --title "Synapse & Alea ${VERSION}" --notes-file - <<'NOTES'
           Five packages: one bilingual Android APK (English/Türkçe, chosen on first start and switchable any time in the menu or Settings), Turkish and English Windows installers (Setup), Turkish and English Windows portable EXEs.
           Android: download the .apk on the phone, open it, allow "install unknown apps" if asked. It installs over the former Turkish edition (same app ID) and keeps its progress. The former "Quant Lab EN" app is a separate app: to move its progress, use Settings → Backup → export there and import in the new app, then uninstall it.
           Windows Setup: installs per user (no admin), adds Start-menu and desktop shortcuts, can be removed from Settings → Apps; uninstalling keeps your progress.
           Windows portable: single .exe, nothing installed. Both share the same progress on one PC.
           Windows builds are not code-signed, so SmartScreen may ask: "More info" → "Run anyway".
-          Gambling Math Lab (GamblingMathLab-*): a separate app with only the gambling books (Bollman, Dittmar) and the Probability-from-scratch course. It installs next to Mnemonic Quant Lab. On Windows it starts from the main app's progress the first time; on Android use Settings → Backup (export in one app, import in the other) to carry progress over.
+          Alea (Alea-*, formerly Gambling Math Lab): a separate app with only the gambling books (Bollman, Dittmar) and the Probability-from-scratch course. It installs next to Synapse (formerly Mnemonic Quant Lab). On Windows it starts from the main app's progress the first time; on Android use Settings → Backup (export in one app, import in the other) to carry progress over.
           NOTES
 
   android:
@@ -83,11 +83,11 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon --stacktrace
       - name: Name the APK
-        run: cp android/app/build/outputs/apk/release/app-release.apk "MnemonicQuantLab-${VERSION}.apk"
+        run: cp android/app/build/outputs/apk/release/app-release.apk "Synapse-${VERSION}.apk"
       - name: Upload to the draft release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "v${VERSION}" MnemonicQuantLab-${VERSION}.apk --clobber -R "${{ github.repository }}"
+        run: gh release upload "v${VERSION}" Synapse-${VERSION}.apk --clobber -R "${{ github.repository }}"
 
   windows:
     needs: prepare
@@ -108,15 +108,15 @@ jobs:
       - name: Name the EXEs and zip the portable app
         shell: bash
         run: |
-          cp release/*-portable.exe "MnemonicQuantLab-${VERSION}-Windows.exe"
-          cp release/*-setup.exe "MnemonicQuantLab-${VERSION}-Windows-Setup.exe"
-          7z a -tzip "MnemonicQuantLab-${VERSION}-Windows.zip" "MnemonicQuantLab-${VERSION}-Windows.exe"
+          cp release/*-portable.exe "Synapse-${VERSION}-Windows.exe"
+          cp release/*-setup.exe "Synapse-${VERSION}-Windows-Setup.exe"
+          7z a -tzip "Synapse-${VERSION}-Windows.zip" "Synapse-${VERSION}-Windows.exe"
       - name: Upload to the draft release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "v${VERSION}" MnemonicQuantLab-*-Windows.exe MnemonicQuantLab-*-Windows-Setup.exe MnemonicQuantLab-*-Windows.zip --clobber -R "${{ github.repository }}"
+        run: gh release upload "v${VERSION}" Synapse-*-Windows.exe Synapse-*-Windows-Setup.exe Synapse-*-Windows.zip --clobber -R "${{ github.repository }}"
 
-  # ---- Gambling Math Lab: a separate app (own ID, name, icon) from the same code ----
+  # ---- Alea (formerly Gambling Math Lab): a separate app (own ID, name, icon) from the same code ----
   android-gamble:
     needs: prepare
     runs-on: ubuntu-latest
@@ -130,7 +130,7 @@ jobs:
       - run: npm ci
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: 1
-      - name: Build web app (Gambling Math Lab)
+      - name: Build web app (Alea)
         run: npm run build:gamble
       - name: Copy web build into the Android project and rebrand it
         run: |
@@ -148,11 +148,11 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon --stacktrace
       - name: Name the APK
-        run: cp android/app/build/outputs/apk/release/app-release.apk "GamblingMathLab-${VERSION}.apk"
+        run: cp android/app/build/outputs/apk/release/app-release.apk "Alea-${VERSION}.apk"
       - name: Upload to the draft release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "v${VERSION}" GamblingMathLab-${VERSION}.apk --clobber -R "${{ github.repository }}"
+        run: gh release upload "v${VERSION}" Alea-${VERSION}.apk --clobber -R "${{ github.repository }}"
 
   windows-gamble:
     needs: prepare
@@ -168,17 +168,17 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Build Windows installer + portable app (Gambling Math Lab)
+      - name: Build Windows installer + portable app (Alea)
         run: npm run dist:win:gamble -- --publish never -c.extraMetadata.version=${VERSION}
       - name: Name the EXEs and zip the portable app
         run: |
-          cp release-gamble/*-portable.exe "GamblingMathLab-${VERSION}-Windows.exe"
-          cp release-gamble/*-setup.exe "GamblingMathLab-${VERSION}-Windows-Setup.exe"
-          7z a -tzip "GamblingMathLab-${VERSION}-Windows.zip" "GamblingMathLab-${VERSION}-Windows.exe"
+          cp release-gamble/*-portable.exe "Alea-${VERSION}-Windows.exe"
+          cp release-gamble/*-setup.exe "Alea-${VERSION}-Windows-Setup.exe"
+          7z a -tzip "Alea-${VERSION}-Windows.zip" "Alea-${VERSION}-Windows.exe"
       - name: Upload to the draft release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "v${VERSION}" GamblingMathLab-*-Windows.exe GamblingMathLab-*-Windows-Setup.exe GamblingMathLab-*-Windows.zip --clobber -R "${{ github.repository }}"
+        run: gh release upload "v${VERSION}" Alea-*-Windows.exe Alea-*-Windows-Setup.exe Alea-*-Windows.zip --clobber -R "${{ github.repository }}"
 
   release:
     needs: [android, windows, android-gamble, windows-gamble]

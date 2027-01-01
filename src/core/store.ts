@@ -633,7 +633,7 @@ export function exportJson(): string {
 
 export function importJson(txt: string): void {
   const parsed = JSON.parse(txt);
-  if (!parsed || typeof parsed !== 'object' || !('settings' in parsed)) throw new Error('Not a Mnemonic Quant Lab export');
+  if (!parsed || typeof parsed !== 'object' || !('settings' in parsed)) throw new Error('Not a Synapse / Alea backup');
   state = migrate(parsed);
   persist();
   listeners.forEach((l) => l());

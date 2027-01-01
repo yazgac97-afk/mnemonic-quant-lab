@@ -66,7 +66,7 @@ const G_ICON: Record<GGroup, [LucideIcon, string]> = {
   betting: [Scale, '#f2c94c'],
 };
 const G_BLURB: Record<GGroup, L> = {
-  arith: L('+ − × ÷, integers, decimals and division with remainder, each with the written method.', '+ − × ÷, tam sayılar, ondalıklar ve kalanlı bölme, her biri yazılı yöntemiyle.'),
+  arith: L('+ − × ÷ (also 3 × 3 digits), integers, decimals, division with remainder, square roots and the fraction table, each with the written method.', '+ − × ÷ (3 × 3 basamak dahil), tam sayılar, ondalıklar, kalanlı bölme, karekök ve kesir ezberi, her biri yazılı yöntemiyle.'),
   prob: L('Rules, counting, expected value and the binomial — the tools every game uses.', 'Kurallar, sayma, beklenen değer ve binom — her oyunun kullandığı araçlar.'),
   combi: L('Count, choose, lotteries and the binomial.', 'Sayma, seçme, loto ve binom.'),
   roulette: L('House edges, wheels with more zeros, betting systems.', 'Kasa avantajı, daha çok sıfırlı çarklar, bahis sistemleri.'),

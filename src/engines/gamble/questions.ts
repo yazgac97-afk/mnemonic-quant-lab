@@ -4,7 +4,7 @@
  * ./math, so the library is unlimited and always correct. Text is English (the books' language).
  */
 import { tl } from './lang';
-import { addQ, subQ, mulQ, intQ, decQ, divremQ } from './arith';
+import { addQ, subQ, mulQ, intQ, decQ, divremQ, mul3Q, sqrtQ, fracQ } from './arith';
 import { Rng } from '../../core/rng';
 import { DITTMAR_TABLES } from '../../data/books/gambling/dittmar';
 import { BOLLMAN_EX, type BookEx } from '../../data/books/gambling/bollmanEx';
@@ -37,7 +37,7 @@ export type GTopic =
   | 'om-start' | 'om-outs' | 'om-table' | 'pk-worked' | 'om-worked'
   | 'ex-roulette' | 'ex-craps' | 'ex-bac' | 'ex-bj'
   | 'cb-rules' | 'cb-lottery' | 'cb-cards' | 'cb-binom'
-  | 'ar-add' | 'ar-sub' | 'ar-mul' | 'ar-int' | 'ar-dec' | 'ar-div'
+  | 'ar-add' | 'ar-sub' | 'ar-mul' | 'ar-int' | 'ar-dec' | 'ar-div' | 'ar-mul3' | 'ar-sqrt' | 'ar-frac'
   | 'bt-odds' | 'bt-margin' | 'bt-kelly' | 'bt-var' | 'bt-ruin';
 
 export interface TopicDef { id: GTopic; en: string; tr: string; group: GGroup }
@@ -86,6 +86,7 @@ export const TOPICS: TopicDef[] = [
   T('ar-add', 'arith', 'Addition', 'Toplama'), T('ar-sub', 'arith', 'Subtraction', 'Çıkarma'),
   T('ar-mul', 'arith', 'Multiplication', 'Çarpma'), T('ar-int', 'arith', 'Integers (negative numbers)', 'Tam sayılar (negatif sayılar)'),
   T('ar-dec', 'arith', 'Decimals', 'Ondalık sayılar'), T('ar-div', 'arith', 'Division with remainder', 'Kalanlı bölme'),
+  T('ar-mul3', 'arith', '3-digit × 3-digit multiplication', '3 basamak × 3 basamak çarpma'), T('ar-sqrt', 'arith', 'Square roots', 'Karekök bulma'), T('ar-frac', 'arith', 'Fraction table (decimals by heart)', 'Kesir ezberi (ondalık karşılıklar)'),
   // 31 Dec 2026: betting maths — odds formats, the bookmaker's margin, Kelly, variance and the gambler's ruin
   T('bt-odds', 'betting', 'Odds formats and implied probability', 'Oran biçimleri ve zımni olasılık'),
   T('bt-margin', 'betting', 'Bookmaker’s margin (overround)', 'Bahisçinin marjı (overround)'),
@@ -280,7 +281,7 @@ const BETTING: Record<'bt-odds' | 'bt-margin' | 'bt-kelly' | 'bt-var' | 'bt-ruin
 };
 const GENS: Record<GTopic, Gen> = {
   ...BETTING,
-  'ar-add': addQ, 'ar-sub': subQ, 'ar-mul': mulQ, 'ar-int': intQ, 'ar-dec': decQ, 'ar-div': divremQ,
+  'ar-add': addQ, 'ar-sub': subQ, 'ar-mul': mulQ, 'ar-int': intQ, 'ar-dec': decQ, 'ar-div': divremQ, 'ar-mul3': (rng) => mul3Q(rng), 'ar-sqrt': sqrtQ, 'ar-frac': (rng) => fracQ(rng),
   'dice-sum': (rng) => {
     const mode = rng.int(0, 2);
     if (mode === 0) {

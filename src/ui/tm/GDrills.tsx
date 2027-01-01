@@ -22,7 +22,7 @@ import { topicStats } from '../../core/modprogress';
 
 const GROUPS: GGroup[] = ['arith', 'prob', 'combi', 'betting', 'roulette', 'craps', 'baccarat', 'blackjack', 'holdem', 'omaha'];
 const GROUP_DESC: Record<GGroup, L> = {
-  arith: L('Addition, subtraction, multiplication, negative numbers, decimals and division with remainder — each answer comes with the full written method.', 'Toplama, çıkarma, çarpma, negatif sayılar, ondalıklar ve kalanlı bölme — her cevabın altında yazılı yöntemi adım adım.'),
+  arith: L('Addition, subtraction, multiplication (also 3 × 3 digits), negative numbers, decimals, division with remainder, square roots and the fraction table — each answer comes with the full written method.', 'Toplama, çıkarma, çarpma (3 × 3 basamak dahil), negatif sayılar, ondalıklar, kalanlı bölme, karekök ve kesir ezberi — her cevabın altında yazılı yöntemi adım adım.'),
   prob: L('Rules, counting, expected value and the binomial — the tools every other topic uses.', 'Kurallar, sayma, beklenen değer ve binom — diğer bütün konuların kullandığı araçlar.'),
   combi: L('Count, choose, lotteries and the binomial, as Bollman uses them.', 'Bollman’ın kullandığı haliyle sayma, seçme, loto ve binom.'),
   roulette: L('House edges, wheels with more zeros, betting systems.', 'Kasa avantajı, daha çok sıfırlı çarklar, bahis sistemleri.'),

@@ -6,6 +6,7 @@
  */
 import { useMemo, useState } from 'react';
 import { ExplorerPanel, GROUP_EXPLORERS } from '../components/Explorers';
+import { FractionFacts } from '../components/FractionFacts';
 import { BookOpen, Dumbbell, Gauge, ClipboardCheck, ScrollText, Check } from 'lucide-react';
 import { L, Lf, useLang, useT } from '../../i18n';
 import { useAppState } from '../../core/store';
@@ -111,6 +112,7 @@ export default function GModule({ go, sub }: ScreenProps) {
       </ol>
       {/* 31 Dec 2026: live calculators for this game — move a slider, watch the numbers */}
       {(GROUP_EXPLORERS[sub ?? ''] ?? []).length > 0 && <ExplorerPanel ids={GROUP_EXPLORERS[sub ?? '']} />}
+      {sub === 'arith' && <FractionFacts onDrill={() => go('gdrills', 'ar-frac')} />}
     </div>
   );
 }

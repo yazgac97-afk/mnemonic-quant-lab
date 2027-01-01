@@ -537,3 +537,53 @@ button.tm-sx { cursor: pointer; }
 .recall-list li .tiny { white-space: nowrap; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--text) 6%, transparent); }
 .ex-tabs .chip { border: 1px solid var(--tm-bd, var(--line)); padding: 4px 10px; border-radius: 999px; }
 .ex-tabs .chip.on { border-color: var(--tm-acc); color: var(--tm-acc); background: color-mix(in srgb, var(--tm-acc) 12%, transparent); }
+
+/* ---------- Synapse typography (1 Jan 2027): the readable sizes of Alea's pages on every Synapse page ----------
+   Alea's hubs and module pages use 34px titles, 15–16px reading text and normal-case panel titles; Synapse's older
+   screens inherited the dense 12px desk type. Only Synapse is touched; the font-size setting still scales it all. */
+:root[data-app='synapse'] .tm-shell .content { font-size: calc(14.5px * var(--fs)); line-height: 1.55; }
+:root[data-app='synapse'] .tm-shell .content .mstrip { font-size: calc(12px * var(--fs)); }
+:root[data-app='synapse'] .tm-shell .content p, :root[data-app='synapse'] .tm-shell .content li { line-height: 1.6; }
+:root[data-app='synapse'] .tm-shell .mod-head h1 { font: 600 30px/1.15 var(--sans); letter-spacing: -0.02em; }
+:root[data-app='synapse'] .tm-shell .mod-head .tagline { font-size: 15px; line-height: 1.5; margin-top: 4px; color: var(--tm-dim, var(--text-2)); }
+:root[data-app='synapse'] .tm-shell .mod-head .mod-icon { width: 48px; height: 48px; border-radius: 12px; }
+:root[data-app='synapse'] .tm-shell .mod-head .chip .k { font-size: 11px; }
+:root[data-app='synapse'] .tm-shell .mod-head .chip .v { font-size: 18px; }
+:root[data-app='synapse'] .tm-shell .content h2 { font-size: 1.22em; font-weight: 600; letter-spacing: -0.01em; }
+:root[data-app='synapse'] .tm-shell .content h3 { font-size: 1.05em; font-weight: 600; }
+:root[data-app='synapse'] .tm-shell .content .panel > h3:first-child { font-size: 13.5px; text-transform: none; letter-spacing: 0; padding: 8px 14px; }
+:root[data-app='synapse'] .tm-shell .content .sec-head h2, :root[data-app='synapse'] .tm-shell .content .sec-head h3 { font-size: 13.5px; text-transform: none; letter-spacing: 0; }
+:root[data-app='synapse'] .tm-shell .content .small { font-size: max(12.5px, 0.86em); }
+:root[data-app='synapse'] .tm-shell .content .tiny { font-size: max(11px, 0.76em); }
+:root[data-app='synapse'] .tm-shell .content .tiny.cyan { font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 600; }
+:root[data-app='synapse'] .tm-shell .content .btn { font-size: 13px; }
+:root[data-app='synapse'] .tm-shell .content .btn.sm { font-size: 12px; }
+:root[data-app='synapse'] .tm-shell .content .panel { padding: 16px 18px; }
+@media (max-width: 600px) {
+  :root[data-app='synapse'] .tm-shell .content { font-size: calc(13.5px * var(--fs)); }
+  :root[data-app='synapse'] .tm-shell .mod-head h1 { font-size: 24px; }
+  :root[data-app='synapse'] .tm-shell .mod-head .tagline { font-size: 14px; }
+  :root[data-app='synapse'] .tm-shell .content .panel { padding: 12px 13px; }
+}
+
+/* AI buttons at the end of every Synapse module page */
+.page-ai { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; padding: 14px 0 4px; border-top: 1px solid var(--tm-bd, var(--line)); }
+
+/* ---------- fraction table (1 Jan 2027) ---------- */
+.frac-facts .ff-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.frac-facts .ff-head h3 { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; }
+.frac-facts .ff-acts { display: flex; gap: 6px; }
+.frac-facts .ff-acts .chip { border: 1px solid var(--tm-bd, var(--line)); padding: 4px 10px; border-radius: 999px; }
+.frac-facts .ff-acts .chip.on { border-color: var(--tm-acc); color: var(--tm-acc); background: color-mix(in srgb, var(--tm-acc) 12%, transparent); }
+.ff-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.ff-col { border: 1px solid var(--tm-bd, var(--line)); border-radius: 10px; padding: 8px 10px; background: color-mix(in srgb, var(--text) 3%, transparent); }
+.ff-d { font-weight: 700; color: var(--tm-acc); font-size: 13px; margin-bottom: 4px; }
+.ff-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 2px 0; font-size: 14px; border-top: 1px dashed color-mix(in srgb, var(--text) 8%, transparent); }
+.ff-row:first-of-type { border-top: 0; }
+.ff-f { font-variant-numeric: tabular-nums; color: var(--tm-dim, var(--text-2)); min-width: 42px; }
+.ff-v { text-align: right; overflow-x: auto; }
+.ff-v p { margin: 0; }
+.ff-tricks { margin: 0; padding-left: 20px; display: grid; gap: 10px; font-size: 14px; line-height: 1.6; }
+.ff-tricks b { display: block; margin-bottom: 2px; }
+.ff-tricks p { margin: 0; }
+.ff-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }

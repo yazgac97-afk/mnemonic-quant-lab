@@ -146,6 +146,44 @@ $4.2 \\div 0.06 = 420 \\div 6 = 70$.
 
 **Kontrol** için tahmin et: $1.7 \\times 0.3 \\approx 2 \\times 0.3 = 0.6$.`,
   },
+  'ar-mul3': {
+    en: `**3-digit × 3-digit.** Two ways, same answer.
+
+**Split:** $123 \\times 456 = 123 \\times 400 + 123 \\times 50 + 123 \\times 6 = 49\\,200 + 6\\,150 + 738 = 56\\,088$.
+
+**Criss-cross (faster with practice), right to left:**
+1. ones × ones: $3 \\cdot 6 = 18$ → write 8, carry 1
+2. the two crosses: $2 \\cdot 6 + 3 \\cdot 5 + 1 = 28$ → write 8, carry 2
+3. the three products: $1 \\cdot 6 + 2 \\cdot 5 + 3 \\cdot 4 + 2 = 30$ → write 0, carry 3
+4. $1 \\cdot 5 + 2 \\cdot 4 + 3 = 16$ → write 6, carry 1
+5. $1 \\cdot 4 + 1 = 5$ → write 5. Answer $56\\,088$.`,
+    tr: `**3 basamak × 3 basamak.** İki yol, aynı sonuç.
+
+**Bölerek:** $123 \\times 456 = 123 \\times 400 + 123 \\times 50 + 123 \\times 6 = 49\\,200 + 6\\,150 + 738 = 56\\,088$.
+
+**Çapraz çarpım (alıştıkça daha hızlı), sağdan sola:**
+1. birler × birler: $3 \\cdot 6 = 18$ → 8 yaz, 1 elde
+2. iki çapraz: $2 \\cdot 6 + 3 \\cdot 5 + 1 = 28$ → 8 yaz, 2 elde
+3. üç çarpım: $1 \\cdot 6 + 2 \\cdot 5 + 3 \\cdot 4 + 2 = 30$ → 0 yaz, 3 elde
+4. $1 \\cdot 5 + 2 \\cdot 4 + 3 = 16$ → 6 yaz, 1 elde
+5. $1 \\cdot 4 + 1 = 5$ → 5 yaz. Cevap $56\\,088$.`,
+  },
+  'ar-sqrt': {
+    en: `**Square root of a perfect square.** Example $\\sqrt{5329}$.
+
+1. Cover the last two digits: $53$. The largest square not above it is $7^2 = 49$ → the root starts with **7**.
+2. The last digit fixes the ending: a square ending in 1 → root ends in 1 or 9; 4 → 2 or 8; 5 → 5; 6 → 4 or 6; 9 → 3 or 7; 0 → 0. Here 9 → **73 or 77**.
+3. Decide with the number ending in 5: $75^2 = 5625$. $5329$ is smaller → **73**. Check: $73^2 = 5329$ ✓`,
+    tr: `**Tam karenin karekökü.** Örnek $\\sqrt{5329}$.
+
+1. Son iki rakamı kapat: $53$. Bunu geçmeyen en büyük kare $7^2 = 49$ → kök **7** ile başlar.
+2. Son rakam bitişi belirler: 1 ile biten kare → kök 1 veya 9; 4 → 2 veya 8; 5 → 5; 6 → 4 veya 6; 9 → 3 veya 7; 0 → 0. Burada 9 → **73 veya 77**.
+3. 5 ile bitenle karar ver: $75^2 = 5625$. $5329$ daha küçük → **73**. Kontrol: $73^2 = 5329$ ✓`,
+  },
+  'ar-frac': {
+    en: `**Fraction table by heart.** The module page has the full table with the repeating digits overlined and the tricks that rebuild it: eighths count in 0.125, ninths repeat the numerator, elevenths repeat 9 × the numerator, sevenths rotate 142857, twelfths are halves of sixths. Add the table to your cards and drill both directions.`,
+    tr: `**Kesir tablosu ezberi.** Modül sayfasında tablonun tamamı (devreden rakamların üstü çizili) ve onu yeniden kurduran trickler var: sekizde birler 0.125’er artar, dokuzda birler payı tekrarlar, on birde birler payın 9 katını tekrarlar, yedide birler 142857’yi döndürür, on ikide birler altıda birlerin yarısıdır. Tabloyu kartlarına ekle ve iki yönde çalış.`,
+  },
   'ar-div': {
     en: `**Division with remainder (long division).** $a = b \\times q + r$, with $0 \\le r < b$: $q$ is the quotient, $r$ the remainder.
 

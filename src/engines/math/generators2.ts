@@ -8,6 +8,7 @@ import type { Rng } from '../../core/rng';
 import { L, Lf, fmtNum } from '../../i18n/core';
 import { approx, exact, F, M, showFraction, tierOf } from './generators';
 import type { Generator } from './types';
+import { crissCross, decText, expand, FRACTION_FACTS, ROOT_ENDINGS, sqrtSteps } from '../../core/numfacts';
 
 export const GENERATOR_VERSION: Record<string, string> = {};
 const v2 = (g: Generator): Generator => ((GENERATOR_VERSION[g.id] = '2'), g);
@@ -250,7 +251,66 @@ const basisAnnual = v2({
   },
 });
 
+
+// ------------------------------------------------------------------ 1 Jan 2027: 3×3, square roots, fraction table
+const three = (r: Rng) => { let v; do v = r.int(101, 999); while (v % 10 === 0); return v; };
+const mul3x3 = v2({
+  id: 'mul3x3', category: 'arithmetic', name: L('3-digit × 3-digit multiplication', '3 basamak × 3 basamak çarpma'), minLevel: 1,
+  make: (r: Rng) => {
+    const a = three(r), b = three(r), p = a * b;
+    const h = Math.floor(b / 100) * 100, te = Math.floor((b % 100) / 10) * 10, u = b % 10;
+    const parts = [h, te, u].filter(Boolean);
+    const split = M(L('Split the second number (hundreds, tens, ones)', 'İkinci sayıyı böl (yüzler, onlar, birler)'),
+      ...parts.map((x) => Lf('{0} × {1} = {2}', '{0} × {1} = {2}', a, x, a * x)),
+      Lf('Add: {0} = {1}', 'Topla: {0} = {1}', parts.map((x) => a * x).join(' + '), p));
+    const cc = crissCross(a, b);
+    const cross = M(L('Criss-cross (vertically and crosswise), right to left', 'Çapraz çarpım (dikey ve çapraz), sağdan sola'),
+      ...cc.steps.map((st) => {
+        const ex = `${st.terms.map(([x, y]) => `${x}·${y}`).join(' + ')}${st.carryIn ? ` + ${st.carryIn}` : ''} = ${st.tot}`;
+        return { en: `Column ${st.i + 1}: ${ex} → write ${st.write}${st.carryOut ? `, carry ${st.carryOut}` : ''}`, tr: `${st.i + 1}. sütun: ${ex} → ${st.write} yaz${st.carryOut ? `, ${st.carryOut} elde` : ''}` };
+      }),
+      Lf('Read the digits: {0}', 'Rakamları oku: {0}', p));
+    const near = Math.round(b / 100) * 100, dlt = b - near;
+    const alts = [cross];
+    if (Math.abs(dlt) <= 12 && dlt !== 0) alts.unshift(M(L('Round to the nearest hundred and adjust', 'En yakın yüzlüğe yuvarla ve düzelt'), Lf('{0} × {1} = {2}', '{0} × {1} = {2}', a, near, a * near), Lf('{0} × {1} = {2}', '{0} × {1} = {2}', a, Math.abs(dlt), a * Math.abs(dlt)), Lf('{0} {1} {2} = {3}', '{0} {1} {2} = {3}', a * near, dlt < 0 ? '−' : '+', a * Math.abs(dlt), p)));
+    return exact(Lf('{0} × {1}', '{0} × {1}', a, b), F(p), split, alts, 30000);
+  },
+});
+const sqrtPerfect = v2({
+  id: 'sqrtPerfect', category: 'advanced', name: L('Square roots of perfect squares (up to 5 digits)', 'Tam karelerin karekökü (5 basamağa kadar)'), minLevel: 1,
+  make: (r: Rng, lv: number) => {
+    let x; do x = r.int(lv >= 8 ? 32 : 11, lv >= 8 ? 316 : lv >= 4 ? 199 : 99); while (x % 10 === 0);
+    const N = x * x, st = sqrtSteps(N);
+    const big = N > st.midSq;
+    return exact(Lf('√{0}', '√{0}', N), F(x),
+      M(L('Last digit + the square just below', 'Son rakam + hemen alttaki kare'),
+        Lf('Cover the last two digits: {0}. Largest square ≤ {0} is {1}² = {2} → the root starts with {1}.', 'Son iki rakamı kapat: {0}. {0} sayısından küçük ya da eşit en büyük kare {1}² = {2} → kök {1} ile başlar.', st.head, st.t, st.t * st.t),
+        { en: `N ends in ${N % 10} → the root ends in ${ROOT_ENDINGS[N % 10].join(' or ')}: candidates ${st.cands.join(', ')}.`, tr: `N ${N % 10} ile bitiyor → kök ${ROOT_ENDINGS[N % 10].join(' veya ')} ile biter: adaylar ${st.cands.join(', ')}.` },
+        st.cands.length > 1
+          ? { en: `Compare with ${st.mid}² = ${st.midSq}: N is ${big ? 'bigger' : 'smaller'}, so take the ${big ? 'larger' : 'smaller'} candidate → ${x}.`, tr: `${st.mid}² = ${st.midSq} ile karşılaştır: N ${big ? 'daha büyük' : 'daha küçük'}, o yüzden ${big ? 'büyük' : 'küçük'} adayı al → ${x}.` }
+          : Lf('Only one candidate → {0}.', 'Tek aday var → {0}.', x)),
+      [M(L('Check by squaring', 'Kareyi alarak kontrol et'), Lf('{0}² = {1} ✓', '{0}² = {1} ✓', x, N))], 9000);
+  },
+});
+const fracMemo = v2({
+  id: 'fracMemo', category: 'fractions', name: L('Fraction table by heart (both directions)', 'Kesir tablosu ezberi (iki yönde)'), minLevel: 1,
+  make: (r: Rng) => {
+    const { n: k, d } = r.pick(FRACTION_FACTS);
+    const e = expand(k, d), shown = decText(k, d), truth = F(k).div(F(d));
+    if (r.bool(0.35)) {
+      return exact(Lf('{0} = ? (as a fraction)', '{0} = ? (kesir olarak)', shown), truth,
+        M(L('From the memorised table', 'Ezber tablodan'), Lf('{0} = {1}/{2}', '{0} = {1}/{2}', shown, k, d)), [], 5000,
+        { requireLowestTerms: true, inputHint: L('Type a/b', 'a/b yazın') });
+    }
+    const q = exact(Lf('{0}/{1} as a decimal', '{0}/{1} ondalık olarak', k, d), truth,
+      M(L('From the memorised table', 'Ezber tablodan'), Lf('{0}/{1} = {2}', '{0}/{1} = {2}', k, d, shown), Lf('= {0}%', '= %{0}', +(100 * k / d).toFixed(2))), [], 4000,
+      e.rep ? { tolerance: { kind: 'abs', value: 0.00006 }, inputHint: L('4 decimal places', '4 ondalık basamak') } : {});
+    return q;
+  },
+});
+
 export const GENERATORS2: Generator[] = [
+  mul3x3, sqrtPerfect, fracMemo,
   orderOps, compensation, doubleHalve, digitRemainder,
   fracAdd, fracSub, fracMul, fracDiv, repeating, reciprocal,
   markupDiscount, relAbs,

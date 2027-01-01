@@ -1,4 +1,4 @@
-# Mnemonic Quant Lab — v0.2
+# Synapse (formerly Mnemonic Quant Lab) and Alea (formerly Gambling Math Lab)
 
 A bilingual (English / Türkçe) training platform for memory techniques, mental arithmetic, advanced mathematics and quantitative-trading interview preparation. It runs offline, keeps your progress, and has a server-side AI coach whose arithmetic is always rechecked by a deterministic engine.
 

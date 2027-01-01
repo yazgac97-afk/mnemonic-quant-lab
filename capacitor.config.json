@@ -1,6 +1,6 @@
 {
   "appId": "com.kumcap.mnemonicquantlab",
-  "appName": "Mnemonic Quant Lab",
+  "appName": "Synapse",
   "webDir": "dist",
   "backgroundColor": "#080A0D",
   "android": {

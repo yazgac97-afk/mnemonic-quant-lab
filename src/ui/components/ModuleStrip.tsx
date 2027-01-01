@@ -9,6 +9,7 @@
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, ScrollText, SkipForward, CheckCircle2, Undo2, PartyPopper, Play, MoreHorizontal, Sparkles } from 'lucide-react';
+import { PageAI } from './PageAI';
 import { IS_GAMBLE_APP } from '../../appKind';
 import { progressText } from './modlabel';
 import { L, useLang, useT } from '../../i18n';
@@ -126,6 +127,7 @@ export function ModuleFooter({ r, sub, go }: { r: Route; sub?: string; go: Go })
   const { next } = neighbours(m.id);
   return (
     <footer className="mfoot">
+      {!IS_GAMBLE_APP && <PageAI title={t(m.title)} />}
       {m.related.length > 0 && (
         <div className="mfoot-rel">
           <span className="muted small">{t(L('Related', 'İlgili'))}:</span>

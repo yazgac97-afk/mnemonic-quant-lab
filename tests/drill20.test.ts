@@ -14,7 +14,7 @@ function truthInput(q: MathQuestion): string {
 describe('drill ladder 1–20', () => {
   it('covers every drill and every NATIVE20 id exists', () => {
     const ids = new Set(ALL_GENERATORS.map((g) => g.id));
-    expect(ALL_GENERATORS.length).toBe(85);
+    expect(ALL_GENERATORS.length).toBe(88) // +mul3x3, sqrtPerfect, fracMemo (1 Jan 2027);
     for (const id of NATIVE20) expect(ids.has(id), id).toBe(true);
   });
 

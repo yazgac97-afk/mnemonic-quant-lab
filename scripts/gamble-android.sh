@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Turn the Android project into the Gambling Math Lab app (run after `npx cap sync android`, CI only):
-# own application ID (installs next to Mnemonic Quant Lab), own name, launcher icons and splash.
+# Turn the Android project into the Alea app (formerly Gambling Math Lab) (run after `npx cap sync android`, CI only):
+# own application ID (installs next to Synapse), own name, launcher icons and splash.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ID=com.kumcap.gamblingmathlab
-NAME="Gambling Math Lab"
+NAME="Alea"
 sed -i "s/applicationId \"com.kumcap.mnemonicquantlab\"/applicationId \"$ID\"/" android/app/build.gradle
 grep -q "applicationId \"$ID\"" android/app/build.gradle
 S=android/app/src/main/res/values/strings.xml
